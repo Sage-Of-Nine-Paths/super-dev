@@ -14,6 +14,7 @@
 | `python3 tests/functest.py` | single functions: cost, growth, old against new |
 | `node tests/pagetest.mjs` | Lighthouse, page memory, React renders |
 | `node tests/networktest.mjs` | slow 4G and 3G, lost answers, offline, unstable lines, on a good shop and three bad ones |
+| `python3 tests/effecttest.py` | any other stack: `ut effect`, printed numbers, and no skip or pass for a wrong reason |
 | `python3 tests/recalltest.py` | bug memory and old replays |
 | `python3 tests/targettest.py` | the product expert's targets and its place in the order |
 

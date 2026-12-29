@@ -511,10 +511,10 @@ def cmd_bugs(a):
 
 # ---------- what was measured and what was not
 
-COLUMNS = [("works", "Works"), ("speed", "Speed"), ("network", "Network"), ("memory", "Memory"), ("database", "Database"), ("security", "Security"), ("screen", "Screen"), ("functions", "Functions")]
+COLUMNS = [("works", "Works"), ("speed", "Speed"), ("network", "Network"), ("memory", "Memory"), ("database", "Data"), ("security", "Security"), ("screen", "Screen"), ("functions", "Functions")]
 KEYS = [k for k, _ in COLUMNS]
 STATES = {"measured": "yes", "failed": "**problem**", "not-run": "not run", "na": "-", "blank": "?"}
-BY_AREA = {"flows": "works", "integration": "works", "functions": "functions", "speed": "speed", "network": "network", "memory": "memory", "security": "security", "screens": "screen"}
+BY_AREA = {"flows": "works", "integration": "works", "functions": "functions", "speed": "speed", "database": "database", "network": "network", "memory": "memory", "security": "security", "screens": "screen"}
 BY_KIND = {"flow": "works", "bug": "works", "security": "security", "performance": "speed", "memory": "memory", "ux": "screen"}
 SKIP = re.compile(r"(^|/)(tests?|__tests__|specs?|docs?|\.github|node_modules)/|[._-](test|spec)\.|(^|/)(test_[^/]*|LICENSE|\.[^/]+)$"
                   r"|\.(md|txt|lock|png|jpe?g|gif|svg|ico|webp|pdf|log|snap|map|db|sqlite3?)$|(^|/)(package-lock\.json|pnpm-lock\.yaml|go\.sum)$", re.I)
@@ -522,6 +522,8 @@ SKIP = re.compile(r"(^|/)(tests?|__tests__|specs?|docs?|\.github|node_modules)/|
 
 def metric_column(m):
     import network
+    if m.get("col"):
+        return m["col"]
     if network.is_mine(m["name"]):
         return "network"
     k = m["name"].split(".")[-1]
@@ -543,6 +545,7 @@ def merge(cells):
 
 def table(d):
     """{"columns": [{key, name}], "rows": [{name, kind, priority, cells: {key: {status, why}}}], "blank": n}"""
+    import effect
     import live
     import network
     quick = u.rjson(os.path.join(d, "run.json"), {}).get("mode") == "quick"
@@ -574,6 +577,8 @@ def table(d):
             if metric_column(m) and re.match(re.escape(u.slug(f["id"])) + r"(-|$)", u.slug(m["name"])):
                 st = {"bad": "failed", "unknown": "not-run"}.get(m.get("state"), "measured")  # state: the verdict of ut compare
                 put(f["id"], metric_column(m), st, m["name"] + (": ut compare cannot tell" if st == "not-run" else ""))
+    for flow, st, why in effect.column(d):
+        put(flow, "database", st, why)
     for name, st, why in network.column(d):
         for f in flows:
             if re.match(re.escape(u.slug(f["id"])) + r"(-|$)", name):
@@ -591,7 +596,8 @@ def table(d):
                 put(row, BY_KIND[f["kind"]], "failed", f["title"])
     rows = []
     for f in sorted(flows, key=lambda f: f["priority"]):
-        put(f["id"], "functions", "na", "see the files")
+        if files and (f["id"], "functions") not in cells:
+            put(f["id"], "functions", "na", "see the files")
         rows.append({"name": f["id"], "kind": "flow", "priority": f["priority"], "cells": {c: cells.get((f["id"], c)) for c in KEYS}})
     made = []
     for f in files:
@@ -612,6 +618,37 @@ def table(d):
         made = [{"name": "%s/ (%d files)" % (k, len(v)), "kind": "file", "priority": "", "cells": {c: merge([r["cells"][c] for r in v]) for c in KEYS}} for k, v in sorted(by.items())]
     rows += made
     return {"columns": [{"key": k, "name": n} for k, n in COLUMNS], "rows": rows, "blank": sum(c["status"] == "blank" for r in rows for c in r["cells"].values())}
+
+
+NO_SCRIPT = re.compile(r"\b(?:skill|ut)\b[^.;]{0,30}\b(?:no|nothing|not|cannot|can't|lacks?)\b|\b(no|not|without|lacks?|missing|cannot|can't|does(?:n't| not))\b[^.;]{0,40}\b(scripts?|recipes?|harness|support(?:s|ed)?|orchestration|adapters?|tool for)\b", re.I)
+NO_SCRIPT_NA = re.compile(r"\b(?:no|not|without|lacks?|missing)\b[^.;]{0,25}\b(?:scripts?|recipes?|harness|orchestration|adapters?)\b|\b(?:skill|ut)\b[^.;]{0,30}\b(?:no|nothing|not|cannot|lacks?)\b", re.I)
+BECAUSE = {"user": "needs the user's yes", "absent": "needs hardware or an account we lack", "tried": "two ways failed", "time": "no time left"}
+
+
+def reason(d, a):
+    """A missing script is never a reason to skip. Refuse it here, where the cell is filled."""
+    if a.status not in ("not-run", "na"):
+        return a.why
+    if (NO_SCRIPT if a.status == "not-run" else NO_SCRIPT_NA).search(a.why):
+        u.die("a missing script is no reason to skip. Do the action with the stack's own tool, read the state before and after, and compare: ut effect. See references/parts.md")
+    if a.status == "na":
+        return a.why
+    if not a.because:
+        u.die("not-run needs --because: " + "; ".join("%s (%s)" % x for x in BECAUSE.items()))
+    if a.because == "tried":
+        bad = {c["name"] for c in u.lines(os.path.join(d, "commands.jsonl")) if c["exit"]}
+        lost = [n for n in a.tried or [] if n not in bad]
+        if lost or len(set(a.tried or [])) < 2:
+            u.die("--because tried needs two different ways that failed: --tried NAME --tried NAME, each from `ut exec --name NAME`%s" % (". No failed command is named " + ", ".join(lost) if lost else ""))
+        return "%s (tried %s)" % (tidy(a.why, 80), ", ".join(x[:25] for x in a.tried[:2]))
+    return "%s (%s)" % (tidy(a.why, 100), BECAUSE[a.because])
+
+
+def never_ran(d, first):
+    """P0 flows whose main path nobody ran, unless only the user or missing hardware could change that."""
+    fine = tuple("(%s)" % BECAUSE[k] for k in ("user", "absent"))
+    return ["%s: %s" % (r["name"], r["cells"]["works"]["why"] or r["cells"]["works"]["status"]) for r in table(d)["rows"]
+            if r["name"] in first and r["cells"]["works"]["status"] in ("not-run", "na") and not r["cells"]["works"]["why"].endswith(fine) and "(tried " not in r["cells"]["works"]["why"]]
 
 
 def blanks(d, t=None):
@@ -647,7 +684,10 @@ def cmd_covered(a):
         lost = [p for p in rows if p not in ("flows", "files") and not any(fnmatch.fnmatch(n, p) for n in names)]
         if lost:
             u.die("no flow or changed file fits: " + ", ".join(lost))
-        u.append(os.path.join(d, "covered.jsonl"), {"rows": rows, "cols": cols, "status": a.status, "why": tidy(a.why), "t": time.time()})
+        if a.because == "time" and "works" in cols and any(f["priority"] == "P0" and any(p == "flows" or fnmatch.fnmatch(f["id"], p) for p in rows) for f in u.flows()):
+            u.die("a P0 flow must run. Time is no reason to leave it out")
+        why = tidy(reason(d, a), 150)
+        u.append(os.path.join(d, "covered.jsonl"), {"rows": rows, "cols": cols, "status": a.status, "why": why, "t": time.time()})
     t = table(d)  # once: it asks git seven times for the changed files
     print("\n".join(table_md(d, t)))
     left = blanks(d, t)
@@ -815,7 +855,7 @@ def register(add):
     add("regress", cmd_regress, ("--files", {"nargs": "+", "help": "default: the changed files"}), ("--id", {"nargs": "+"}), ("--url", {"help": "where the app runs now"}),
         ("--all", {"action": "store_true"}), ("--now", {"action": "store_true", "help": "run here, not in the queue"}))
     add("bugs", cmd_bugs)
-    add("covered", cmd_covered, ("rows", {"nargs": "?", "help": "flow ids, file patterns, `flows` or `files`, with commas"}), ("cols", {"nargs": "?", "help": "columns with commas, or all"}),
+    add("covered", cmd_covered, ("--because", {"choices": list(BECAUSE), "help": "for not-run: " + "; ".join("%s: %s" % x for x in BECAUSE.items())}), ("--tried", {"action": "append", "help": "name of a failed `ut exec` run. Give two"}), ("rows", {"nargs": "?", "help": "flow ids, file patterns, `flows` or `files`, with commas"}), ("cols", {"nargs": "?", "help": "columns with commas, or all"}),
         ("status", {"nargs": "?", "choices": ["measured", "failed", "not-run", "na"]}), ("--why", {}))
     add("recipe", cmd_recipe, ("do", {"choices": ["save", "show", "list", "share"]}), ("name", {"nargs": "?"}), ("--cwd", {"help": "the worktree where it works"}),
         ("--timeout", {"type": float, "default": 120}), yes)

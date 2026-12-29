@@ -52,6 +52,8 @@ The Node probe counts queries for `node:sqlite`, `better-sqlite3`, `pg`, `mysql2
 
 ## Counting queries for any other driver
 
+As a look for `ut effect` this needs no counting by hand, see [any part](parts.md). By hand:
+
 Turn on the test database's own log, send N requests, count new lines, divide by N.
 - Postgres: `ALTER SYSTEM SET log_statement='all'` on a test database, or `pg_stat_statements`
 - MySQL: `SET GLOBAL general_log = 'ON'` on a test database

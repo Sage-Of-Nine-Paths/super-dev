@@ -5,6 +5,8 @@ before and after each step, looks for known problems and prints one tree per ste
 """
 import collections, fcntl, hashlib, http.client, http.server, gzip, json, os, re, secrets, shutil, signal, socket, sqlite3, struct
 import subprocess, sys, threading, time, urllib.parse
+from types import SimpleNamespace
+
 import ut as u
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "follow")
@@ -32,7 +34,7 @@ def clean_sql(s, system=""):
     if i >= 0:  # databases disagree on where this text ends, so drop the rest
         s = s[:max(0, s.rfind("'", 0, i))] + "? ..."
     s = re.sub(r"'(?:[^']|'')*'", "?", s)
-    if system not in ("postgresql", "sqlite", "mssql", "oracle"):  # there, "x" is a text value, not a column name
+    if system not in ("postgresql", "sqlite", "mssql", "oracle", "cockroachdb", "cassandra", "clickhouse", "redshift", "snowflake", "trino", "duckdb", "db2", "ibm.db2", "h2database"):  # there "x" is a column name. Elsewhere it can be a value, and values stay out
         s = re.sub(r'"(?:[^"\\]|\\.)*"', "?", s, flags=re.S)
     s = re.sub(r'"[^"]*[^\w".$][^"]*"', "?", s)
     s = re.sub(r"['].*", "?", s, flags=re.S)  # a quote without its partner: drop the rest
@@ -176,9 +178,9 @@ def call_of(s):
             c.update(name="%s %s" % (cmd, clean_key(words[1])), key=tag(words[1]))
     elif system:
         c.update(kind="db", raw=raw)
-        if system == "mongodb":
+        if system == "mongodb" or not raw and get("db.collection.name", "db.mongodb.collection"):
             table = str(get("db.collection.name", "db.mongodb.collection"))
-            c["name"] = ("%s %s" % (get("db.operation.name", "db.operation") or s["name"].split(".")[-1], table)).strip()
+            c["name"] = ("%s %s" % (get("db.operation.name", "db.operation") or s["name"].split(" ")[0].split(".")[-1], table)).strip()
             c["exact"] = bool(raw) and "?" not in raw
         elif raw:
             c["name"] = clean_sql(raw, system)
@@ -214,16 +216,23 @@ def digest(*x):
 
 class Store:
     """Reads one local test database or cache. Never writes."""
-    def __init__(self, url, cwd, python):
+    def __init__(self, url, cwd, python, look=False):
         self.url, self.cwd, self.python = url, cwd, python
+        if look:
+            self.kind = "look"
+            return
         if "://" not in url:
             url = self.url = "sqlite:///" + os.path.abspath(url)
         self.kind = {"postgres": "postgresql", "rediss": "redis", "valkey": "redis", "mariadb": "mysql", "mongodb+srv": "mongodb"}.get(url.split(":")[0], url.split(":")[0])
         if self.kind not in ("sqlite", "postgresql", "mysql", "mongodb", "redis"):
-            u.die("--db takes a SQLite file or a sqlite, postgresql, mysql, mongodb or redis address")
+            u.die("--db reads SQLite, PostgreSQL, MySQL, MongoDB and Redis by itself. For any other store give --look \"COMMAND\" that prints its state, one `name value` on each line. See references/parts.md")
         if self.kind != "sqlite" and not is_local(url):
             u.die("refused: %s is not a local test store" % (urllib.parse.urlsplit(url).hostname or "this"))
         self.path = url[len("sqlite:///"):] if self.kind == "sqlite" else None
+        if self.path and os.path.isfile(self.path) and os.path.getsize(self.path):
+            with open(self.path, "rb") as f:
+                if f.read(16) != b"SQLite format 3\0":
+                    u.die("%s is not a SQLite file. Give --look \"COMMAND\" that prints its state, one `name value` on each line. See references/parts.md" % self.path)
 
     def ask(self, sql):
         """Rows for each statement, or {"error"} for one that failed."""
@@ -254,6 +263,16 @@ class Store:
 
     def look(self):
         """{table: {row: content hash} or a count}, or {key: (type, seconds to live, content hash)}"""
+        if self.kind == "look":
+            import effect
+            try:
+                rows = effect.state([self.url], SimpleNamespace(cwd=self.cwd, timeout=60), os.environ)
+            except effect.Blind as e:
+                raise Skip(str(e))
+            out = {}
+            for k, v in rows.items():  # order:17 and order:18 are two rows of order:*
+                out.setdefault(re.sub(r"[^\s:/|=]*(?:\d|@)[^\s:/|=]*", "*", k)[:60], {})[digest(k)] = digest(v)
+            return out
         if self.kind == "redis":
             return self.redis()
         if self.kind == "mongodb":
@@ -400,7 +419,7 @@ def check(steps, a):
             s = by.get(sid)
             where = " in one %s" % s["name"] if s else ""
             calls.sort(key=lambda c: c["start"])
-            work = [c for c in calls if c["kind"] in ("db", "cache", "http") and not CONTROL.match(c["name"])]
+            work = [c for c in calls if c["kind"] in ("db", "cache", "http", "queue") and not CONTROL.match(c["name"])]
             names = collections.Counter((c["kind"], c["name"]) for c in work)
             loops = {k for k, n in names.items() if n >= a.loop}
             for kind, name in sorted(loops):
@@ -607,8 +626,10 @@ def cmd_trace(a):
     d, cwd = u.run_dir(a), os.path.abspath(a.cwd or u.ROOT)
     python = python_of(a.cmd, a.python)
     stores, skipped = [Store(x, cwd, python) for x in a.db or []], []
+    if a.look:
+        stores.append(Store("; ".join("{ %s\n}" % x for x in a.look), cwd, python, look=True))
     if len({s.kind for s in stores}) < len(stores):
-        u.die("give one --db of each kind. Of two of one kind, only one would be watched")
+        u.die("give one --db of each kind, and --look COMMAND for the second one")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # so a stop also ends the app
     raw = os.path.join(d, "raw", "trace-" + u.slug(a.name))
     shutil.rmtree(raw, ignore_errors=True)
@@ -649,11 +670,13 @@ def cmd_trace(a):
         def one(name, act):
             nonlocal failed
             st = dict(step=name, trace=secrets.token_hex(16), before=look())
+            st["from"] = time.time() * 1000
             failed = act(st["trace"])
             time.sleep(a.after / 1000)
             end = time.time() + 5
             while time.time() - rx.last < 0.35 and time.time() < end:
                 time.sleep(0.05)
+            st["to"] = time.time() * 1000
             st["after"] = look()
             steps.append(st)
         if a.request:
@@ -740,9 +763,10 @@ def build(steps, seen, rx):
                 walk(c["id"], depth + 1)
         walk("", 0)
         state = {k: diff(k, st["before"][k], st["after"][k]) for k in st["before"] if k in st["after"]}
+        outside = [c for c in (call_of(s) for s in spans if s["trace"] not in traces and st["from"] <= s["start"] <= st["to"]) if c and c["kind"] in ("db", "cache", "queue", "http")]
         for x in state.get("redis", []):
             x["number"] = any(v["show"] == x["what"] and v["number"] for v in st["after"]["redis"].values())
-        out.append(dict(step=st["step"], all=order, state=state, cache=(st["before"]["redis"], st["after"]["redis"]) if "redis" in state else None))
+        out.append(dict(step=st["step"], all=order, state=state, outside=outside, cache=(st["before"]["redis"], st["after"]["redis"]) if "redis" in state else None))
     return out
 
 
@@ -774,8 +798,22 @@ def report(a, d, flows, problems, skipped, notes, rx, failed, log):
     served = sum(c["kind"] == "server" for c in calls)
     if lost:
         skipped.append("%d requests have no server part. The server's library is not watched, the answer came from a cache, or the request never arrived" % lost)
-    if not a.db:
-        skipped.append("what changed in the database and cache: no --db given")
+    if not a.db and not a.look:
+        skipped.append("what changed in the database and cache: no --db or --look given")
+    unseen = []
+    for f in flows:
+        kinds = {c["kind"] for c in f["all"]}
+        for k, rows in f["state"].items():
+            if rows and not kinds & ({"cache"} if k == "redis" else {"db", "cache", "queue"} if k == "look" else {"db"}):
+                unseen.append(f["step"])
+                skipped.append("%s: the stored data changed (%s), but no call to it was recorded. Its library is not watched, so repeated calls do not show" % (f["step"], k))
+        if f["outside"]:
+            skipped.append("%s: %d calls ran at that time without a link to the step, such as %s. They are not counted: a worker that does not pass the trace on, or other work" % (f["step"], len(f["outside"]), f["outside"][0]["name"]))
+        veiled = collections.Counter(c["name"] for c in f["all"] if c["kind"] in ("db", "queue") and not c["exact"] and not CONTROL.match(c["name"]))
+        skipped += ["%s: ran %d times with hidden values, so it may be a repeat: %s" % (f["step"], n, x) for x, n in veiled.items() if 1 < n < a.loop]
+    other = sorted({c["system"] for c in calls if c["kind"] == "db" and c["raw"]} - {"sqlite", "postgresql", "mysql"})
+    if other:
+        skipped.append("how %s runs its queries. Ask it with its own explain command" % ", ".join(other))
     entry = dict(name=a.name, side=u.rjson(os.path.join(d, "side.json"), "now"), ok=not failed, problems=problems, not_checked=skipped,
                  steps=[dict(step=f["step"], calls=short(f["all"]), state={k: [{x: y for x, y in r.items() if x != "number"} for r in v] for k, v in f["state"].items()}) for f in flows])
     path = os.path.join(d, "trace.json")
@@ -808,7 +846,7 @@ def report(a, d, flows, problems, skipped, notes, rx, failed, log):
         print("The step '%s' failed: %s" % (flows[-1]["step"], failed))
     if not served:
         print("The server sent no recording, so this shows only the requests. Log: %s" % log)
-    elif not blind and not failed:  # a count with a blind spot would look too good
+    elif not blind and not failed and not unseen:  # a count with a blind spot would look too good
         for k, kind in (("db_calls", "db"), ("cache_calls", "cache"), ("out_calls", "http")):
             if kind == "http" or any(c["kind"] == kind for c in calls):
                 u.save_metric(d, "%s.%s" % (a.name, k), sum(c["kind"] == kind for c in calls), "count")
@@ -854,6 +892,11 @@ def differences(old, new):
                 out.append(what + (" is missing now" if not y[k] else " is new" if not x[k] else " ran %d times, now %d" % (x[k], y[k])))
             if k in yb - xb:
                 out.append(what + " fails now")
+        was, now = ({(k, r["what"], r.get("change")): {x: v for x, v in r.items() if x not in ("what", "change", "ttl")} for k, rows in q.get("state", {}).items() for r in rows} for q in (s, b[s["step"]]))
+        for k in [*was, *[k for k in now if k not in was]] if set(s.get("state", {})) == set(b[s["step"]].get("state", {})) else []:
+            if was.get(k) != now.get(k):
+                tell = lambda r: "no change" if not r else ", ".join("%s %s" % (x, v) for x, v in r.items() if v is not None)
+                out.append("%s: stored data, %s %s: before %s, now %s" % (s["step"], k[0], k[1], tell(was.get(k)), tell(now.get(k))))
     out += ["%s: this step is new" % n for n in b if n not in {s["step"] for s in old["steps"]}]
     had = {(p["check"], p["text"]) for p in old["problems"]}
     return out + ["new problem: [%s] %s" % (p["check"], p["text"]) for p in new["problems"] if (p["check"], p["text"]) not in had and p["check"] != "silence"]
@@ -875,10 +918,10 @@ def cmd_trace_compare(a):
         pairs += 1
         out = differences(old, new)
         changed |= bool(out)
-        print("%s: %s" % (new["name"], "the same calls" if not out else "%d differences" % len(out)))
+        print("%s: %s" % (new["name"], "the same calls and stored data" if not out else "%d differences" % len(out)))
         for x in out:
             print("  " + x)
-        for x in new["not_checked"]:
+        for x in dict.fromkeys(old.get("not_checked", []) + new["not_checked"]):
             print("  not checked: " + x)
     if not pairs:
         u.die("no pair to compare. Record with `ut trace` after `ut gate --label before` and again after `ut gate --label after`, or give --old FILE")
@@ -889,7 +932,7 @@ def register(add):
     add("trace", cmd_trace, ("--name", {"required": True}), ("--url", {"required": True, "help": "where the app answers once started"}),
         ("--flow", {"help": "browser steps, same format as replay"}), ("--request", {"action": "append", "help": "'POST /api/x {\"a\":1}', once for each step, no browser"}), ("--header", {"action": "append", "help": "'Name: value' for --request"}),
         ("--with", {"choices": ["node", "python", "java", "other"], "default": "node", "help": "other: the app already sends OpenTelemetry"}), ("--python", {"help": "the app's Python, when the command does not show it"}),
-        ("--db", {"action": "append", "help": "local test store to compare before and after: a SQLite file, or a postgresql, mysql, mongodb or redis address"}), ("--reset", {"help": "command that puts the test data back first"}),
+        ("--db", {"action": "append", "help": "local test store to compare before and after: a SQLite file, or a postgresql, mysql, mongodb or redis address"}), ("--look", {"action": "append", "help": "for any other store: a command that prints its state, one `name value` on each line"}), ("--reset", {"help": "command that puts the test data back first"}),
         ("--after", {"type": int, "default": 500, "help": "ms to keep listening after each step"}), ("--quiet", {"type": int, "default": 300, "help": "report server silence longer than this many ms"}),
         ("--loop", {"type": int, "default": 5, "help": "same query this many times in one request is N+1"}), ("--scan-rows", {"type": int, "default": 100}),
         ("--cwd", {}), ("--timeout", {"type": float, "default": 60}), ("cmd", {"nargs": "..."}))

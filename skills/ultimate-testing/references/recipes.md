@@ -1,6 +1,6 @@
 # Recipes
 
-For a language or tool the scripts do not cover, such as Go, Rust or PHP, you write the test. A recipe keeps what worked, so the next run does not start over.
+For a language or tool the scripts do not cover, such as Go, Rust or PHP, you write the test. For a store, queue or device, start with [any part](parts.md). A recipe keeps what worked, so the next run does not start over.
 
 ## Before you write
 
@@ -31,7 +31,7 @@ JSON
 
 `ut` runs the command twice. Both runs must pass. Then it makes the break and runs again. That run must fail. The file is put back. If any part goes wrong, nothing is saved.
 
-- `build` proves that the broken code still builds. Always give it for a compiled language. Without it, a build error would look like a caught bug.
+- `build` proves that the broken code still builds. It is needed for each language except Python, JavaScript, Ruby, PHP and shell. Without it, a build error would look like a caught bug. For a language with nothing to compile, write `"build": "none"`.
 - `old` must appear exactly once in the file.
 - `files` are the harness files to keep, each under 20 KB.
 

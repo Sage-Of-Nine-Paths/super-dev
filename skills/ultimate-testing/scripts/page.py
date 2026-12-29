@@ -17,7 +17,7 @@ KINDS = {"score": ("count", "higher", True), "fcp": ("ms", "lower", True), "lcp"
          "cls": ("count", "lower", True), "speed_index": ("ms", "lower", True), "ttfb": ("ms", "lower", False), "page_size": ("KB", "lower", False),
          "js_size": ("KB", "lower", False), "unused_js": ("KB", "lower", False), "requests": ("count", "lower", False),
          "accessibility": ("count", "higher", False), "seo": ("count", "higher", False)}
-TOUCHES = re.compile(r"\.(jsx|tsx|vue|svelte|astro|html?|css|s[ac]ss|less|mdx)$|(^|/)(next|vite|astro|svelte|tailwind|postcss|react-router|remix)\.config\.\w+$|(^|/)package\.json$"
+TOUCHES = re.compile(r"\.(jsx|tsx|vue|svelte|astro|html?|erb|haml|slim|twig|jinja2?|j2|hbs|mustache|ejs|pug|jade|liquid|njk|go(?:html|tmpl)|tmpl|templ|[hl]?eex|cshtml|razor|jsp|ftl|blade\.php|phtml|css|s[ac]ss|less|mdx)$|(^|/)(next|vite|astro|svelte|tailwind|postcss|react-router|remix)\.config\.\w+$|(^|/)package\.json$"
                      r"|(^|/)(app|pages|components|public|styles|routes|hooks|client|frontend|web|ui)/.*\.(m?[jt]s|svg|png|jpe?g|webp|avif|woff2?)$")
 TESTS = re.compile(r"(^|/)(tests?|__tests__|e2e|cypress|stories)/|\.(test|spec|stories)\.\w+$")
 
@@ -159,6 +159,9 @@ def app_of(files):
     return max(votes, key=lambda x: (votes[x], len(x)))
 
 
+SERVER = ("Gemfile", "go.mod", "pyproject.toml", "requirements.txt", "composer.json", "pom.xml", "build.gradle", "build.gradle.kts", "Cargo.toml", "mix.exs")  # its pages come from a program, so docs/index.html is not the app
+
+
 def recipe(folder):
     """(stack, build command, start command, static folder). {port} is filled in later. None when the agent must say."""
     p = package(folder)
@@ -183,7 +186,7 @@ def recipe(folder):
     if "vite" in deps and not any(x in deps for x in ("express", "fastify", "koa", "nuxt")):
         return "Vite", build or "vite build", "vite preview --host 127.0.0.1 --port {port} --strictPort", None
     if not build and not p.get("scripts", {}).get("start"):
-        static = next((x for x in ("", "public", "dist", "site", "docs") if os.path.exists(os.path.join(folder, x, "index.html"))), None)
+        static = next((x for x in (("", "public", "dist", "site", "docs") if not any(os.path.exists(os.path.join(folder, m)) for m in SERVER) else ()) if os.path.exists(os.path.join(folder, x, "index.html"))), None)
         if static is not None:
             return "plain files", None, None, static or "."
     return None
@@ -247,7 +250,10 @@ def changed_pages(a, d):
     files, against = changed(a.base)
     files = [f for f in files if TOUCHES.search(f) and not TESTS.search(f)]
     if not files and not a.paths:
-        print("no page files changed since %s, so there is nothing to measure" % against)
+        rest = [f for f in changed(a.base)[0] if not TESTS.search(f)]
+        print("no page files changed since %s%s" % (against, ". Changed: %s. If one of these makes a page or its data, start the app and run: ut page URL" % ", ".join(rest[:8]) if rest else ", so there is nothing to measure"))
+        if rest:
+            sys.exit(3)
         return False
     app = os.path.relpath(os.path.abspath(a.cwd), u.ROOT) if a.cwd else app_of(files) if files else ""
     app = "" if app == "." else app

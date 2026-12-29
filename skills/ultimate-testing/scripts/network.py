@@ -89,7 +89,8 @@ def cmd_network(a):
         print("\nDevelopment build: the times do not count and were not saved. What broke still counts.")
     if any(c["what"] and c["status"] == "bad" for c in r["cases"]):
         print("\nLook at the pictures in %s, then file what is real with ut finding." % pics)
-    sys.exit(1 if any(c["status"] == "bad" for c in r["cases"] if c["case"] in cases) else 0)
+    mine = [c["status"] for c in r["cases"] if c["case"] in cases]
+    sys.exit(1 if "bad" in mine else 3 if "none" in mine else 0)
 
 
 def column(d):

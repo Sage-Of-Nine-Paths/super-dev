@@ -17,7 +17,8 @@ Goal: memory settles instead of climbing, and garbage collection stays cheap. [m
    Use `--probe python` for Python. The probe finds Node and Python workers on its own. For Java, start the app as usual and add `--java PID` to `ut leak`. For others see [stacks](../stacks.md).
 3. Read the verdict:
    - `leak`: each request leaves `bytes_per_request` behind. Run twice as long to rule out a cache that is still filling.
-   - `no leak`: under 100 bytes per request. Change this with `--floor`.
+   - `no leak`: under 100 bytes per request. Read `say`: it names a small steady rest. `--floor` changes the limit. On a small device, set it from the free memory and the time it must run.
+   - `small leak`: a few bytes stay every time, in numbers given with `--series`.
    - `levelled off`: a cache filled up. Check that it has a limit.
    - `unclear` or `too few samples`: run longer. This run proved nothing.
 4. GC cost. Start again with `--probe node` and without `--measure leak`, run `ut load`, then `ut probe NAME`. It reports the count, total and longest pause for each kind of collection. In Node the times are V8's cost for each collection. The longest one matches `--trace-gc`, and the total can be a third higher. Compare at the same load. `gc_share_pct` above 5, or a pause above 50 ms on a request path, is worth a finding.

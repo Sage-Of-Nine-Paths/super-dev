@@ -111,7 +111,7 @@ def found(out):
 
 def watch(name, mode):
     url, pid = serve(name, mode, wrap=["sh", "-c", 'eval "$@"; true', "x", "sh", "-c", "'\"$@\"; true'", "x"])  # the server is a grandchild
-    load = s.Load(types.SimpleNamespace(url=url, rate=60, seconds=7, method="GET", body=None, headers=None))
+    load = s.Load(types.SimpleNamespace(url=url, rate=60, seconds=7, method="GET", body=None, headers=None, first=1))
     out = ut("watch", "--pid", pid, "--name", name, "--seconds", 6, "--interval", 0.2, "--requests", 360)
     while load.running():
         time.sleep(0.05)
@@ -189,7 +189,7 @@ try:
             return {"not_sent": 0, "per_second": [ok] * 5 + [bad] * 10 + [bad] * 3 + [ok if heals else bad] * 17}
         return {"latency_ms": {"p95": 5 if e["RATE"] <= 330 else 900}, "failed": 0, "not_sent": 0, "samples": 1000}
     s.k6, s.time = k6, types.SimpleNamespace(sleep=lambda t: None)
-    a = types.SimpleNamespace(url="http://localhost/", allow_host=None, name="lim", start=50, step=5, most=5000, hold=10)
+    a = types.SimpleNamespace(url="http://localhost/", allow_host=None, name="lim", start=50, step=5, most=5000, hold=10, first=1)
     real_load, s.u.LOAD = os.getloadavg, 0
     for heals, load in ((True, 0), (False, 0), (False, 999)):  # 999: other programs took the CPU, so a slow server proves nothing
         os.getloadavg, text = (lambda: (load, 0, 0)), io.StringIO()

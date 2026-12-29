@@ -305,7 +305,7 @@ def cmd_function(a):
     if not w:
         u.die("give FILE:NAME")
     if not w["kind"]:
-        u.die("only Python, JavaScript and TypeScript. For other languages see references/functions.md")
+        u.die("built in for Python, JavaScript and TypeScript. For this language write a small program that calls the function and prints `name value unit` lines, then: ut compare --base REF --numbers --run CMD for time and memory, ut same --old CMD --new CMD for the answers. See references/functions.md")
     if not a.gen and not a.inputs:
         if a.limits or a.skip:
             return
@@ -438,6 +438,7 @@ def cmd_same(a):
     d = u.run_dir(a)
     raw = os.path.join(d, "raw", "same-" + uuid.uuid4().hex[:6])
     os.makedirs(raw)
+    os.environ["HYPOTHESIS_STORAGE_DIRECTORY"] = raw  # else it leaves a folder in the repo
     w = where(a) if a.target else None
     if own and not w["kind"]:
         u.die("for this language give --old CMD --new CMD. See references/functions.md")
@@ -471,6 +472,8 @@ def cmd_same(a):
         print("DIFFERENT%s\n  smallest input  %s\n  old  %s\n  new  %s" % (", on %d of %d inputs" % (r["count"], r["n"]) if "count" in r else "", cut(line), cut(x), cut(y)))
     else:
         print("SAME on %d inputs: result, error and changed arguments" % r["n"])
+    if not own:
+        print("This fills no cell, since ut does not know the file: ut covered FILE functions measured|failed --why \"ut same ...\"")
     if r["silent"]:
         print("%d inputs got no answer from either version" % r["silent"])
     if r["errors"] * 2 > r["n"]:

@@ -196,7 +196,7 @@ with tempfile.TemporaryDirectory() as tmp:
     ut("covered", "src/none.js", "speed", "na", "--why", "x", code=2), ut("covered", "files", "speed", "measured", code=2)
     calls = inside("import types\nn, real = [], recall.table\nrecall.table = lambda d: n.append(1) or real(d)\nrecall.cmd_covered(types.SimpleNamespace(run=None, rows=None))\nprint('TABLES', len(n))")
     assert "TABLES 1" in calls, "ut covered must build the table once: each build asks git for the changed files"
-    assert "STILL EMPTY" in ut("covered", "files,flows", "speed,network,memory,database,screen", "not-run", "--why", "no time")
+    assert "STILL EMPTY" in ut("covered", "files,flows", "speed,network,memory,database,screen", "not-run", "--why", "no time", "--because", "time")
     assert "no empty cells" in ut("covered", "files,flows", "works,security,functions", "measured", "--why", "read and ran by hand")
     assert json.loads(inside("print(json.dumps(recall.blanks(d)))")) == [] and "Not measured, no time" in inside("print('\\n'.join(recall.table_md(d)))")
     ut("plan", data=json.dumps([{"id": "load", "name": "Load", "area": "speed", "layer": "isolated", "priority": "P1", "covers": ["checkout"], "cmd": "false"}]))

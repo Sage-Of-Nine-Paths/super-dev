@@ -303,7 +303,7 @@ class Load:
             time.sleep(max(0, self.began + i / a.rate - time.time()))
             try:
                 c = c or (http.client.HTTPSConnection if self.url.scheme == "https" else http.client.HTTPConnection)(self.url.netloc, timeout=30)
-                c.request(a.method, path, a.body, head)
+                c.request(a.method, path.replace("{n}", str(a.first + i)), a.body and a.body.replace("{n}", str(a.first + i)), head)
                 r = c.getresponse()
                 r.read()
                 ok = r.status < 400
@@ -407,14 +407,19 @@ def cmd_leak(a):
             while i < len(done) and done[i] <= t:
                 i += 1
             pts.append((i, v))
+    own_floor, a.floor = a.floor is not None, 100 if a.floor is None else a.floor
     r = judge(pts, a.floor)
+    if r["verdict"] == "no leak" and r["range_95"][0] >= 1:
+        r["say"] = "About %d bytes stay after every request. A server that restarts often never notices. A device or a program that runs for months does: divide its free memory by this." % r["bytes_per_request"]
+        if a.series and not own_floor:
+            r["verdict"] = "small leak"
     if sent:
         r["sent"] = sent
     print(json.dumps(r, indent=2))
     if "bytes_per_request" in r:
-        u.save_metric(d, a.name + ".leak_per_request", max(0, r["bytes_per_request"]), "bytes")
+        u.save_metric(d, a.name + ".leak_per_request", max(0, r["bytes_per_request"]), "bytes", state="bad" if r["verdict"] in ("leak", "small leak") else None)
         u.save_metric(d, a.name + ".live_memory", r["live_mb"][1], "MB")
-    sys.exit({"leak": 1, "no leak": 0, "levelled off": 0}.get(r["verdict"], 2))  # 2: this proved nothing
+    sys.exit({"leak": 1, "small leak": 1, "no leak": 0, "levelled off": 0}.get(r["verdict"], 2))  # 2: this proved nothing
 
 
 # ---------- the limit
@@ -433,11 +438,13 @@ def k6(d, a, label, **settings):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with contextlib.suppress(OSError):
         os.remove(out)
-    env = dict({"URL": a.url, "METHOD": a.method, "OUT": out}, **settings)
+    env = dict({"URL": a.url, "METHOD": a.method, "OUT": out, "FROM": a.first}, **settings)
     env.update({k: v for k, v in (("BODY", a.body), ("HEADERS", a.headers), ("ALLOW_HOST", a.allow_host)) if v})
     cmd = u.tool_path("k6") + ["run", "-q"] + [x for k, v in env.items() for x in ("-e", "%s=%s" % (k, v))] + [os.path.join(u.HERE, "load.k6.js")]
     p = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, K6_NO_USAGE_REPORT="true"))
-    return u.rjson(out) or u.die("k6 failed: " + (p.stderr or p.stdout)[-600:])
+    r = u.rjson(out) or u.die("k6 failed: " + (p.stderr or p.stdout)[-600:])
+    a.first += r["samples"] + r["not_sent"] + settings["RATE"] * 2 + 20  # the next step goes on with new numbers
+    return r
 
 
 def recovery(seconds, drop, slow, want):
@@ -519,6 +526,7 @@ def cmd_limits(a):
         print("CANNOT TELL if it recovered: other programs kept this computer busy during the test. Measure again when it is quiet.")
         sys.exit(3)
     if s is None:
+        u.save_metric(d, a.name + ".recovery", back, "s", state="bad")
         print("DID NOT RECOVER: %d s after the load dropped, the server was still slow or failing. This is a finding." % back)
         sys.exit(1)
     print("Recovered: normal again %d s after the load dropped." % s)
@@ -600,12 +608,12 @@ def cmd_startup(a):
 
 
 def register(add):
-    sends = (("--method", {"default": "GET"}), ("--body", {}), ("--headers", {"help": "JSON"}), ("--allow-host", {"help": "only after the user said yes to this host"}))
+    sends = (("--method", {"default": "GET"}), ("--body", {"help": "{n} here or in the address becomes a new number in each request, for things that work only once"}), ("--from", {"dest": "first", "type": int, "default": 1, "help": "first number for {n}"}), ("--headers", {"help": "JSON"}), ("--allow-host", {"help": "only after the user said yes to this host"}))
     add("watch", cmd_watch, ("--pid", {"type": int, "required": True}), ("--name", {"default": "process"}), ("--seconds", {"type": float, "default": 30}),
         ("--interval", {"type": float, "default": 0.5}), ("--requests", {"type": int, "help": "requests sent meanwhile, for CPU per request"}))
     add("leak", cmd_leak, ("url", {"nargs": "?"}), ("--name", {"required": True}), ("--rate", {"type": int, "default": 100}), ("--seconds", {"type": int, "default": 60}),
         ("--java", {"type": int, "help": "PID of a Java app"}), ("--live", {"help": "command that prints live bytes after a full clean-up"}),
-        ("--series", {"help": "file with 'requests live_bytes' per line"}), ("--floor", {"type": float, "default": 100, "help": "bytes per request that count as nothing"}), *sends)
+        ("--series", {"help": "file with 'requests live_bytes' per line"}), ("--floor", {"type": float, "help": "bytes per request that count as nothing. Default 100"}), *sends)
     add("limits", cmd_limits, ("url", {}), ("--name", {"required": True}), ("--start", {"type": int, "default": 50}), ("--most", {"type": int, "default": 5000}),
         ("--step", {"type": int, "default": 5, "help": "seconds per step"}), ("--hold", {"type": int, "default": 10}), *sends)
     add("startup", cmd_startup, ("--name", {"required": True}), ("--ready", {}), ("--times", {"type": int, "default": 3}), ("--cwd", {}),

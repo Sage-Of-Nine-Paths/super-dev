@@ -16,7 +16,7 @@ Goal: the main paths work, and odd paths do not break them.
 5. **Screens.** `node {SKILL}/scripts/browser.mjs --url URL --explore 80 --seed 1 --out DIR` clicks around with a fixed seed. It skips buttons such as pay, send and delete, so test those with a flow file (see [ui](ui.md)). Run seeds 1 to 3. Replay a failure with its seed.
 6. **Chat apps.** Write 15 to 20 conversations across: user type, goal, tone, and what goes wrong. Include a topic change, a correction, a vague message, two messages at once, a very long message and a request the bot should refuse. Check facts with code first. Use a yes-or-no judge only for what code cannot check, one question per judge. Run each conversation three times and report how many passed all three.
 
-Put tests in a worktree or `.ultimate-testing/checks/`. Plant one bug in your worktree and run `ut gate --cwd WORKTREE` to prove a test can fail, then undo it. Without `--label` that result is not saved.
+Put tests in a worktree or `.ultimate-testing/checks/`. Plant one bug in your worktree and run `ut gate --cwd WORKTREE` to prove a test can fail, then undo it. Checks run side by side, so give each its own data, or use `ut gate --serial`. Without `--label` that result is not saved.
 
 When the cause is unclear, use the debugger in [find the line](../find-the-line.md).
 

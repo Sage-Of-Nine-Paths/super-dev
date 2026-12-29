@@ -13,7 +13,7 @@ ut plan <<'JSON'
 JSON
 ```
 
-- `area`: flows, functions, integration, speed, memory, security, screens, code, prompts, ci. Each has its own entry in the side list on the dashboard.
+- `area`: flows, functions, integration, speed, database, network, memory, security, screens, code, prompts, ci. Each has its own entry in the side list on the dashboard.
 - `priority`: P0 is the happy path of a main flow. P1 is the feature's other behavior. P2 is the rest.
 - `cmd` exits 0 on a pass. It must be safe next to other tests: own port, own data. `cwd` can point to a worktree.
 - `alone`: for timing tests. Nothing else runs next to it.
@@ -47,10 +47,12 @@ After `ut plan`, run `ut regress --url http://localhost:PORT`. It adds a replay 
 
 ## What was measured
 
-`ut covered` prints a table. Rows are the flows and the changed files. Columns are works, speed, memory, database, security, screen and functions. The run fills what it can from:
+`ut covered` prints a table. Rows are the flows and the changed files. Columns are works, speed, network, memory, database, security, screen and functions. `database` means all stored data and the calls to it: tables, documents, keys, queues, files. The run fills what it can from:
 
 - flow checks, and tests with `covers`
 - metrics named after a flow, such as `checkout.p95`
+- `ut effect`, for the `database` column
+- `ut metric NAME VALUE UNIT --col database`, for a number the name does not explain
 - `ut function`, `ut mutate` and proven bugs
 - `ut compare --run ... --name FLOW`, when the name starts with the flow id. A compare with `--url` is named after the request, so it fills no cell. Fill that one by hand and give the verdict as the reason
 
@@ -61,12 +63,23 @@ Fill the rest by hand. Patterns and lists keep it short:
 ```
 ut covered "src/api/**" security measured --why "read every route, tried another user's id"
 ut covered files screen na --why "server code only"
-ut covered checkout memory not-run --why "the app cannot start twice"
+ut covered checkout memory not-run --because tried --tried heap-dump --tried leak-tool --why "the app stops when a tool attaches"
 ```
 
-`ut finish` stops while a cell is empty. Write `measured` only for something you ran or read in this run. `not-run` with a true reason is a good answer. Quick mode asks only for `works`.
+`ut finish` stops while a cell is empty. Write `measured` only for something you ran or read in this run. Quick mode asks only for `works`.
+
+`not-run` needs `--because`:
+
+- `user`: it needs the user's yes, and they said no or have not answered
+- `absent`: it needs hardware or an account that is not here
+- `tried`: two different ways failed. Name both `ut exec` runs with `--tried`
+- `time`: the time ran out. Not allowed for a P0 flow
+
+"There is no script for it" is refused. Use [any part](parts.md).
 
 ## Integration tests for a feature
+
+A flow's own database, queue and jobs are part of the flow, so their tests are `e2e` and need no question. `integration` means the rest of the app.
 
 List every place where the feature meets the app: who calls its code, and what it calls. For each one, test:
 

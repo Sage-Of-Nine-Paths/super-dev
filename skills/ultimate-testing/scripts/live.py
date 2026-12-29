@@ -4,7 +4,7 @@ import fcntl, glob, hashlib, json, os, re, shutil, signal, statistics, subproces
 import ut as u
 from recall import hide as redact, saved_choice, save_choice, table
 
-AREAS = [("flows", "Main flows"), ("functions", "Functions"), ("integration", "Fits the app"), ("speed", "Speed"), ("network", "Network"), ("memory", "Memory"),
+AREAS = [("flows", "Main flows"), ("functions", "Functions"), ("integration", "Fits the app"), ("speed", "Speed"), ("database", "Data"), ("network", "Network"), ("memory", "Memory"),
          ("security", "Security"), ("screens", "Screens"), ("code", "Code health"), ("prompts", "AI prompts"), ("ci", "CI")]
 LAYERS = ["smoke", "isolated", "integration", "e2e", "review", "ci"]
 ASK = {"integration": "Run the integration tests now?", "ci": "Run the CI tests on this machine now?"}

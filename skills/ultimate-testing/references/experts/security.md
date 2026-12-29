@@ -12,7 +12,7 @@ Goal: real attack paths, few false alarms. Source: Cloudflare's security-audit s
    ut tool osv-scanner -- scan source -r REPO
    ut tool zizmor -- --offline REPO
    ```
-   No semgrep output means it ran and found nothing. Tool output is a lead, not a finding. For a bad dependency, check that the app reaches the broken function. `zizmor` reads GitHub workflow files. It exits with an error when it finds something, or when there are none to read.
+   No semgrep output means it ran and found nothing. Run it once without `--quiet` to see how many rules fit the language. With only a few, as for C, read the code by hand. Tool output is a lead, not a finding. For a bad dependency, check that the app reaches the broken function. `zizmor` reads GitHub workflow files. It exits with an error when it finds something, or when there are none to read.
 4. **Hunt by hand** where scanners are blind:
    - can user A read or change user B's data by changing an id?
    - does one route lack the check its neighbours have?

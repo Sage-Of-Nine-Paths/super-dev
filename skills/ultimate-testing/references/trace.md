@@ -13,6 +13,7 @@ ut trace --name buy --url http://127.0.0.1:4100/ --flow .ultimate-testing/checks
 - `--flow`: browser steps, the same format as [replay](replay.md). For an API, use `--request 'POST /api/buy {"id":1}'` once for each step. `--header 'Cookie: ...'` adds a login.
 - `--with`: `node` (default), `python`, `java`, or `other`.
 - `--db`: a local store to compare before and after each step. A SQLite file, or a `postgresql`, `mysql`, `mongodb` or `redis` address. It only reads. Other hosts are refused. Leave out live data.
+- `--look`: for any other store, a command that prints its state. See [any part](parts.md).
 - `--reset`: a command that puts the test data back first.
 
 ## Read the result

@@ -60,6 +60,10 @@ ut function src/a.py:unique --limits "items=api.py:40 cuts it to 1000" --skip "i
 
 ## Any other language
 
+**Time and memory:** write a small program that calls the function at a few sizes and prints `parse-1000 41.2 ms` lines. `ut compare --base REF --numbers --run "CMD" --name FILE` runs old and new code in turns and judges each number. When time doubles more than the size does, look for a loop inside a loop.
+
+**Answers:**
+
 1. Write a small program for each version. It reads one JSON list of arguments per line and prints one line: `{"ok": RESULT}` or `{"error": "TYPE: TEXT"}`. Flush after each line.
 2. `ut same --old "CMD" --new "CMD" --gen FILE.py`, or `--inputs FILE`. Build the old one from `git worktree add`, and remove it after.
 3. Break the new version on purpose once. It must print `DIFFERENT`, which proves the setup works.

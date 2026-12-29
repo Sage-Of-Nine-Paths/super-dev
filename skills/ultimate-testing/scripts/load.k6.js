@@ -18,9 +18,10 @@ export const options = {
       : { executor: 'constant-arrival-rate', rate, duration: `${secs}s`, startTime: '3s', ...pool } },
   summaryTrendStats: ['count', 'max', ...P.map((p) => `p(${p})`)] };
 const lat = new Trend('ut_latency', true);
-const send = () => http.request(E.METHOD || 'GET', url, E.BODY || null, { headers: E.HEADERS ? JSON.parse(E.HEADERS) : {}, tags: { name: 'target' }, redirects: 0 }); // a redirect may lead to someone else's server
-export function warm() { send(); }
-export default function () { const s = String(Math.floor((Date.now() - exec.scenario.startTime) / 1000)), r = send(); lat.add(r.timings.duration, { status: String(r.status), s }); if (r.status >= 300 && r.status < 400) moved.add(1); if (r.status === 0 || r.status >= 400) bad.add(r.timings.duration, { s }); }
+const from = Number(E.FROM || 1), fill = (t, n) => t && t.replaceAll('{n}', n); // {n} is a new number in each request, for things that work only once
+const send = (n) => http.request(E.METHOD || 'GET', fill(url, n), fill(E.BODY, n) || null, { headers: E.HEADERS ? JSON.parse(E.HEADERS) : {}, tags: { name: 'target' }, redirects: 0 }); // a redirect may lead to someone else's server
+export function warm() { send(from + exec.scenario.iterationInTest); }
+export default function () { const s = String(Math.floor((Date.now() - exec.scenario.startTime) / 1000)), r = send(from + rate * 2 + 10 + exec.scenario.iterationInTest); lat.add(r.timings.duration, { status: String(r.status), s }); if (r.status >= 300 && r.status < 400) moved.add(1); if (r.status === 0 || r.status >= 400) bad.add(r.timings.duration, { s }); }
 const bad = new Trend('ut_failed', true), moved = new Counter('ut_redirects');
 export function handleSummary(d) {
   const v = d.metrics.ut_latency ? d.metrics.ut_latency.values : { count: 0 }, n = v.count, ms = {};

@@ -70,7 +70,8 @@ Look at each picture. Then read the code of the request: its time limit, what ha
 
 - **Android:** the `offline` step in [android](../android.md).
 - **API, job or command:** the service it calls is the network. Point it at a small local stand-in that waits 30 s, closes the connection, or does the work and never answers. Check the time limit, the number of tries, and that a repeat saves once. Never do this to a real payment provider.
-- **No network at all:** fill the column with `na` and the reason.
+- **No network at all:** fill the column with `na` and the reason. Then test the cut that fits: power, a full disk, a pulled cable, a killed process. See [any part](../parts.md).
+- **Not a browser:** stop the server or its port in the middle of the action, start it again, repeat the action, and check the data with `ut effect`.
 
 ## Limits
 

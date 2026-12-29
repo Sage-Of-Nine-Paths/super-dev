@@ -113,7 +113,7 @@ with tempfile.TemporaryDirectory() as repo:
         assert "must be one JSON list" in ut("same", t.replace("first", "unique"), "--base", "HEAD", "--inputs", state + "obj.jsonl", code=2), "a line that is no list must not be called with other arguments and found SAME"
         assert "arguments_after" in ut("same", t, "--base", "HEAD", "--inputs", state + "one.jsonl", code=1), "a changed argument is a difference"
     assert "NOT COMPARABLE" in ut("same", "app/a.py:lucky", "--base", "HEAD", "--inputs", state + "num.jsonl", code=2)
-    echo = "%s -c 'import sys,time\nfor l in sys.stdin: %%s; print(l.strip(), flush=True)'" % sys.executable
+    echo = "%s -c 'import json,sys,time\nfor l in sys.stdin: %%s; print(json.dumps(dict(ok=json.loads(l))), flush=True)'" % sys.executable
     assert "SAME on 1" in ut("same", "--old", echo % "0", "--new", echo % "1", "--inputs", state + "num.jsonl")
     out = ut("same", "--old", echo % "0", "--new", echo % "time.sleep(99)", "--timeout", "1", "--inputs", state + "num.jsonl", code=1)
     assert "still running" in out, out

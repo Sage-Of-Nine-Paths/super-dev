@@ -25,6 +25,7 @@ from types import SimpleNamespace
 import ut as u
 
 MAC = sys.platform == "darwin"
+HIGHER = set()  # printed numbers where more is better
 SIDES = ("old", "new", "same")  # "same" is the old code once more: the gap between it and "old" is the noise
 T95 = {4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228, 11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145,
        15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093, 24: 2.064, 29: 2.045, 39: 2.023}
@@ -143,6 +144,7 @@ def judge_failed(old, new, same, total):
 
 LOCKS = {"package-lock.json": "npm ci", "pnpm-lock.yaml": "pnpm install --frozen-lockfile", "yarn.lock": "yarn install --frozen-lockfile",
          "bun.lock": "bun install --frozen-lockfile", "uv.lock": "uv sync --frozen", "poetry.lock": None, "requirements.txt": None}
+MORE_LOCKS = ("Gemfile.lock", "composer.lock", "go.sum", "Cargo.lock", "mix.lock", "Pipfile.lock", "pdm.lock", "pubspec.lock", "Package.resolved", "Podfile.lock")
 DEPS = ("node_modules", ".venv", "venv", "vendor")
 
 
@@ -208,8 +210,9 @@ def make_trees(d, a, env, made):
             os.symlink(os.path.join(u.ROOT, f), os.path.join(path, f))
             made[-1]["linked"].append(f)
         changed = [l for l in LOCKS if not same_file(os.path.join(u.ROOT, a.cwd, l), os.path.join(path, a.cwd, l))]
-        if changed or home:
-            why = "%s differs from your folder" % changed[0] if changed else "%s leads back to your folder" % home[0]
+        lock = next((l for l in MORE_LOCKS if not same_file(os.path.join(u.ROOT, a.cwd, l), os.path.join(path, a.cwd, l))), None) if deps else None
+        if changed or home or a.install or lock:
+            why = "%s differs from your folder" % (changed or [lock])[0] if changed or lock else "%s leads back to your folder" % home[0] if home else "you gave --install"
             cmd = a.install or next((LOCKS[l] for l in LOCKS if os.path.exists(os.path.join(path, a.cwd, l)) and LOCKS[l]), None)
             if not cmd:
                 u.die("%s, so the %s copy needs its own packages. Pass --install \"COMMAND\"" % (why, side))
@@ -391,6 +394,18 @@ def server_rounds(d, a, folders, envs):
 
 # ---------- a plain command
 
+def printed(text):
+    """Numbers a command printed, as `name value unit` lines. A fourth word `higher` means more is better."""
+    out = {}
+    for l in text.split("\n"):
+        w = l.split()
+        if len(w) in (3, 4) and re.fullmatch(r"[+-]?\d+(\.\d+)?(e[+-]?\d+)?", w[1], re.I) and (len(w) == 3 or w[3] in ("higher", "lower")):
+            out[w[0]] = float(w[1])
+            KINDS["n:" + w[0]] = (w[0], w[2], "worse", "better", 0)
+            HIGHER.discard("n:" + w[0]) if w[3:] != ["higher"] else HIGHER.add("n:" + w[0])
+    return out
+
+
 def once(d, a, side, folder, env):
     if a.prepare:
         shell(fill(a.prepare, side, folder), folder, env, "prepare")
@@ -422,14 +437,21 @@ def once(d, a, side, folder, env):
     elif not MAC and os.path.exists(out):
         with open(out) as f:
             r["instructions"] = perf_count(f.read())
+    with open(log, errors="replace") as f:
+        said = f.read()
     if code and side != "new":
-        with open(log, errors="replace") as f:
-            u.die("the command fails on the old code:\n" + f.read()[-1500:])
+        u.die("the command fails on the old code:\n" + said[-1500:])
+    r["said"] = said.replace(folder, "")
+    if a.numbers:
+        nums = printed(said)
+        if not nums and not code:
+            u.die("--numbers found none. Print one `name value unit` on each line, such as: parse 41.2 ms. It printed:\n" + said[-500:])
+        r.update(("n:" + k, v) for k, v in nums.items())
     return r, bool(code)
 
 
 def command_rounds(d, a, folders, envs):
-    data, miss, name = {}, set(), a.name or "command"
+    data, miss, name, said = {}, set(), a.name or "command", {s: set() for s in folders}
     t = time.monotonic()
     for s in folders:
         once(d, a, s, folders[s], envs(s))
@@ -440,12 +462,18 @@ def command_rounds(d, a, folders, envs):
             random.shuffle(orders)
         for s in orders[rnd % len(orders)]:
             r, bad = once(d, a, s, folders[s], envs(s))
-            for k in ("wall", "cpu", "instructions", "peak_memory"):
-                if r.get(k):
+            said[s].add(r["said"])
+            for k in ("wall", "cpu", "instructions", "peak_memory", *[k for k in r if k.startswith("n:")]):
+                if r.get(k) or k.startswith("n:"):
                     data.setdefault((name, k), {x: {} for x in folders})[s][rnd] = r[k]
                 else:
                     miss.add(k)
             data.setdefault((name, "failed"), {x: {} for x in folders})[s][rnd] = int(bad)
+    steady = len(said["old"] | said["same"]) == 1
+    if steady and said["new"] != said["old"]:
+        miss.add("DIFFERENT")
+    elif not steady:
+        miss.add("UNSTEADY")
     return data, {}, miss
 
 
@@ -471,10 +499,20 @@ def rows_of(data, count, a, margin):
         old, new, same = ([by[s][r] for r in rounds] for s in SIDES)
         if kind == "failed":
             rows.append(judge_failed(old, new, same, len(rounds) * count.get(name, 1)))
+        elif kind.startswith("n:") and len(rounds) >= 5 and len(set(old + same)) == len(set(new)) == 1 and min(old[0], new[0]) <= 0:  # no percent from zero, but the same each time
+            worse = new[0] < old[0] if kind in HIGHER else new[0] > old[0]
+            label, unit = KINDS[kind][:2]
+            rows.append({"kind": kind, "label": label, "unit": unit, "old": old[0], "new": new[0], "change_pct": None, "interval": None, "noise_pct": None, "better": "higher" if kind in HIGHER else "lower",
+                         "verdict": "worse" if worse else "the same" if new[0] == old[0] else "better", "state": "bad" if worse else "good"})
         elif len(rounds) < 5 or min(old + new + same) <= 0:
             if any(old + new + same):
                 thin.append("%s %s" % (name, KINDS[kind][0]))
             continue
+        elif kind in HIGHER:  # judged upside down, shown as it was
+            r = judge(kind, *([1 / x for x in v] for v in (old, new, same)), margin)
+            was, now = statistics.median(old + same), statistics.median(new)
+            rows.append(dict(r, old=float("%.4g" % was), new=float("%.4g" % now), better="higher", change_pct=round((100 / (100 + r["change_pct"]) - 1) * 100, 1),
+                             interval=[round((100 / (100 + x) - 1) * 100, 1) for x in r["interval"][::-1]]))
         else:
             rows.append(judge(kind, old, new, same, margin))
         rows[-1].update(name="%s.%s" % (name, kind), target=name, margin_pct=margin, rounds=len(rounds))
@@ -502,7 +540,7 @@ def keep(d, rows, notes):
         f.seek(0), f.truncate()
         for r in rows:
             for side, v in (("before", r["old"]), ("after", r["new"])):
-                stay.append(json.dumps({"name": r["name"], "value": v, "unit": r["unit"], "better": "lower", "side": side, "by": "compare"}, sort_keys=True) + "\n")
+                stay.append(json.dumps({"name": r["name"], "value": v, "unit": r["unit"], "better": r.get("better", "lower"), "side": side, "by": "compare"}, sort_keys=True) + "\n")
         f.writelines(stay)
 
 
@@ -543,6 +581,10 @@ def cmd_compare(a):
                      "a process came or went, or this system hides the counter." if MAC else "`perf` is missing or not allowed here."))
     if thin:
         notes.append("Not enough data for: %s." % ", ".join(thin))
+    if "UNSTEADY" in miss and not a.numbers:
+        notes.append("The output changes from run to run, so the answers were not compared. Use `ut same` for that.")
+    if "DIFFERENT" in miss:
+        notes.append("DIFFERENT OUTPUT: the new code prints something else than the old code, each time. Numbers of a wrong answer mean nothing, so check that this is meant. See logs/compare-old.log and compare-new.log in the run folder.")
     print("\n" + "\n".join(notes))
     keep(d, rows, notes)
     bad, open_ = ([r["target"] + " " + r["label"] for r in rows if r["state"] == s] for s in ("bad", "unknown"))
@@ -551,8 +593,8 @@ def cmd_compare(a):
     if open_ or thin:
         print("NOT SETTLED, so make no claim about: %s. Use more --rounds on a quiet computer. Do not repeat the same run until it passes." % ", ".join(open_ + thin))
     if not bad and not open_ and not thin:
-        print("Everything measured is no worse than the old code, within the limits shown.")
-    sys.exit(1 if bad else 3 if open_ or thin else 0)
+        print("Everything measured is no worse than the old code, within the limits shown." + (" But the output is different." if "DIFFERENT" in miss else ""))
+    sys.exit(1 if bad else 3 if open_ or thin or "DIFFERENT" in miss else 0)
 
 
 def cmd_cost(a):
@@ -733,7 +775,15 @@ def cmd_neighbours(a):
         print("  ANY: the code does not show the method here, so look it up. For a POST write --url 'POST /path {json}'.")
     if writes:
         print("  Routes that write need --prepare to reset the test data.")
-    for f in dict.fromkeys(blind):
+    for f in dict.fromkeys(blind):  # no import list for this language: the files that say its name
+        stem = os.path.splitext(os.path.basename(f))[0]
+        word = re.compile(r"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])" % r"[_-]?".join(map(re.escape, re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+", stem) or [stem])), re.I)
+        by = [x for x in known if x not in start and not re.search(r"\.(md|txt|lock|json|svg|png|jpe?g|pdf|csv)$", x) and word.search(read(x))] if len(stem) > 2 else []
+        if by:
+            print("SAY THE NAME `%s`, so read these too\n  %s" % (stem, "\n  ".join(by[:20])) + ("\n  and %d more" % (len(by) - 20) if len(by) > 20 else ""))
+            named = u.hit_flows(by)
+            if named:
+                print("  flows of those files: " + ", ".join(x["id"] for x in named))
         print("NOT TRACED: %s. Use %s." % (f, ASK.get(os.path.splitext(f)[1], "the language's own import list, or search for the names it exports")))
     print("LOOK YOURSELF: names built at run time, ORM models, cache keys, queues, other repos, settings files.")
     sys.exit(3 if blind or getattr(js_uses, "lost", False) else 0)
@@ -747,7 +797,7 @@ def register(add):
               ("--seconds", {"type": float, "default": 8, "help": "measuring time per round, all sides together"}), ("--parallel", {"type": int, "default": 1}))
     add("compare", cmd_compare, ("--base", {"required": True, "help": "commit with the old code"}), ("--head", {"help": "commit with the new code. Without it: your folder, with uncommitted work"}),
         ("--start", {"help": "command that starts the app. {port}, {side} and {dir} are filled in"}), ("--run", {"dest": "run_cmd", "help": "a command to compare, when there is no server"}),
-        ("--name", {"help": "name for --run"}), ("--margin", {"type": float, "default": 5, "help": "percent worse that would still be fine"}),
+        ("--numbers", {"action": "store_true", "help": "also judge the numbers --run prints, one `name value unit` on each line. Add `higher` when more is better"}), ("--name", {"help": "name for --run"}), ("--margin", {"type": float, "default": 5, "help": "percent worse that would still be fine"}),
         ("--install", {"help": "installs packages in a copy that needs its own"}), ("--build", {"help": "runs once in each copy"}),
         ("--link", {"action": "append", "help": "ignored file the app needs, such as .env.test"}), *server, *common)
     add("cost", cmd_cost, ("--probe", {"required": True, "choices": ["node", "python"]}), ("--measure", {"action": "append", "choices": ["cpu", "cover", "leak"]}),

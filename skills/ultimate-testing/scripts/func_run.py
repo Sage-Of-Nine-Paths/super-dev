@@ -470,7 +470,11 @@ class Worker:
         try:
             r = json.loads(r)
         except ValueError:
+            if not self.own:
+                raise RuntimeError("this program did not answer. For each line it must print one line, {\"ok\": RESULT} or {\"error\": TEXT}, and nothing else. It printed: " + r.strip()[:200])
             return text(r.strip())
+        if not self.own and not (isinstance(r, dict) and {"ok", "error", "no_answer"} & set(r)):
+            raise RuntimeError("this program did not answer. For each line it must print one line, {\"ok\": RESULT} or {\"error\": TEXT}, and nothing else. It printed: " + text(r)[:200])
         if isinstance(r, dict) and "setup" in r:
             raise RuntimeError("could not build the arguments: " + r["setup"])
         return text(r)

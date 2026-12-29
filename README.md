@@ -26,6 +26,7 @@ Then ask: "test the checkout flow with ultimate-testing".
 Tests any app in any language with parallel expert agents.
 
 - **Follows each click** through the API, database and Redis, and shows what changed in the data.
+- **Works with any database, queue, file or device.** Ready scripts are shortcuts. For anything else, the agent writes one command that reads the state, and the skill proves that it sees changes.
 - **Runs old and new code side by side**, then says "slower", "no worse" or "cannot tell".
 - **Measures** speed, load limits, memory, leaks, garbage collection, page speed and single functions, down to the slow line.
 - **Tries slow 4G, slow 3G and lost connections**, and picks the tests by what the feature does. For a payment it checks that nobody is charged twice.

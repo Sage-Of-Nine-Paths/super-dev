@@ -152,7 +152,7 @@ with tempfile.TemporaryDirectory() as repo:
     assert "was stopped" in ut("serve", "--name", "nr", "--ready", "http://127.0.0.1:1/", "--timeout", "1", "--", "sleep", "300", ok=False)
     assert not lib.proc_sig(lib.lines(state + "runs/" + open(state + "current").read() + "/procs.jsonl")[-1]["pid"]), "an app that never got ready must not live on"
     assert "`ut gate` runs the flow checks" in ut("finish", ok=False), "nobody said, and the refusal names the command that measures"
-    ut("covered", "files,flows", "all", "na", "--why", "self test")
+    ut("covered", "files,flows", "all", "na", "--why", "self test"), ut("covered", "flows", "works", "not-run", "--why", "self test", "--because", "absent")
     ut("finish")
     kept = state + "runs/" + open(state + "current").read()
     assert "password=(hidden)" in open(kept + "/REPORT.md").read() and "hunter2pass" not in "".join(open(os.path.join(kept, n)).read() for n in os.listdir(kept) if os.path.isfile(os.path.join(kept, n))), "no secret in what a run keeps"

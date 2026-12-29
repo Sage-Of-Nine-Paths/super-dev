@@ -15,6 +15,8 @@ Goal: how fast it feels, where it breaks, and how much work each action causes.
 5. Counts per request, for Node and Python: `ut stop performance-app`, start it again with `--probe node` or `--probe python`, run `ut load`, then `ut probe performance-app`. For the Python probe add `--requests N`. The probe slows the app, so `ut load` does not save these times. `ut cost` shows how much slower.
 6. Save any other number that matters: `ut metric checkout.p95 41.2 ms`.
 
+**No server:** `ut startup` for a program, and `ut compare --run "CMD" --numbers` for the numbers it prints. For calls to any store, count them as [any part](../parts.md) shows.
+
 ## After a change
 
 1. `ut neighbours FILES` for the changed files. It lists who relies on them, and their routes.

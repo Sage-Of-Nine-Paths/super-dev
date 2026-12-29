@@ -86,7 +86,7 @@ try {
   if (key > 0 && await v.isDone()) stop('"done" already shows before the important step, so it proves nothing. Pick something that shows only after it');
   const mark = Date.now(); base.rows = [...before, ...await play(v, Math.max(key, 0), rows.length - 1, 8000)];
   if (done) await v.d.find(done).waitFor();
-  if (key >= 0) { const near = (e) => e.at >= mark && writes(e.r), all = v.sent.filter(near); const hit = all.find((e) => local(e.r.url())) || all[0]; base.request = hit?.id || null; base.times = all.filter((e) => e.id === hit?.id).length; }
+  if (key >= 0) { const pick = rows[key].steps[0].request, near = (e) => e.at >= mark && (pick ? e.r.url().includes(pick) : writes(e.r)), all = v.sent.filter(near); const hit = all.find((e) => local(e.r.url())) || all[0]; base.request = hit?.id || null; base.times = all.filter((e) => e.id === hit?.id).length; }
 } catch (e) { await v.shot('normal'); stop(`the flow does not work on a normal network, so there is nothing to compare with: ${String(e.message).split('\n')[0]}. Picture: ${path.join(out, 'normal.png')}`); }
 base.api = v.sent.filter((e) => isApi(e.r)).length; base.stored = await stored(was, 1); base.dev = v.sent.some((e) => DEV.some(([r]) => r.test(e.r.url()))); await v.ctx.close();
 if (flow.count && key >= 0 && !base.stored) stop('"count" did not go up when the flow ran on a normal network, so it cannot show what is stored twice');
@@ -108,9 +108,10 @@ async function slow(kind, r) {
   try {
     await v.d.act({ slow: kind }); r.rows = [];
     for (let i = 0; i < rows.length; i++) { at = i; r.rows.push(...await play(v, i, i, 60000, true)); }
-    if (done) await v.d.find(done).waitFor(); r.finished = true;
+    if (done) await v.d.find(done).waitFor({ timeout: r.rows.at(-1).late ? 60000 : 10000 }); r.finished = true;
     if (r.rows[0].answer_ms < NET[kind].latency * 0.8) { r.status = 'none'; r.what.push(`The slow line did not take hold: the first answer came after ${r.rows[0].answer_ms} ms. These times do not count.`); return; }
-  } catch (e) { r.finished = false; r.shot = await v.shot(r.case); bad(r, `"${rows[at].name}" did not finish within a minute.`); return; }
+  } catch (e) { r.finished = false; r.shot = await v.shot(r.case); const says = fresh(await v.look(), base.open).slice(0, 2).map(quote).join(', '), all = r.rows?.length === rows.length;
+    bad(r, `${all ? 'The page never showed that it worked' : `"${rows[at].name}" did not finish within a minute`}.${says ? ` It showed: ${says}.` : ''}${all && key >= 0 && rows[key].press ? ' The test presses twice while the first request is on its way, as people do.' : ''}`); return; }
   finally { r.errors = v.errors; if (r.finished) { r.shot = await v.shot(r.case); await twice(r, v, was, 'Pressing twice on a slow line'); } await v.ctx.close(); }
   for (const [i, x] of r.rows.entries()) if (x.ms > 10000) warn(r, `"${rows[i].name}" took ${seconds(x.ms)}.`);
   for (const [i, x] of r.rows.entries()) if (x.shown === false) warn(r, `"${rows[i].name}" showed no sign of working for the first second.`);
@@ -118,6 +119,7 @@ async function slow(kind, r) {
 
 /** Break the connection at the important step, look at what the user sees, bring it back, and try again as a user would. */
 async function broken(r) {
+  if (r.case === 'cut' && !base.request) { r.status = 'none'; r.what.push('NOT CUT: the important step sent no request that saves, so nothing was broken. If a GET or a form does the work, add "request": "/part/of/its/address" to that step. If it saves over a WebSocket or another protocol, stop the server or its port in the middle and check with `ut effect`.'); return; }
   const lost = r.case === 'cut', was = begin(), v = await visit({ block: lost }); let during = null, armed = true, before;
   try {
     await play(v, 0, Math.max(key - 1, 0), 8000); before = await v.look();

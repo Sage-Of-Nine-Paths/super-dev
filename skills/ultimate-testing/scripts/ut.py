@@ -501,7 +501,18 @@ def cmd_serve(a):
                              env=env, cwd=a.cwd, start_new_session=True)
     append(os.path.join(d, "procs.jsonl"), {"name": a.name, "pid": p.pid, "sig": proc_sig(p.pid), "probed": bool(a.probe) and (urllib.parse.urlsplit(a.ready or "").port or "unknown")})
     if not a.ready:
-        print("started pid %d" % p.pid)
+        stop, ok = time.monotonic() + (a.timeout if a.ready_cmd else 1), False
+        while time.monotonic() < stop and not ok and not (p.poll() if a.ready_cmd else p.poll() is not None):  # ending with 0 can mean that it went to the background
+            time.sleep(0.2)
+            ok = bool(a.ready_cmd) and subprocess.run(a.ready_cmd, shell=True, cwd=a.cwd, env=base_env(d), capture_output=True).returncode == 0
+        code = p.poll()
+        if code or not ok and (a.ready_cmd or code == 0):
+            end(p)
+            print(open(log, errors="replace").read()[-1500:])
+            die("it stopped at once, with exit %d" % code if code else "--ready-cmd never ended with 0, so it was stopped" if a.ready_cmd else "it ended with 0 at once. If it went to the background, give --ready-cmd")
+        print("%s pid %d, log %s" % ("ready" if ok else "started", p.pid, os.path.relpath(log, d)))
+        if code == 0:
+            print("It went to the background by itself, so `ut stop` cannot end it. Stop it with its own command when you are done.")
         return
     try:
         r = sample.wait_ready(a.ready, p, began, a.timeout)
@@ -550,7 +561,7 @@ def cmd_load(a):
     out = os.path.join(d, "raw", "load-%s.json" % slug(a.name))
     if os.path.exists(out):
         os.remove(out)  # a failed run must not hand back the last numbers
-    env = {"URL": a.url, "RATE": a.rate, "SECONDS": a.seconds, "METHOD": a.method, "OUT": out}
+    env = {"URL": a.url, "RATE": a.rate, "SECONDS": a.seconds, "METHOD": a.method, "OUT": out, "FROM": a.first}
     env.update({k: v for k, v in (("BODY", a.body), ("HEADERS", a.headers), ("ALLOW_HOST", a.allow_host)) if v})
     cmd = [sys.executable, os.path.abspath(__file__), "tool", "k6", "--", "run", "-q"]
     for k, v in env.items():
@@ -585,9 +596,13 @@ def crowded():
     return LOAD > cores or os.getloadavg()[0] > 2 * cores
 
 
-def save_metric(d, name, value, unit, better="lower"):
+def save_metric(d, name, value, unit, better="lower", col=None, state=None):
     """A time taken while other programs fill the CPU says little about the app, so it is marked and never compared."""
     m = {"name": name, "value": value, "unit": unit, "better": better, "side": rjson(os.path.join(d, "side.json"), "now")}
+    if col:
+        m["col"] = col
+    if state:
+        m["state"] = state  # "bad" shows as a problem in the table
     if unit in ("ms", "s") and crowded():
         m["busy"] = True
         print("%s: this computer was busy, so do not trust this time. Measure again when it is quiet." % name)
@@ -633,7 +648,7 @@ def change_text(m, old):
 def cmd_metric(a):
     if a.value != a.value or abs(a.value) == float("inf"):
         die("the value must be a real number. A measurement that failed has none: leave it out and say why")
-    save_metric(run_dir(a), a.name, a.value, a.unit, a.better)
+    save_metric(run_dir(a), a.name, a.value, a.unit, a.better, a.col)
     print("saved %s = %s %s" % (a.name, a.value, a.unit))
 
 
@@ -907,13 +922,14 @@ def cmd_debug(a):
 
 
 def parses(path):
-    """False when a file is no longer valid code. Languages not listed here need --build."""
+    """False when a file is no longer valid code. None when we cannot tell, so --build must."""
     ext = os.path.splitext(path)[1]
     if ext == ".py":
         return bool(py_lines(path)[0])
-    if ext in (".js", ".mjs", ".cjs"):
-        return subprocess.run(["node", "--check", path], capture_output=True).returncode == 0
-    return True
+    how = {".js": ["node", "--check"], ".mjs": ["node", "--check"], ".cjs": ["node", "--check"], ".rb": ["ruby", "-c"], ".php": ["php", "-l"], ".sh": ["sh", "-n"], ".bash": ["bash", "-n"]}.get(ext)
+    if how and shutil.which(how[0]):
+        return subprocess.run([*how, path], capture_output=True).returncode == 0
+    return None
 
 
 def cmd_mutate(a):
@@ -946,13 +962,16 @@ def cmd_mutate(a):
         if code:
             print(out[-1500:])
             die("tests fail before any change (run %d of 2). Fix them, or report the bug they found." % i)
-    if a.build and subprocess.run(a.build, shell=True, cwd=cwd, capture_output=True).returncode:
+    build = a.build if a.build != "none" else None
+    if build and subprocess.run(build, shell=True, cwd=cwd, capture_output=True).returncode:
         die("--build fails before any change")
     d, weak, bad, dead, slow = run_dir(a), 0, 0, 0, 0
     for m in muts:
         path = os.path.realpath(os.path.join(cwd, m["file"]))
         if not path.startswith(cwd + os.sep) or not os.path.isfile(path):
             die("not a file in the copy: " + m["file"])
+        if not a.build and parses(path) is None:
+            die("%s: give --build with the command that compiles or loads this language. Without it, a typing mistake would count as a caught bug. If it has no such command: --build none, and read each failure yourself" % m["file"])
         with open(path, "rb") as f:
             orig = f.read()
         old = m["old"].encode()
@@ -963,7 +982,7 @@ def cmd_mutate(a):
         try:
             with open(path, "wb") as f:
                 f.write(orig.replace(old, m["new"].encode()))
-            broken = not parses(path) or a.build and subprocess.run(a.build, shell=True, cwd=cwd, capture_output=True).returncode
+            broken = parses(path) is False or build and subprocess.run(build, shell=True, cwd=cwd, capture_output=True).returncode
             code, _ = (0, "") if broken else test()
         finally:
             with open(path, "wb") as f:
@@ -1331,9 +1350,18 @@ def cmd_finish(a):
     if open_ and not a.force:
         die("main agent has not checked: " + ", ".join(f["id"] for f in open_))
     import recall
+    first = [f["id"] for f in flows() if f["priority"] == "P0"]
+    if not first and not a.force:
+        die("flows.json names no P0 flow, so nobody said what must work. Add it with a `check`, then `ut gate`")
     empty = recall.blanks(d)
     if empty and not a.force:
         die("nobody said if these were measured. `ut gate` runs the flow checks and fills `works`. Fill the rest with `ut covered`, as measured only for what you ran or read:\n  " + "\n  ".join(empty[:20]))
+    lost = [] if a.force else recall.never_ran(d, first)
+    if lost:
+        die("a P0 flow never ran:\n  " + "\n  ".join(lost) + "\nRun it by any means the stack has, see references/parts.md. If only the user or missing hardware can unblock it, say so with --because")
+    for r in recall.table(d)["rows"]:
+        if r["name"] in first and r["cells"]["works"]["status"] in ("not-run", "na"):
+            print("NEVER RUN, so tell the user first: %s. Reason given: %s" % (r["name"], r["cells"]["works"]["why"]))
     good = [f for f in fs if f["verdict"] == "verified"]
     nums = {n: m for n, m in metrics(d).items() if m.get("by") != "compare"}
     prev = next((h for h in reversed(history())
@@ -1562,11 +1590,11 @@ def main():
     measure = ("--measure", {"action": "append", "choices": ["cpu", "cover", "leak"], "help": "extra data from the probe"})
     add("exec", cmd_exec, ("--name", {"required": True}), ("--exclusive", {"action": "store_true"}), ("--cwd", {}), probe, measure,
         ("--timeout", {"type": float, "default": 300}), ("--tail", {"type": int, "default": 3000}), rest)
-    add("serve", cmd_serve, ("--name", {"required": True}), ("--ready", {}), ("--cwd", {}), probe, measure,
+    add("serve", cmd_serve, ("--name", {"required": True}), ("--ready", {"help": "web address that answers once it is up"}), ("--ready-cmd", {"help": "for anything else, such as a worker or a TCP server: a command that ends with 0 once it is up"}), ("--cwd", {}), probe, measure,
         ("--timeout", {"type": float, "default": 60}), rest)
     add("stop", cmd_stop, ("name", {}))
     add("load", cmd_load, ("url", {}), ("--name", {"required": True}), ("--rate", {"type": int, "default": 100}),
-        ("--seconds", {"type": int, "default": 20}), ("--method", {"default": "GET"}), ("--body", {}),
+        ("--seconds", {"type": int, "default": 20}), ("--method", {"default": "GET"}), ("--body", {"help": "{n} here or in the address becomes a new number in each request, for things that work only once"}), ("--from", {"dest": "first", "type": int, "default": 1, "help": "first number for {n}"}),
         ("--headers", {"help": "JSON"}), ("--allow-host", {"help": "only after the user said yes to this host"}))
     add("probe", cmd_probe, ("name", {}), ("--requests", {"type": int, "help": "requests you sent, for servers the probe cannot split by route"}))
     add("hot", cmd_hot, ("name", {}), ("--top", {"type": int, "default": 8}))
@@ -1580,7 +1608,7 @@ def main():
     add("bisect", cmd_bisect, ("--good", {"required": True}), ("--bad", {"default": "HEAD"}), ("--check", {"required": True}),
         ("--timeout", {"type": float, "default": 120}))
     add("gclog", cmd_gclog, ("file", {}), ("--format", {"choices": list(GC_LOG), "required": True}), ("--name", {"default": "app"}))
-    add("metric", cmd_metric, ("name", {}), ("value", {"type": float}), ("unit", {}), ("--better", {"choices": ["lower", "higher"], "default": "lower"}))
+    add("metric", cmd_metric, ("name", {}), ("value", {"type": float}), ("unit", {}), ("--better", {"choices": ["lower", "higher"], "default": "lower"}), ("--col", {"choices": ["speed", "network", "memory", "database", "screen"], "help": "column of `ut covered` this number fills"}))
     add("gate", cmd_gate, ("--cwd", {}), ("--timeout", {"type": float, "default": 120}), ("--label", {"help": "before or after a change. With --cwd and no label, nothing is saved"}),
         ("--serial", {"action": "store_true"}))
     add("impact", cmd_impact, ("files", {"nargs": "+"}))
@@ -1596,7 +1624,7 @@ def main():
     if not sys.flags.dont_write_bytecode:  # compiled parts go to our cache, never into the skill's folder
         sys.dont_write_bytecode, sys.pycache_prefix = False, os.path.join(CACHE, "pyc")
     sys.modules.setdefault("ut", sys.modules[__name__])  # the parts import ut: without this the whole file is read and compiled a second time
-    for part in ("live", "android", "compare", "follow", "sample", "page", "network", "func", "recall", "target"):
+    for part in ("live", "android", "compare", "follow", "effect", "sample", "page", "network", "func", "recall", "target"):
         if os.path.exists(os.path.join(HERE, part + ".py")):
             importlib.import_module(part).register(add)
     s.add_parser("help").set_defaults(fn=lambda a: ap.print_help())
