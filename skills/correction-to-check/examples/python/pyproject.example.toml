@@ -1,0 +1,19 @@
+[project]
+name = "app"
+version = "0"
+
+[tool.ruff.lint]
+select = ["TID251", "TID252"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"time.sleep".msg = "time.sleep() as a fix hides a race. Await the event or poll with app.core.wait_until(predicate, timeout)."
+"requests".msg = "Use app.core.http.client (retries, timeouts, tracing) instead of requests."
+
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "api must not import db (go through app.core services)"
+type = "forbidden"
+source_modules = ["app.api"]
+forbidden_modules = ["app.db"]

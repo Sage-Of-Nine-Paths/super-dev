@@ -1,0 +1,7 @@
+id: no-use-effect
+valid:
+  - "const v = useSubscription(store);"
+  - "useMemo(() => derive(a), [a]);"
+invalid:
+  - "useEffect(() => { setOpen(true); }, []);"
+  - "React.useEffect(() => subscribe(), [store]);"

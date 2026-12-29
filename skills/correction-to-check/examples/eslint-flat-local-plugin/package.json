@@ -1,0 +1,10 @@
+{
+  "name": "correction-to-check-eslint-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:rules": "node eslint-local/rules/no-timer-as-fix.test.js",
+    "lint": "eslint src"
+  },
+  "devDependencies": { "eslint": "^9" }
+}

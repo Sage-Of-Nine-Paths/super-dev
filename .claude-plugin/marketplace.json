@@ -1,0 +1,14 @@
+{
+  "name": "super-dev",
+  "owner": {
+    "name": "Sage-Of-Nine-Paths"
+  },
+  "plugins": [
+    {
+      "name": "super-dev",
+      "source": "./",
+      "description": "Skills that test, check and prove code written with AI agents"
+    }
+  ],
+  "description": "Skills that test, check and prove code written with AI agents"
+}

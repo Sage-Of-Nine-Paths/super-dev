@@ -1,0 +1,56 @@
+# super-dev
+
+Skills for coding agents that test, check and prove the code they write. They work in any codebase.
+
+## Install
+
+In Claude Code:
+
+```
+/plugin marketplace add Sage-Of-Nine-Paths/super-dev
+/plugin install super-dev@super-dev
+```
+
+Or copy one skill:
+
+```bash
+git clone https://github.com/Sage-Of-Nine-Paths/super-dev
+mkdir -p ~/.claude/skills
+cp -r super-dev/skills/ultimate-testing ~/.claude/skills/
+```
+
+Then ask: "test the checkout flow with ultimate-testing".
+
+## ultimate-testing
+
+Tests any app in any language with parallel expert agents.
+
+- **Follows each click** through the API, database and Redis, and shows what changed in the data.
+- **Runs old and new code side by side**, then says "slower", "no worse" or "cannot tell".
+- **Measures** speed, load limits, memory, leaks, garbage collection, page speed and single functions, down to the slow line.
+- **Looks for** broken flows, security holes, production traps, dead code, weak prompts and poor screens.
+- **Compares your numbers with strong products**, with a link to each source.
+- **Remembers bugs** and replays them later, so an old bug cannot come back quietly.
+
+The main agent proves each finding before you see it. A live dashboard shows progress, and screen bugs come with a video.
+
+It needs Python 3.9 or newer, Node 22.19 or newer, and git. It has been tested on macOS. Android support is written but not yet run on a real phone or emulator.
+
+## The other skills
+
+| Skill | What it does |
+|---|---|
+| [trust-pyramid-audit](skills/trust-pyramid-audit/SKILL.md) | Scores a repo on how well it catches bad code, and ranks what to fix next |
+| [agent-ready-architecture](skills/agent-ready-architecture/SKILL.md) | A folder per feature, with import rules that agents cannot break |
+| [correction-to-check](skills/correction-to-check/SKILL.md) | Turns each correction into a lint rule, type or API change, and proves it works |
+| [test-portfolio-planner](skills/test-portfolio-planner/SKILL.md) | Picks the cheapest test that catches each risk |
+| [feature-map-verification](skills/feature-map-verification/SKILL.md) | Lists the features and checks them in the real running app |
+| [state-model-first](skills/state-model-first/SKILL.md) | Maps every state of a feature before you build it |
+| [model-code-conformance](skills/model-code-conformance/SKILL.md) | Checks that the code matches its state model |
+| [evidence-first-pr](skills/evidence-first-pr/SKILL.md) | Collects proof that a change works before the pull request |
+
+Some of these use skills from [pstack](https://github.com/cursor/plugins/tree/main/pstack) when it is installed.
+
+## Credits
+
+We learned from many people and teams. They are all in [CREDITS.md](CREDITS.md).

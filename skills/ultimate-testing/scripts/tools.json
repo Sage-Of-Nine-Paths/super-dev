@@ -1,0 +1,287 @@
+{
+ "cutoff": "2026-12-20T00:00:00Z",
+ "rule": "5k+ GitHub stars or big-tech backing, release at least 7 days old, exact version. Binaries need a matching SHA-256. npm and Python packages resolve as of the cutoff date, and npm install scripts are off.",
+ "tools": {
+  "k6": {
+   "why": "load and latency tails",
+   "repo": "https://github.com/grafana/k6",
+   "version": "2.4.0",
+   "binary": {
+    "darwin-arm64": {
+     "url": "https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-macos-arm64.zip",
+     "sha256": "5715745adf4e5ebc92965b26b7785e54e685a370466448cb587b383330a24f20"
+    },
+    "darwin-x64": {
+     "url": "https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-macos-amd64.zip",
+     "sha256": "e4ab42bf4546fb13d54008dee1d018a37ff74f74536da27496c12cc1dfedfd59"
+    },
+    "linux-arm64": {
+     "url": "https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-arm64.tar.gz",
+     "sha256": "7bb415f59d81ad649a86f6da6b3e1bd2e4e64e84909deef13e9bca70608abccb"
+    },
+    "linux-x64": {
+     "url": "https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz",
+     "sha256": "5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87"
+    }
+   }
+  },
+  "gitleaks": {
+   "why": "secrets in code and git history",
+   "repo": "https://github.com/gitleaks/gitleaks",
+   "version": "8.30.1",
+   "binary": {
+    "darwin-arm64": {
+     "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_darwin_arm64.tar.gz",
+     "sha256": "b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5"
+    },
+    "darwin-x64": {
+     "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_darwin_x64.tar.gz",
+     "sha256": "dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709"
+    },
+    "linux-arm64": {
+     "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_arm64.tar.gz",
+     "sha256": "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080"
+    },
+    "linux-x64": {
+     "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz",
+     "sha256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+    }
+   }
+  },
+  "osv-scanner": {
+   "why": "known holes in dependencies, any lockfile",
+   "repo": "https://github.com/google/osv-scanner",
+   "version": "2.8.0",
+   "binary": {
+    "darwin-arm64": {
+     "url": "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_darwin_arm64",
+     "sha256": "43dae2cfd45e3ccddeef50218a098a89b35e6f72aad500b94095cea58fad3ee8"
+    },
+    "darwin-x64": {
+     "url": "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_darwin_amd64",
+     "sha256": "50661472be93586c427e9bcb285663570e1498f1fa6524e3de539cf6fe23b784"
+    },
+    "linux-arm64": {
+     "url": "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_arm64",
+     "sha256": "ec0fa80a543d7d932b9dbc2e8dab5ccf683a10ca236dde51070509bb04a43f63"
+    },
+    "linux-x64": {
+     "url": "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64",
+     "sha256": "8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494"
+    }
+   }
+  },
+  "semgrep": {
+   "why": "code security rules, 30+ languages",
+   "repo": "https://github.com/semgrep/semgrep",
+   "version": "1.190.0",
+   "pypi": "semgrep"
+  },
+  "ruff": {
+   "why": "Python lint",
+   "repo": "https://github.com/astral-sh/ruff",
+   "version": "0.17.8",
+   "pypi": "ruff"
+  },
+  "vulture": {
+   "why": "Python dead code",
+   "repo": "https://github.com/jendrikseipp/vulture",
+   "version": "2.16",
+   "pypi": "vulture"
+  },
+  "memray": {
+   "why": "which Python line holds memory",
+   "repo": "https://github.com/bloomberg/memray",
+   "version": "1.21.0",
+   "pypi": "memray"
+  },
+  "knip": {
+   "why": "JS and TS dead files, exports and dependencies",
+   "repo": "https://github.com/webpro-nl/knip",
+   "version": "6.57.0",
+   "npm": "knip"
+  },
+  "oxlint": {
+   "why": "JS, TS and React hook lint",
+   "repo": "https://github.com/oxc-project/oxc",
+   "version": "1.98.0",
+   "npm": "oxlint"
+  },
+  "memlab": {
+   "why": "which object holds browser or Node memory",
+   "repo": "https://github.com/facebook/memlab",
+   "version": "2.0.7",
+   "npm": "memlab"
+  },
+  "playwright-core": {
+   "why": "drives the browser",
+   "repo": "https://github.com/microsoft/playwright",
+   "version": "1.66.1",
+   "npm": "playwright-core",
+   "library": true
+  },
+  "axe-core": {
+   "why": "accessibility rules",
+   "repo": "https://github.com/dequelabs/axe-core",
+   "version": "4.14.1",
+   "npm": "axe-core",
+   "library": true
+  },
+  "fast-check": {
+   "why": "thousands of generated inputs and action orders, JS and TS",
+   "repo": "https://github.com/dubzzz/fast-check",
+   "version": "5.0.1",
+   "npm": "fast-check",
+   "library": true
+  },
+  "hypothesis": {
+   "why": "thousands of generated inputs and action orders, Python",
+   "repo": "https://github.com/HypothesisWorks/hypothesis",
+   "version": "6.177.1",
+   "pypi": "hypothesis",
+   "library": true
+  },
+  "maestro": {
+   "why": "taps and typing on Android",
+   "repo": "https://github.com/mobile-dev-inc/maestro",
+   "version": "2.14.0",
+   "exe": "maestro/bin/maestro",
+   "binary": {
+    "darwin-arm64": {
+     "url": "https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip",
+     "sha256": "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
+    },
+    "darwin-x64": {
+     "url": "https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip",
+     "sha256": "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
+    },
+    "linux-arm64": {
+     "url": "https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip",
+     "sha256": "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
+    },
+    "linux-x64": {
+     "url": "https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip",
+     "sha256": "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
+    }
+   }
+  },
+  "sdkmanager": {
+   "why": "Google's installer for the Android emulator",
+   "repo": "https://developer.android.com/tools/sdkmanager",
+   "version": "24.0",
+   "exe": "cmdline-tools/bin/sdkmanager",
+   "binary": {
+    "darwin-arm64": {
+     "url": "https://dl.google.com/android/repository/commandlinetools-mac_arm64-17093898_latest.zip",
+     "sha256": "ad8b5eb52d4c3138caa7cc23533d6ac2fb2768276c4c2ccf903965e89a39bb9a"
+    },
+    "darwin-x64": {
+     "url": "https://dl.google.com/android/repository/commandlinetools-mac_x86_64-17093898_latest.zip",
+     "sha256": "68fff08b9029a454da85def3ecba2063853e59ec68895734ab64bee222d83bda"
+    },
+    "linux-x64": {
+     "url": "https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip",
+     "sha256": "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3"
+    }
+   }
+  },
+  "otel-node": {
+   "why": "records SQL, Redis and HTTP calls in Node",
+   "repo": "https://github.com/open-telemetry/opentelemetry-js-contrib",
+   "version": "0.85.0",
+   "npm": "@opentelemetry/auto-instrumentations-node",
+   "library": true
+  },
+  "otel-python": {
+   "why": "the same for Python",
+   "repo": "https://github.com/open-telemetry/opentelemetry-python-contrib",
+   "version": "0.67b2",
+   "pypi": "opentelemetry-distro",
+   "library": true
+  },
+  "otel-java": {
+   "why": "the same for Java and Kotlin",
+   "repo": "https://github.com/open-telemetry/opentelemetry-java-instrumentation",
+   "version": "2.34.0",
+   "binary": {
+    "darwin-arm64": {
+     "url": "https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar",
+     "sha256": "da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d"
+    },
+    "darwin-x64": {
+     "url": "https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar",
+     "sha256": "da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d"
+    },
+    "linux-arm64": {
+     "url": "https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar",
+     "sha256": "da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d"
+    },
+    "linux-x64": {
+     "url": "https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar",
+     "sha256": "da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d"
+    }
+   }
+  },
+  "dependency-cruiser": {
+   "why": "which JS and TS files import a file",
+   "repo": "https://github.com/sverweij/dependency-cruiser",
+   "version": "18.9.1",
+   "npm": "dependency-cruiser"
+  },
+  "lighthouse": {
+   "why": "page speed, size, accessibility and search checks",
+   "repo": "https://github.com/GoogleChrome/lighthouse",
+   "version": "13.9.1",
+   "npm": "lighthouse",
+   "library": true
+  },
+  "zizmor": {
+   "why": "GitHub workflow security",
+   "repo": "https://github.com/zizmorcore/zizmor",
+   "version": "1.33.1",
+   "pypi": "zizmor"
+  }
+ },
+ "skills": {
+  "security-audit": {
+   "by": "Cloudflare",
+   "license": "MIT",
+   "repo": "https://github.com/cloudflare/security-audit-skill",
+   "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
+   "paths": [
+    "skills/security-audit",
+    "LICENSE"
+   ]
+  },
+  "security-review": {
+   "by": "Anthropic",
+   "license": "MIT",
+   "repo": "https://github.com/anthropics/claude-code-security-review",
+   "commit": "a0362462011c6751cb518d56f8343738fa10e960",
+   "paths": [
+    ".claude/commands",
+    "LICENSE"
+   ]
+  },
+  "web-interface-guidelines": {
+   "by": "Vercel",
+   "license": "MIT",
+   "repo": "https://github.com/vercel-labs/web-interface-guidelines",
+   "commit": "434b7f91364665f2f733b310ec54809bf8f37937",
+   "paths": [
+    "command.md",
+    "LICENSE"
+   ]
+  },
+  "impeccable": {
+   "by": "Paul Bakaus",
+   "license": "Apache-2.0",
+   "repo": "https://github.com/pbakaus/impeccable",
+   "commit": "4216d6b1d942f86182a098b63badabaff4019138",
+   "paths": [
+    "skill/reference",
+    "LICENSE"
+   ]
+  }
+ }
+}

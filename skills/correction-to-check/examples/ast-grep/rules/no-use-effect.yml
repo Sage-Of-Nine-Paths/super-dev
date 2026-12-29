@@ -1,0 +1,11 @@
+id: no-use-effect
+language: tsx
+severity: error
+message: useEffect is banned in product code. Derive the value during render, or use the framework hook in src/framework/ (useSubscription).
+note: Effects need nuance agents get wrong. Only framework code may wrap them.
+rule:
+  any:
+    - pattern: useEffect($$$ARGS)
+    - pattern: React.useEffect($$$ARGS)
+ignores:
+  - "src/framework/**"

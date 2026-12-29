@@ -1,0 +1,8 @@
+id: no-comments
+valid:
+  - "const total = sum(items);"
+  - "// eslint-disable-next-line local/no-timer-as-fix -- vendor callback, expires 2027-03-01\nfoo();"
+  - "// @ts-expect-error upstream type bug\nbar();"
+invalid:
+  - "// increment the counter\ncount++;"
+  - "/* workaround for flicker, do not remove */\nsetTimeout(fix, 0);"

@@ -1,0 +1,9 @@
+id: no-comments
+language: tsx
+severity: error
+message: Comments are banned. Put the intent in a name, a type, or a lint rule whose message explains the fix.
+note: Allowed only for tool directives (eslint-disable with a reason, @ts-expect-error, license headers).
+rule:
+  kind: comment
+  not:
+    regex: "^(//|/\\*)\\s*(eslint-disable|@ts-expect-error|@ts-ignore|SPDX-License-Identifier|biome-ignore)"

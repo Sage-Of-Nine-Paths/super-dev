@@ -1,0 +1,55 @@
+# Tests
+
+`python3 tests/selftest.py` checks the runner in a throwaway repo: prompt hash, leak detection, finding checks, votes, cleanup, and that the user's files stay unchanged.
+
+`node tests/replaytest.mjs` checks bug replays in a real browser: a true bug, a bug that shows only sometimes, and a false claim.
+
+`node tests/phonetest.mjs` checks the Android logic with a stand-in phone and a stand-in Maestro. It needs `ffmpeg`. It has not been run on a real emulator yet.
+
+| Test | Checks |
+|---|---|
+| `python3 tests/followtest.py` | click traces from request to database and cache |
+| `python3 tests/comparetest.py` | old code against new, with a planted slowdown |
+| `python3 tests/sampletest.py` | memory, leaks, load limits, start time |
+| `python3 tests/functest.py` | single functions: cost, growth, old against new |
+| `node tests/pagetest.mjs` | Lighthouse, page memory, React renders |
+| `python3 tests/recalltest.py` | bug memory and old replays |
+| `python3 tests/targettest.py` | the product expert's targets and its place in the order |
+
+Each takes 10 seconds to 2 minutes. Run timing tests on a quiet computer.
+
+`fixture-app/` is a tiny shop with planted bugs, for trying the whole skill. Copy it out, run `git init` and commit, then test it. Do not run it in public.
+
+<details><summary>Planted bugs (spoilers, do not show the experts)</summary>
+
+1. Parallel buys oversell stock
+2. SQL injection in search
+3. Any user can read any order
+4. One review query per product
+5. `recent` keeps every request
+6. Cart adds a listener on every open
+7. Products load twice
+8. `Orders.jsx`: interval never cleared
+9. `Orders.jsx`: an old reply can replace a new one
+10. `refund` is unfinished
+11. `legacyTax` is dead
+12. Prompt: order details forbidden and required
+13. Prompt: length and format rules clash
+14. Low-contrast text
+15. `applyDiscount` goes below zero over 100%
+16. `splitPayment` parts do not add up
+17. `topSellers` has a loop inside a loop
+
+</details>
+
+## Results, 2026-12-28
+
+**Experts.** Bugs 1 to 14, six Sonnet agents: 13 of 14 found, 33 findings, 25 after removing repeats, no false alarms among them. Number 9 was missed. After a change to `production.md`, a fresh agent found it. The run also found bugs nobody planted, such as a request for `//` that stops the server.
+
+**Promises.** One Sonnet writer and one Sonnet checker, with no help in between: 30 agreed promises, 35 tests, 11 bugs, all confirmed by the main agent. They found 15 and 16, and a bug the six experts missed: a letter such as "é" is damaged when a request arrives in two pieces. The tests caught 19 of 20 deliberate breaks. The missed one changes nothing a user can see today.
+
+**Slow line.** With 20,000 orders, `ut hot` put 86% of the busy time on one line of `topSellers`, bug 17.
+
+**Queue.** 36 tests on a computer other programs kept at 100% CPU: it started with one test at a time and climbed to five as room came back. Main flows ran first and the load test ran alone.
+
+**Replays.** One agent followed the guide on the shop and filed three screen bugs. Each showed up 2 of 2 times, and each video ended on the screenshot.

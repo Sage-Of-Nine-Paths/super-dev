@@ -1,0 +1,13 @@
+rules:
+  - id: no-zero-timeout
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      setTimeout(..., 0) hides an ordering bug. Find the state owner and derive the
+      value, or use the framework scheduler. Do not add a comment to justify it.
+    pattern-either:
+      - pattern: setTimeout($F, 0)
+      - pattern: setTimeout($F)
+      - pattern: window.setTimeout($F, 0)
+    paths:
+      exclude: ["src/framework/**"]

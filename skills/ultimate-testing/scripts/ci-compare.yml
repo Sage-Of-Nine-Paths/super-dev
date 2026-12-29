@@ -1,0 +1,74 @@
+# Compares a pull request with its base on one machine, in turns, and writes the result to the job summary.
+# It can only read the repo. It gets no secrets and posts no comment.
+name: before-after
+on:
+  pull_request:
+permissions: {}
+concurrency:
+  group: before-after-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    name: before and after
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read # to check out the code
+    env:
+      SETUP: "npm ci"
+      BENCH: "node bench/run.mjs" # prints lines: name value unit, for example: checkout.db_reads 4 count
+      ROUNDS: "5"
+      BLOCK: "no" # yes: fail when a count or size goes up. Times never block, because shared runners are noisy.
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Measure both sides
+        run: |
+          git worktree add --detach ../base "$BASE"
+          python3 - ../base . <<'PY'
+          import os, statistics, subprocess, sys
+          sides, runs = dict(zip(("base", "head"), sys.argv[1:])), {"base": {}, "head": {}}
+          sh = lambda cmd, cwd: subprocess.run(cmd, shell=True, cwd=cwd, stdout=subprocess.PIPE, text=True)
+          ready = {s: sh(os.environ["SETUP"], d).returncode == 0 for s, d in sides.items()}
+          units = {}
+          for i in range(int(os.environ["ROUNDS"])):
+              for s in ("base", "head") if i % 2 else ("head", "base"):
+                  if not ready[s]:
+                      continue
+                  p = sh(os.environ["BENCH"], sides[s])
+                  if p.returncode:
+                      ready[s] = False
+                      continue
+                  for line in p.stdout.splitlines():
+                      part = line.split()
+                      try:
+                          name, value, unit = part[0], float(part[1]), part[2]
+                      except (IndexError, ValueError):
+                          continue
+                      units[name] = unit
+                      runs[s].setdefault(name, []).append(value)
+          rows, up = [], []
+          for n, unit in sorted(units.items()):
+              b, h = (runs[s].get(n) if ready[s] else None for s in ("base", "head"))
+              show = lambda v: "none" if not v else "%g (%g to %g)" % (statistics.median(v), min(v), max(v))
+              if not b or not h:
+                  word = "no number on one side"
+              elif min(h) > max(b):
+                  word = "higher every time"
+              elif max(h) < min(b):
+                  word = "lower every time"
+              else:
+                  word = "same" if b == h else "no clear change"
+              if word == "higher every time" and unit in ("count", "bytes", "KB"):
+                  up.append(n)
+              rows.append("| %s | %s | %s | %s | %s |" % (n.replace("|", "/"), show(b), show(h), unit.replace("|", "/"), word))
+          out = ["## Before and after", ""] + ["The %s side could not run, so it has no numbers." % s for s in sides if not ready[s]]
+          out += ["", "| Number | Base | This pull request | Unit | Result |", "|---|---|---|---|---|"] + rows if rows else ["", "Nothing was measured."]
+          out += ["", "Middle value, with lowest and highest. Each side ran its own benchmark file. Times on shared runners are noisy."]
+          with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/stdout"), "a") as f:
+              f.write("\n".join(out) + "\n")
+          sys.exit(1 if not ready["head"] or not rows or up and os.environ["BLOCK"] == "yes" else 0)
+          PY

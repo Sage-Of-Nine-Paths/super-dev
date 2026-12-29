@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Tiny Shop</title>
+<style>body{font:16px sans-serif;margin:24px}.muted{color:#bbb}dialog{border:1px solid #999}</style>
+<h1>Tiny Shop</h1><input id="q" placeholder="Search"><button id="open">View cart</button><p class="muted">Free delivery over 50</p><ul id="list"></ul>
+<dialog id="cart"><p>Your cart</p><button id="buy">Buy Product 1</button><button id="close">Close</button><p id="msg"></p></dialog>
+<script>
+const $ = (id) => document.getElementById(id);
+async function load() { const r = await (await fetch('/api/products')).json(); $('list').innerHTML = r.map((p) => `<li>${p.name} ${p.price}</li>`).join(''); }
+load(); load();
+$('open').onclick = () => { const big = new Array(20000).fill(0).map(Math.random); window.addEventListener('resize', () => big.length); $('msg').textContent = ''; $('cart').showModal(); };
+$('close').onclick = () => $('cart').close();
+$('buy').onclick = async () => { $('msg').textContent = 'Paying…'; const r = await fetch('/api/buy', { method: 'POST', body: JSON.stringify({ user: 'ann', productId: 1 }) }); $('msg').textContent = r.ok ? 'Order placed' : (await r.json()).error; };
+</script></html>

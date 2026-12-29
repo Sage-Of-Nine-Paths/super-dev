@@ -1,0 +1,10 @@
+{
+  "name": "player-conformance-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test player.conformance.test.ts",
+    "mutants": "for m in stale-load swallow-error; do MUTANT=$m node --test player.conformance.test.ts >/dev/null 2>&1 && echo \"MISSED $m\" || echo \"caught $m\"; done"
+  },
+  "devDependencies": { "fast-check": "^4.11.1" }
+}
