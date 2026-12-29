@@ -27,7 +27,7 @@ const h = await hung; assert.ok(h.code === 2 && h.s < 60 && !h.files.includes('r
 app.closeAllConnections(); app.close();
 // The dashboard on a phone with 100 tests, all done, and one bug low on the screen.
 const { launch } = await import('../scripts/lib.mjs'), dash = fs.mkdtempSync(path.join(os.tmpdir(), 'ut-dash-')), { browser } = await launch(process.cwd());
-const UT = { feature: 'x', status: 'running', started: 0, updated: 0, sum: { total: 100, done: 100, fail: 12 }, areas: [], flows: [], metrics: [], pace: [], cores: 1, covered: { rows: [], columns: [], blank: 0 }, targets: [], versus: [], actions: [], updates: [],
+const UT = { feature: 'x', status: 'running', started: 0, updated: 0, sum: { total: 100, done: 100, fail: 12 }, areas: [], flows: [], metrics: [], pace: [], cores: 1, covered: { rows: [], columns: [], blank: 0 }, targets: [], versus: [], network: [], actions: [], updates: [],
   tests: Array.from({ length: 100 }, (_, i) => ({ id: 't' + i, name: 'Test ' + i, area: 'flows', layer: 'e2e', priority: 'P' + i % 3, status: i % 9 ? 'pass' : 'fail', seconds: i % 7 })),
   bugs: [{ id: 'b', title: 'Low on the screen', severity: 'high', state: 'proven', area: 'flows', claim: '', affects: [], replay: { seen: 2, times: 2, view: [375, 667], box: { x: 20, y: 640, width: 100, height: 18 }, media: { shot: 's.png' } } }],
   trace: [{ name: 'f', side: 'now', problems: [{ check: 'x', text: 'one query ran thirty times '.repeat(4) }], steps: [], not_checked: [] }] };

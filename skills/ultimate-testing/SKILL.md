@@ -1,6 +1,6 @@
 ---
 name: ultimate-testing
-description: Tests any app, in any language, end to end with scripts and parallel expert agents. Traces each click or request through API, database and cache, and measures latency (p50 to p99.99), load limits, memory, leaks, garbage collection, page speed and single functions. For a fix or change it compares old and new code side by side, with the parts that rely on it, to show what got slower or broke. Also covers security, code that breaks in production, dead code, prompts, UI and Android. Remembers old bugs and replays them. Finds the exact line or commit at fault, and shows screen bugs with a marked screenshot and video. The main agent proves every finding before reporting it, and says what was not measured. Runs at the pace the machine allows, with a live dashboard. Asks before integration and CI tests. Use when asked to test, benchmark, load test, trace, audit or find bugs in an app, feature or function, to check that a change broke nothing or added no latency, or to ask why something is slow or fails.
+description: Tests any app, in any language, end to end with scripts and parallel expert agents. Traces each click or request through API, database and cache, and measures latency (p50 to p99.99), load limits, memory, leaks, garbage collection, page speed and single functions. For a fix or change it compares old and new code side by side, with the parts that rely on it, to show what got slower or broke. Also covers weak networks, security, code that breaks in production, dead code, prompts, UI and Android. Remembers old bugs and replays them. Finds the exact line or commit at fault, and shows screen bugs with a marked screenshot and video. The main agent proves every finding before reporting it, and says what was not measured. Runs at the machine's pace, with a live dashboard. Asks before integration and CI tests. Use when asked to test, benchmark, load test, trace, audit or find bugs in an app, feature or function, to check that a change broke nothing or added no latency, or to ask why something is slow or fails.
 ---
 
 # Ultimate testing
@@ -64,6 +64,7 @@ There is no old version, so record detailed first numbers.
    | memory that stays after each request | `ut leak` |
    | memory, CPU, threads of any process | `ut watch` |
    | first load, paint and size of a page | `ut page`, see [web pages](references/page.md) |
+   | slow 4G, slow 3G, offline, lost connection | `ut network`, see [network](references/experts/network.md) |
    | time to start | `ut startup` |
    | one function: time, memory, growth, odd inputs | `ut function FILE:NAME`, see [functions](references/functions.md) |
    | an Android app | `ut android measure` |
@@ -99,6 +100,7 @@ Start them in one message, up to the number `ut init` printed. `ut pace` gives a
 |---|---|
 | [flows](references/experts/flows.md) | broken paths, odd orders, races, chat turns |
 | [performance](references/experts/performance.md) | slow tails, limits, API and database calls |
+| [network](references/experts/network.md) | slow 4G and 3G, lost connections, double payments. Picks tests by what the feature does |
 | [memory](references/experts/memory.md) | leaks, threads, garbage collection |
 | [security](references/experts/security.md) | attack paths, secrets, bad dependencies |
 | [production](references/experts/production.md) | small mistakes that break live apps |
@@ -109,7 +111,7 @@ Start them in one message, up to the number `ut init` printed. `ut pace` gives a
 | integration, in [queue](references/queue.md) | the feature breaking the rest of the app. Needs the user's yes |
 | [product](references/experts/product.md) | if the numbers are good, next to the best companies. Works alone and last |
 
-Add `promises` for money, data, access or parsing. Add `performance` and `memory` for servers and hot paths. Add `security` for input, login, money or private data.
+Add `promises` for money, data, access or parsing. Add `performance` and `memory` for servers and hot paths. Add `network` for every feature that people use over the internet, and always for money, forms, uploads and chat. Add `security` for input, login, money or private data.
 
 ## Verify it yourself
 

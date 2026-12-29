@@ -13,6 +13,7 @@
 | `python3 tests/sampletest.py` | memory, leaks, load limits, start time |
 | `python3 tests/functest.py` | single functions: cost, growth, old against new |
 | `node tests/pagetest.mjs` | Lighthouse, page memory, React renders |
+| `node tests/networktest.mjs` | slow 4G and 3G, lost answers, offline, unstable lines, on a good shop and three bad ones |
 | `python3 tests/recalltest.py` | bug memory and old replays |
 | `python3 tests/targettest.py` | the product expert's targets and its place in the order |
 
@@ -53,3 +54,5 @@ Each takes 10 seconds to 2 minutes. Run timing tests on a quiet computer.
 **Queue.** 36 tests on a computer other programs kept at 100% CPU: it started with one test at a time and climbed to five as room came back. Main flows ran first and the load test ran alone.
 
 **Replays.** One agent followed the guide on the shop and filed three screen bugs. Each showed up 2 of 2 times, and each video ended on the screenshot.
+
+**Weak networks, 2026-12-30.** One Sonnet agent with only the guide chose all five cases for buying, and slow 4G, slow 3G and unstable for browsing. It found the double order after a lost answer (replayed 3 of 3 times), the endless "Paying…", and the empty list without a message.

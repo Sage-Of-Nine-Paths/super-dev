@@ -15,6 +15,8 @@ This skill is our own text and code. The ideas come from these people and teams.
 | [Dietrich Gebert, ponytail](https://github.com/DietrichGebert/ponytail) (MIT) | the "does this need to exist" order |
 | [OpenTelemetry](https://github.com/open-telemetry) (Apache-2.0) | recording each request, query and cache call. Installed as it is. |
 | [Google, Lighthouse](https://github.com/GoogleChrome/lighthouse) (Apache-2.0) | page speed, size and accessibility checks. Installed as it is. |
+| [Google, Lighthouse throttling](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md) and [Puppeteer](https://github.com/puppeteer/puppeteer) | the values for slow 4G and slow 3G |
+| [Stripe, idempotent requests](https://docs.stripe.com/api/idempotent_requests) | after a lost answer, try again with the same key |
 | [Anthropic, rattle](https://github.com/anthropics/rattle) | the idea to state what a function promises before and after it runs. It is a research preview, so the skill does not run it. |
 | [HTTP Archive](https://almanac.httparchive.org) and [Chrome UX Report](https://developer.chrome.com/docs/crux) | real-world numbers for the product expert's targets |
 | [React docs](https://react.dev/learn/you-might-not-need-an-effect) | the list of effect mistakes |

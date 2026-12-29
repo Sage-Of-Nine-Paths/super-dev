@@ -4,11 +4,11 @@ import fcntl, glob, hashlib, json, os, re, shutil, signal, statistics, subproces
 import ut as u
 from recall import hide as redact, saved_choice, save_choice, table
 
-AREAS = [("flows", "Main flows"), ("functions", "Functions"), ("integration", "Fits the app"), ("speed", "Speed"), ("memory", "Memory"),
+AREAS = [("flows", "Main flows"), ("functions", "Functions"), ("integration", "Fits the app"), ("speed", "Speed"), ("network", "Network"), ("memory", "Memory"),
          ("security", "Security"), ("screens", "Screens"), ("code", "Code health"), ("prompts", "AI prompts"), ("ci", "CI")]
 LAYERS = ["smoke", "isolated", "integration", "e2e", "review", "ci"]
 ASK = {"integration": "Run the integration tests now?", "ci": "Run the CI tests on this machine now?"}
-BY_EXPERT = {"flows": "flows", "promises": "functions", "performance": "speed", "memory": "memory", "security": "security",
+BY_EXPERT = {"flows": "flows", "promises": "functions", "performance": "speed", "network": "network", "memory": "memory", "security": "security",
              "ui": "screens", "production": "code", "cleaner": "code", "ai": "prompts", "integration": "integration", "product": "speed"}
 BY_KIND = {"flow": "flows", "security": "security", "performance": "speed", "memory": "memory", "prompt": "prompts", "ux": "screens"}
 OVER = ("pass", "fail", "flaky", "skipped")
@@ -566,10 +566,13 @@ def cmd_replay(a):
 # ---------- dashboard
 
 def area_of(f):
-    return BY_KIND.get(f["kind"]) or BY_EXPERT.get(f["expert"]) or "code"
+    return "network" if f["expert"] == "network" else BY_KIND.get(f["kind"]) or BY_EXPERT.get(f["expert"]) or "code"
 
 
 def metric_area(m):
+    import network
+    if network.is_mine(m["name"]):
+        return "network"
     n = m["name"].split(".")[-1]
     if m["unit"].startswith("MB") or "gc" in n or n in ("files", "sockets", "threads", "leak_per_request", "live_memory", "dom_nodes", "detached_nodes", "listeners", "nodes_per_loop", "listeners_per_loop"):
         return "memory"
@@ -612,6 +615,9 @@ def actions(d, tests, bugs):
     n = sum(len(f["problems"]) for f in traces(d))
     if n:
         out.append({"who": "Claude", "do": "Look at %d problem%s seen while following clicks" % (n, "" if n == 1 else "s"), "why": "click traces", "area": "trace"})
+    n = sum(c["status"] == "bad" for r in u.rjson(os.path.join(d, "network.json"), []) for c in r["cases"])
+    if n and not any(b["area"] == "network" for b in bugs):
+        out.append({"who": "Claude", "do": "Prove what broke in %d network test%s" % (n, "" if n == 1 else "s"), "why": "not proven yet", "area": "network"})
     n = table(d)["blank"]
     if n:
         out.append({"who": "Claude", "do": "Measure %d empty part%s, or say why not" % (n, "" if n == 1 else "s"), "why": "before the end", "area": "covered"})
@@ -663,7 +669,7 @@ def data(d):
                       for f in sorted(u.flows(), key=lambda f: f["priority"])],
             "metrics": [dict(m, area=metric_area(m), past=[h[n] for h in past if n in h]) for n, m in sorted(metrics.items())],
             "pace": u.lines(os.path.join(d, "pace.jsonl"))[-240:], "cores": os.cpu_count(),
-            "covered": table(d), "targets": target.view(d), "versus": versus(d), "trace": traces(d), "goal": meta.get("goal"), "actions": actions(d, tests, bugs),
+            "covered": table(d), "targets": target.view(d), "versus": versus(d), "trace": traces(d), "network": u.rjson(os.path.join(d, "network.json"), []), "goal": meta.get("goal"), "actions": actions(d, tests, bugs),
             "updates": u.lines(os.path.join(d, "updates.jsonl"))[-30:]}
 
 
@@ -682,7 +688,7 @@ def build(d):
 
 def served(out):
     keep = [os.path.join(out, n) for n in ("index.html", "data.js")]
-    keep += [p for n in ("marked.png", "shot.png", "replay.webm", "replay.mp4") for p in glob.glob(os.path.join(out, "bugs", "*", n))]
+    keep += [p for n in ("marked.png", "shot.png", "replay.webm", "replay.mp4") for p in glob.glob(os.path.join(out, "bugs", "*", n))] + glob.glob(os.path.join(out, "network", "*", "*.png"))
     return {os.path.relpath(p, out): hashlib.sha256(open(p, "rb").read()).hexdigest() for p in keep if os.path.exists(p)}
 
 

@@ -5,7 +5,6 @@ import fs from 'node:fs'; import http from 'node:http'; import net from 'node:ne
 import { launch, local } from './lib.mjs';
 
 export const median = (v) => { const s = v.filter(Number.isFinite).sort((a, b) => a - b), m = s.length >> 1; return s.length ? s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 : null; };
-export const SLOW = { cpu: 4, latency: 150, down: 1.6e6 / 8, up: 750e3 / 8 }; // what Lighthouse uses for a phone on slow 4G
 export const freePort = () => new Promise((ok) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 /** Google's layout shift score: the worst group of shifts, under 1 s apart and 5 s long at most. shifts: [[ms, value]] */
 export function cls(shifts) {

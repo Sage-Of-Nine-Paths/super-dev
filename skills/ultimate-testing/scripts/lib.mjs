@@ -15,20 +15,31 @@ export async function launch(project, options = {}) {
   let browser; try { browser = await pw.chromium.launch(options); } catch { browser = await pw.chromium.launch({ ...options, channel: 'chrome' }); }
   return { browser, home, devices: pw.devices };
 }
+// Chrome delays whole requests, not round trips, so these are the values Google uses for that: slow 4G waits 150 ms x 3.75, slow 3G 400 ms x 5.
+export const NET = { '4g': { latency: 562.5, downloadThroughput: 1.6e6 * 0.9 / 8, uploadThroughput: 750e3 * 0.9 / 8 }, '3g': { latency: 2000, downloadThroughput: 500e3 * 0.8 / 8, uploadThroughput: 500e3 * 0.8 / 8 } };
+/** Drop one request. reached: the server gets it and only the answer is lost, as when a train enters a tunnel. */
+export async function drop(route, reached, hold = async () => {}) {
+  if (reached) await route.fetch({ maxRedirects: 0 }).catch(() => {});
+  await hold(); await route.abort(reached ? 'connectionreset' : 'internetdisconnected').catch(() => {});
+}
 export function driver(page, ctx, base, { touch = false, allow } = {}) {
   page.setDefaultTimeout(8000);
   // A test of a local app stays local: no step runs on another host, where it could type test logins into a real page.
   const near = (u) => !/^https?:/.test(u) || !local(base) || local(u) || new URL(u).hostname === allow; let away = '';
   page.on('framenavigated', (f) => { if (f === page.mainFrame() && !near(f.url())) away = new URL(f.url()).host; });
-  const all = (t, strict, in_ = page) => typeof t === 'string' ? in_.locator(t) : t.role ? in_.getByRole(t.role, { name: t.name, exact: t.exact }) : t.label ? in_.getByLabel(t.label) : t.testid ? in_.getByTestId(t.testid) : in_.getByText(strict ? new RegExp(t.text.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')) : t.text);
+  const all = (t, strict, in_ = page) => typeof t === 'string' || t.css ? in_.locator(t.css || t) : t.role ? in_.getByRole(t.role, { name: t.name, exact: t.exact }) : t.label ? in_.getByLabel(t.label) : t.testid ? in_.getByTestId(t.testid) : in_.getByText(strict ? new RegExp(t.text.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')) : t.text);
   const find = (t, strict, in_) => all(t, strict, in_).locator('visible=true').first(); // a hidden twin, such as the phone menu, must not answer for the one on screen
   const home = () => { if (away) throw new Error(`the page went to ${away}, which is not this computer. No step runs there. Get the user's OK, then pass --allow-host`); };
   const ready = async (t) => { const el = find(t); await el.waitFor(); home(); return el; }; // the page can leave by itself while a step waits for its element
+  let cdp, net = null; const line = async (offline) => { if (!cdp) { cdp = await ctx.newCDPSession(page); await cdp.send('Network.enable'); } await cdp.send('Network.emulateNetworkConditions', { offline, ...(net || { latency: 0, downloadThroughput: -1, uploadThroughput: -1 }) }); };
   async function act(s) {
     home();
     if (s.mock) { await page.unroute(s.mock).catch(() => {}); // fake a server answer: {"mock": "**/api/x", "status": 500, "json": {...}, "delay": 3000}
       if (!s.off) await page.route(s.mock, async (r) => { if (s.delay) await new Promise((k) => setTimeout(k, s.delay)); if (s.status || s.json !== undefined) await r.fulfill({ status: s.status || 200, json: s.json ?? {} }).catch(() => {}); else await r.continue().catch(() => {}); }); }
-    else if (s.offline !== undefined) await ctx.setOffline(s.offline);
+    else if (s.offline !== undefined) { if (net) await line(s.offline); await ctx.setOffline(s.offline); } // the slow line would win over "offline"
+    else if (s.slow !== undefined) { if (s.slow && !NET[s.slow]) throw new Error('slow is "4g", "3g" or false'); net = NET[s.slow] || null; await line(false); }
+    else if (s.lose) { let done = false; await page.route(s.lose, (r) => done || /^(GET|HEAD|OPTIONS)$/.test(r.request().method()) ? r.fallback() : (done = true, drop(r, !s.before))); } // the next write to this address loses its answer. "before": it never arrives
+    else if (s.upload) await all(s.upload).first().setInputFiles(s.file); // a file input is often hidden
     else if (s.goto !== undefined) { const to = new URL(s.goto, base); if (!near(to.href)) throw new Error(`refused: ${to.host} is not this computer. Get the user's OK, then pass --allow-host`); await page.goto(to.href); }
     else if (s.click) await (await ready(s.click))[touch ? 'tap' : 'click'](); else if (s.fill) await (await ready(s.fill)).fill(s.value); else if (s.press) await page.keyboard.press(s.press);
     else if (s.hover) await find(s.hover).hover(); else if (s.select) await (await ready(s.select)).selectOption(s.value); else if (s.wait) await page.waitForTimeout(s.wait);

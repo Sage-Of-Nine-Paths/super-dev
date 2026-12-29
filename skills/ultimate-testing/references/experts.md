@@ -20,7 +20,7 @@ Reply under 150 words: your finding ids, then what you did not cover and why.
 
 `{GOAL}` is the goal from `ut init`. `{ROWS}` are flow ids and changed files. For a fix or change, add `The old code is commit {BASE}.` When `ut trace` has run, add `Traces: logs/trace-*.log in the run folder.` for flows and performance.
 
-Columns: `works` flows, `speed,database` performance, `memory` memory, `security` security, `screen` ui, `functions` promises (file rows only). Production, cleaner and ai fill no cells: give them their files, and leave out the columns and the `ut covered` line.
+Columns: `works` flows, `speed,database` performance, `network` network, `memory` memory, `security` security, `screen` ui, `functions` promises (file rows only). Production, cleaner and ai fill no cells: give them their files, and leave out the columns and the `ut covered` line.
 
 Name the model when you start an expert. Each role was tested with a mid-size model. Smaller ones are untested.
 

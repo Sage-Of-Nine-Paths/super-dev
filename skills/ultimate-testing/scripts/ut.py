@@ -1380,6 +1380,10 @@ def cmd_finish(a):
         o.append("")
     import target
     o += target.report(d)
+    import network
+    tried = rjson(os.path.join(d, "network.json"), [])
+    if tried:
+        o += ["## Weak networks", ""] + [x for r in tried for x in ["### " + r["name"], ""] + network.show(r)[:1] + [""] + network.show(r)[1:] + [""]]
     versus = rjson(os.path.join(d, "compare.json"), {}).get("rows", [])
     if versus:
         o += ["## Old code against new code", "", "| What | Old | New | Change | Verdict |", "|---|---|---|---|---|"]
@@ -1592,7 +1596,7 @@ def main():
     if not sys.flags.dont_write_bytecode:  # compiled parts go to our cache, never into the skill's folder
         sys.dont_write_bytecode, sys.pycache_prefix = False, os.path.join(CACHE, "pyc")
     sys.modules.setdefault("ut", sys.modules[__name__])  # the parts import ut: without this the whole file is read and compiled a second time
-    for part in ("live", "android", "compare", "follow", "sample", "page", "func", "recall", "target"):
+    for part in ("live", "android", "compare", "follow", "sample", "page", "network", "func", "recall", "target"):
         if os.path.exists(os.path.join(HERE, part + ".py")):
             importlib.import_module(part).register(add)
     s.add_parser("help").set_defaults(fn=lambda a: ap.print_help())

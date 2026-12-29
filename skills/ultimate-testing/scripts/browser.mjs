@@ -2,6 +2,7 @@
 // Drives a real browser through a flow and records every painted frame, API call, console error and leak signal.
 //   browser.mjs flow.json --out DIR              one recorded run, then runs without recording for the timings
 //   browser.mjs flow.json --out DIR --phone      phone size, real touch, slow processor and network
+//   browser.mjs flow.json --out DIR --slow 3g      only a slow network: 4g or 3g
 //   browser.mjs flow.json --out DIR --repeat 15  leak test: repeat, collect garbage, compare, name what holds the memory
 //   browser.mjs --url URL --explore 60 --seed 1 --out DIR   seeded random clicking, local targets only
 // Inside `ut exec` the numbers are saved as metrics, named after the flow file or --name.
@@ -12,10 +13,10 @@ import os from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { launch, driver, local, ut } from './lib.mjs';
-import { listen, cls, median, SLOW, DEV } from './page.mjs';
+import { listen, cls, median, DEV } from './page.mjs';
 const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
   out: { type: 'string' }, url: { type: 'string' }, repeat: { type: 'string' }, explore: { type: 'string' }, seed: { type: 'string', default: '1' }, name: { type: 'string' },
-  phone: { type: 'boolean', default: false }, times: { type: 'string', default: '3' }, // --times 0 for a flow that can only run once
+  phone: { type: 'boolean', default: false }, slow: { type: 'string' }, times: { type: 'string', default: '3' }, // --times 0 for a flow that can only run once
   viewport: { type: 'string', default: '1280x800' }, project: { type: 'string', default: process.env.UT_ROOT || process.cwd() },
   'allow-host': { type: 'string' }, storage: { type: 'string' }, axe: { type: 'boolean', default: false }, headed: { type: 'boolean', default: false } } });
 const flow = positionals[0] ? JSON.parse(fs.readFileSync(positionals[0], 'utf8')) : { url: o.url }; flow.steps ||= [];
@@ -32,9 +33,10 @@ const [width, height] = o.viewport.split('x').map(Number);
 async function visit(b, { react = false } = {}) {
   const ctx = await b.newContext({ ...(o.phone ? devices['Pixel 7'] : { viewport: { width, height } }), storageState: o.storage }), page = await ctx.newPage(), { got, cdp } = await listen(page, ctx, { react });
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const line = (offline) => cdp.send('Network.emulateNetworkConditions', { offline, latency: SLOW.latency, downloadThroughput: SLOW.down, uploadThroughput: SLOW.up }), d = driver(page, ctx, base, { touch: o.phone, allow: o['allow-host'] });
-  if (o.phone) { await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW.cpu }); await cdp.send('Network.enable'); await line(false); }
-  return { ctx, page, got, cdp, ...d, act: async (s) => { if (o.phone && s.offline !== undefined) await line(s.offline); await d.act(s); } }; // the slow line would win over "offline"
+  const d = driver(page, ctx, base, { touch: o.phone, allow: o['allow-host'] });
+  if (o.phone) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); // what Lighthouse uses for a phone
+  if (o.slow || o.phone) await d.act({ slow: o.slow || '4g' });
+  return { ctx, page, got, cdp, ...d };
 }
 const { page, got, cdp, act, settle } = await visit(browser, { react: true });
 await cdp.send('Performance.enable'); await cdp.send('HeapProfiler.enable');
@@ -195,7 +197,7 @@ async function place(c) {
 fs.writeFileSync(path.join(out, 'frames.json'), JSON.stringify(frames)); fs.writeFileSync(path.join(out, 'calls.json'), JSON.stringify(calls, null, 1));
 await browser.close();
 const save = path.join(out, 'result.json'), write = () => fs.writeFileSync(save, JSON.stringify(res, null, 2));
-Object.assign(res, { name: (o.name || (positionals[0] ? path.parse(positionals[0]).name : 'page')) + '-flow' + (o.phone ? '-phone' : ''), numbers }); write();
+Object.assign(res, { name: (o.name || (positionals[0] ? path.parse(positionals[0]).name : 'page')) + '-flow' + (o.phone ? '-phone' : '') + (o.slow ? '-slow-' + o.slow : ''), numbers }); write();
 if (process.env.UT_RUN && numbers.length) { // inside `ut exec`: keep the numbers for before and after
   try { res.saved = execFileSync('python3', [path.join(import.meta.dirname, 'ut.py'), '--run', process.env.UT_RUN, 'page', '--save', save], { encoding: 'utf8', cwd: process.env.UT_ROOT }).trim(); } catch (e) { res.saved = 'NOT SAVED: ' + String(e.stderr || e.message).trim().slice(-300); }
 }

@@ -12,7 +12,7 @@ Goal: see every screen a user sees, find what is broken, then what is cluttered.
      {"name": "applied", "expect": {"text": "10% off"}}]}
    ```
    Steps: `goto`, `click`, `fill`, `press`, `hover`, `select`, `wait` (ms), `expect` (add `"gone": true` for hidden). Find things by `role`, `label`, `text`, `testid`, or a CSS string.
-2. Record: `ut exec --name ui-cart -- node {SKILL}/scripts/browser.mjs flow.json --axe`. Repeat with `--phone`: phone size, real touch, slow processor, slow network.
+2. Record: `ut exec --name ui-cart -- node {SKILL}/scripts/browser.mjs flow.json --axe`. Repeat with `--phone`: phone size, real touch, slow processor, slow 4G. `--slow 3g` slows down only the network.
 3. It saves a picture each time the page paints, so short in-between states are kept. Read `contact-sheet.png` first. Open single frames only where something looks off. `frames.json` gives the time and step of each frame.
 4. The result lists console errors, failed requests, repeated API calls and accessibility problems. `slow_frames` names the script and line that froze the page. `react` shows which components ran without need, for each step.
 5. Then the flow runs 4 more times with nothing recording: 3 for the times, 1 for memory. So the flow must work again and again. If it can only run once, reset its data between runs or pass `--times 0`. Then no times are saved.
@@ -23,7 +23,7 @@ Cover these states: empty, loading, one item, many items, long text, error, offl
 - `{"mock": "**/api/cart", "status": 500}` fakes an error
 - `{"mock": "**/api/cart", "json": []}` fakes an empty or odd answer
 - `{"mock": "**/api/cart", "delay": 3000}` makes it slow
-- `{"offline": true}` cuts the network
+- `{"offline": true}` cuts the network. The [network](network.md) expert tests this in depth
 
 Add `{"goto": "/"}` after a mock to load the page again.
 

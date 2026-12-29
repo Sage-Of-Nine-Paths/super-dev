@@ -45,7 +45,7 @@ Only the page is started. If it shows data, start the API too. The result lists 
 
 `tbt` counts blocking only between the first paint and the end of the load. A 400 ms loop before the first paint, or in a timer after the load, gave `tbt` 0 here. Blocking before the first paint shows in `fcp`. For blocking after the load, use a flow file and read `blocked`.
 
-Lighthouse works out phone times from a fast load. `browser.mjs --phone` really slows the page down. Compare each one only with itself.
+Lighthouse works out phone times from a fast load. `browser.mjs --phone` really slows the page down, with a slow processor and slow 4G. For slow 3G and broken connections use [ut network](experts/network.md). Compare each one only with itself.
 
 On a busy computer, a button that does nothing took 50 to 100 ms here. So look at `slow_frames`: a frame with no script in it is the computer, not the page.
 

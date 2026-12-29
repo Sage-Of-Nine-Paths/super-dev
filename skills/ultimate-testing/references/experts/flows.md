@@ -6,7 +6,7 @@ Goal: the main paths work, and odd paths do not break them.
 2. **Break one thing at a time**, P0 first:
    - empty, one, many, too long, wrong type, zero, negative, emoji, right-to-left text, names like O'Brien
    - click twice, press back, reload mid-way, two tabs, expired login
-   - slow network, failed request, timeout, response that arrives after leaving the page
+   - failed request, timeout, response that arrives after leaving the page. Slow and lost connections belong to the [network](network.md) expert
    - dates at midnight, month end, leap day and across time zones
 3. **Many combinations.** Do not write them by hand.
    - List the flow's actions and the rules that must always hold: totals match, no lost items, no double charge.

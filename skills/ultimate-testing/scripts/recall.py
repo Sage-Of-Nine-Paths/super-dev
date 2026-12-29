@@ -511,16 +511,19 @@ def cmd_bugs(a):
 
 # ---------- what was measured and what was not
 
-COLUMNS = [("works", "Works"), ("speed", "Speed"), ("memory", "Memory"), ("database", "Database"), ("security", "Security"), ("screen", "Screen"), ("functions", "Functions")]
+COLUMNS = [("works", "Works"), ("speed", "Speed"), ("network", "Network"), ("memory", "Memory"), ("database", "Database"), ("security", "Security"), ("screen", "Screen"), ("functions", "Functions")]
 KEYS = [k for k, _ in COLUMNS]
 STATES = {"measured": "yes", "failed": "**problem**", "not-run": "not run", "na": "-", "blank": "?"}
-BY_AREA = {"flows": "works", "integration": "works", "functions": "functions", "speed": "speed", "memory": "memory", "security": "security", "screens": "screen"}
+BY_AREA = {"flows": "works", "integration": "works", "functions": "functions", "speed": "speed", "network": "network", "memory": "memory", "security": "security", "screens": "screen"}
 BY_KIND = {"flow": "works", "bug": "works", "security": "security", "performance": "speed", "memory": "memory", "ux": "screen"}
 SKIP = re.compile(r"(^|/)(tests?|__tests__|specs?|docs?|\.github|node_modules)/|[._-](test|spec)\.|(^|/)(test_[^/]*|LICENSE|\.[^/]+)$"
                   r"|\.(md|txt|lock|png|jpe?g|gif|svg|ico|webp|pdf|log|snap|map|db|sqlite3?)$|(^|/)(package-lock\.json|pnpm-lock\.yaml|go\.sum)$", re.I)
 
 
 def metric_column(m):
+    import network
+    if network.is_mine(m["name"]):
+        return "network"
     k = m["name"].split(".")[-1]
     if re.match(r"db_|sql|redis|rows|quer", k):
         return "database"
@@ -541,6 +544,7 @@ def merge(cells):
 def table(d):
     """{"columns": [{key, name}], "rows": [{name, kind, priority, cells: {key: {status, why}}}], "blank": n}"""
     import live
+    import network
     quick = u.rjson(os.path.join(d, "run.json"), {}).get("mode") == "quick"
     flows, files = u.flows(), [f for f in changed_files(d) if not SKIP.search(f)]
     cells = {}
@@ -570,6 +574,10 @@ def table(d):
             if metric_column(m) and re.match(re.escape(u.slug(f["id"])) + r"(-|$)", u.slug(m["name"])):
                 st = {"bad": "failed", "unknown": "not-run"}.get(m.get("state"), "measured")  # state: the verdict of ut compare
                 put(f["id"], metric_column(m), st, m["name"] + (": ut compare cannot tell" if st == "not-run" else ""))
+    for name, st, why in network.column(d):
+        for f in flows:
+            if re.match(re.escape(u.slug(f["id"])) + r"(-|$)", name):
+                put(f["id"], "network", st, why)
     for m in u.lines(os.path.join(d, "mutations.jsonl")):
         if m["file"] in files:
             put(m["file"], "functions", "measured", "tests were checked by breaking the code")
@@ -588,7 +596,7 @@ def table(d):
     made = []
     for f in files:
         mine = {c: cells.get((f, c)) for c in KEYS}
-        for c in ("works", "speed", "memory", "database", "screen"):  # a file counts as run when a flow that uses it ran
+        for c in ("works", "speed", "network", "memory", "database", "screen"):  # a file counts as run when a flow that uses it ran
             via = [(x["id"], cells[(x["id"], c)]) for x in u.hit_flows([f]) if cells.get((x["id"], c), {}).get("status") in ("measured", "failed", "not-run")]
             if not mine[c] and via:
                 best = merge([v for _, v in via])

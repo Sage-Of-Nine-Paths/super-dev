@@ -4,7 +4,7 @@ The first page has three parts, always in this order:
 
 1. **Metrics**: tests done, one bar per test with main flows first, proven bugs, new code against old, and the most telling measurement of each area. Below them, the main numbers before, now and against the target from the [product expert](experts/product.md).
 2. **Next**: the goal, then what to do, most useful first. Each line says whether it waits for the user or for you.
-3. **Bugs**: each screen bug has its video next to its steps. A click on a step jumps to that moment. A side list opens each quality area, all tests, old against new code, the click traces, what was measured and the update log. `ut` writes the page from the run's own records. Never edit it by hand. A target shows only after `ut target --check ID yes`. The goal comes from `ut init --goal`.
+3. **Bugs**: each screen bug has its video next to its steps. A click on a step jumps to that moment. A side list opens each quality area. **Network** shows, for each flow, what the user saw when the connection broke, and the time of each step on slow 4G and slow 3G. The list also has all tests, old against new code, the click traces, what was measured and the update log. `ut` writes the page from the run's own records. Never edit it by hand. A target shows only after `ut target --check ID yes`. The goal comes from `ut init --goal`.
 
 Times taken while other programs fill the CPU are marked "computer was busy". They stay out of the metrics and are never compared. Measure them again when the computer is quiet.
 

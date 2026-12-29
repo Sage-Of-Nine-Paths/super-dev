@@ -28,6 +28,7 @@ Tests any app in any language with parallel expert agents.
 - **Follows each click** through the API, database and Redis, and shows what changed in the data.
 - **Runs old and new code side by side**, then says "slower", "no worse" or "cannot tell".
 - **Measures** speed, load limits, memory, leaks, garbage collection, page speed and single functions, down to the slow line.
+- **Tries slow 4G, slow 3G and lost connections**, and picks the tests by what the feature does. For a payment it checks that nobody is charged twice.
 - **Looks for** broken flows, security holes, production traps, dead code, weak prompts and poor screens.
 - **Compares your numbers with strong products**, with a link to each source.
 - **Remembers bugs** and replays them later, so an old bug cannot come back quietly.

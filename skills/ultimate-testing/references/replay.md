@@ -4,7 +4,7 @@ A script repeats the same clicks, so nobody has to guess the steps. Do this for 
 
 ## On a screen
 
-Write the shortest steps that show the bug. The steps are the same as in [ui](experts/ui.md). Add `bug`:
+Write the shortest steps that show the bug. The steps are the same as in [ui](experts/ui.md) and [network](experts/network.md). Add `bug`:
 
 ```json
 {"url": "http://localhost:3000", "viewport": "1280x800",
