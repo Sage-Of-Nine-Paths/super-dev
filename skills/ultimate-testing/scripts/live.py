@@ -493,6 +493,36 @@ def outcome(r):
     return "could-not-run" if r["stopped"] else "gone"
 
 
+def play(d, spec, out, times=2, cwd=None, extra=None, allow=None, device=None, allow_device=False):
+    """Run a replay and return what it saw, or None if the replay itself broke. `ut fix` plays it on a copy of the code too."""
+    env, cwd = dict(u.base_env(d), **(extra or {})), cwd or u.ROOT
+    if spec.get("flow", {}).get("app"):
+        import android
+        env.update(android.with_maestro(android.env()))
+        env["UT_DEVICE"] = android.pick(env["UT_ADB"], device, allow_device)
+    if "flow" in spec:
+        subprocess.run(["node", os.path.join(u.HERE, "replay.mjs"), os.path.join(out, "replay.json"), "--out", out, "--times", str(times), "--cwd", cwd]
+                       + (["--allow-host", allow] if allow else []), env=env, cwd=cwd)
+        return u.rjson(os.path.join(out, "result.json"))
+    seen, text, failed = 0, "", ""
+    for _ in range(times):
+        try:
+            if spec.get("reset"):
+                p = u.run_group(spec["reset"], shell=True, cwd=cwd, env=env, text=True, timeout=120)
+                if p.returncode:
+                    failed = "the reset ended with code %d: %s" % (p.returncode, p.stderr.strip().split("\n")[-1][:200])
+                    continue
+            p = u.run_group(spec["shows"], shell=True, cwd=cwd, env=env, text=True, timeout=120)
+        except subprocess.TimeoutExpired:
+            failed = "it took over 2 minutes"
+            continue
+        seen += p.returncode == 0
+        if p.returncode > 1 or p.returncode < 0 or p.returncode and CRASH.search(p.stderr):
+            failed = "it ended with code %d: %s" % (p.returncode, p.stderr.strip().split("\n")[-1][:200])
+        text = (p.stdout + p.stderr).strip()[-1500:] if p.returncode == 0 or not text else text
+    return {"seen": seen, "times": times, "output": redact(text), "command": redact(spec["shows"]), "stopped": redact(failed)}
+
+
 def cmd_replay(a):
     """Reproduce a bug by script, twice or more. For screens it saves a marked screenshot and a video."""
     d = u.run_dir(a)
@@ -519,41 +549,21 @@ def cmd_replay(a):
         spec["reset"] = a.reset
     if a.url and spec.get("flow"):
         spec["flow"]["url"] = a.url
+    if a.browser and spec.get("flow"):
+        spec["flow"]["browser"] = a.browser
+    if spec.get("flow", {}).get("browser", "chromium") != "chromium":  # also from a file or an old replay
+        import browsers
+        browsers.allowed(d, spec["flow"]["browser"])
     spec["title"] = f["title"] if f else spec.get("title", a.id)
     os.makedirs(out, exist_ok=True)
     u.wjson(os.path.join(out, "replay.json"), spec)
-    env = dict(u.base_env(d))
-    if spec.get("flow", {}).get("app"):
-        import android
-        env.update(android.with_maestro(android.env()))
-        env["UT_DEVICE"] = android.pick(env["UT_ADB"], a.device, a.allow_device)
     result = os.path.join(out, "result.json")
     shown = any((u.rjson(result) or {}).get(k) for k in ("seen", "shown"))  # an earlier replay of this run showed the bug
     if os.path.exists(result):
         os.remove(result)  # a crash must never be read as the last answer
-    if "flow" in spec:
-        p = subprocess.run(["node", os.path.join(u.HERE, "replay.mjs"), os.path.join(out, "replay.json"), "--out", out, "--times", str(a.times)]
-                           + (["--allow-host", a.allow_host] if a.allow_host else []), env=env, cwd=u.ROOT)
-        r = u.rjson(result) or u.die("the replay itself failed, so this says nothing about the bug")
-    else:
-        seen, text, failed = 0, "", ""
-        for _ in range(a.times):
-            try:
-                if spec.get("reset"):
-                    p = u.run_group(spec["reset"], shell=True, cwd=u.ROOT, env=env, text=True, timeout=120)
-                    if p.returncode:
-                        failed = "the reset ended with code %d: %s" % (p.returncode, p.stderr.strip().split("\n")[-1][:200])
-                        continue
-                p = u.run_group(spec["shows"], shell=True, cwd=u.ROOT, env=env, text=True, timeout=120)
-            except subprocess.TimeoutExpired:
-                failed = "it took over 2 minutes"
-                continue
-            seen += p.returncode == 0
-            if p.returncode > 1 or p.returncode < 0 or p.returncode and CRASH.search(p.stderr):
-                failed = "it ended with code %d: %s" % (p.returncode, p.stderr.strip().split("\n")[-1][:200])
-            text = (p.stdout + p.stderr).strip()[-1500:] if p.returncode == 0 or not text else text
-        r = {"seen": seen, "times": a.times, "output": redact(text), "command": redact(spec["shows"]), "stopped": redact(failed)}
-        print(text)
+    r = play(d, spec, out, a.times, allow=a.allow_host, device=a.device, allow_device=a.allow_device) or u.die("the replay itself failed, so this says nothing about the bug")
+    if "flow" not in spec:
+        print(r["output"])
     u.wjson(result, dict(r, shown=bool(shown or r["seen"])))  # "gone" counts as fixed only after the bug has shown once
     state = outcome(r)
     print("bug seen %d of %d times. %s" % (r["seen"], r["times"], {
@@ -574,6 +584,8 @@ def metric_area(m):
     if network.is_mine(m["name"]):
         return "network"
     n = m["name"].split(".")[-1]
+    if n in ("contract_breaks", "attacks_through"):
+        return "integration" if n == "contract_breaks" else "prompts"
     if m["unit"].startswith("MB") or "gc" in n or n in ("files", "sockets", "threads", "leak_per_request", "live_memory", "dom_nodes", "detached_nodes", "listeners", "nodes_per_loop", "listeners_per_loop"):
         return "memory"
     if n in ("accessibility", "seo", "crashes", "freezes"):
@@ -592,7 +604,7 @@ def actions(d, tests, bugs):
     for b in bugs:
         if b["state"] == "proven" and b["severity"] in ("critical", "high"):
             out.append({"who": "You", "do": "Approve the fix: " + b["title"] if b["ask_first"] else "Fix: " + b["title"], "bug": b["id"],
-                        "why": "%s, touches %s" % (b["severity"], ", ".join(b["affects"])) if b["affects"] else b["severity"]})
+                        "why": ("%s. " % b["severity"]) + {"fixing": "being fixed now", "checked": "fixed in a copy, waits for a second reader", "applied": "in your code, final proof is missing"}.get(b["fixing"], "say \"fix %s\"" % b["id"])})
     worse = {}
     for r in versus(d):
         if r["state"] == "bad":
@@ -635,7 +647,8 @@ def traces(d):
 
 
 def data(d):
-    import target
+    import browsers, fix, learn, target
+    fixes = fix.states(d)
     tests, s = summary(d)
     meta = u.rjson(os.path.join(d, "run.json"))
     past = [h["metrics"] for h in u.history()
@@ -646,9 +659,10 @@ def data(d):
         if f["consensus"] == "dropped" and not f["verdict"] or f["verdict"] in ("rejected", "duplicate"):
             continue
         folder = os.path.join(d, "dashboard", "bugs", f["id"])
-        r = u.rjson(os.path.join(folder, "result.json"))
-        b = {k: f.get(k) for k in ("id", "title", "severity", "claim", "file", "line", "fix", "proof", "ask_first", "evidence")}
-        b.update(area=area_of(f), state="proven" if f["verdict"] == "verified" else "checking", affects=[x["id"] for x in f["affects"]])
+        done = fixes.get(f["id"], {}).get("state")
+        r = done == "fixed" and u.rjson(os.path.join(folder, "before.json")) or u.rjson(os.path.join(folder, "result.json"))  # the video shows the bug, so its steps come from before the fix
+        b = {k: f.get(k) for k in ("id", "title", "severity", "claim", "file", "line", "fix", "proof", "ask_first", "evidence", "cause", "expected")}
+        b.update(area=area_of(f), state="fixed" if done == "fixed" else "proven" if f["verdict"] == "verified" else "checking", fixing=done, affects=[x["id"] for x in f["affects"]])
         if r:
             b["replay"] = dict(r, media={k: "bugs/%s/%s" % (f["id"], n) for k, n in (("marked", "marked.png"), ("shot", "shot.png"), ("video", "replay.webm"), ("video", "replay.mp4"))
                                       if os.path.exists(os.path.join(folder, n))})
@@ -659,9 +673,9 @@ def data(d):
         proven = [b for b in bs if b["state"] == "proven"]
         c = {k: sum(t["status"] == k for t in ts) for k in ("pass", "fail", "flaky", "running", "waiting", "asking", "skipped")}
         state = ("bad" if c["fail"] or any(b["severity"] in ("critical", "high") for b in proven) else
-                 "warn" if c["flaky"] or proven else "running" if c["running"] else "asking" if c["asking"] else
+                 "warn" if c["flaky"] or proven or key == "screens" and any(b["status"] in ("bad", "warn") for b in browsers.view(d)) else "running" if c["running"] else "asking" if c["asking"] else
                  "waiting" if c["waiting"] else "checking" if bs else "good" if c["pass"] else "none")
-        areas.append({"key": key, "name": name, "state": state, "tests": c, "total": len(ts), "bugs": len(proven), "checking": len(bs) - len(proven)})
+        areas.append({"key": key, "name": name, "state": state, "tests": c, "total": len(ts), "bugs": len(proven), "checking": sum(b["state"] == "checking" for b in bs)})
     return {"feature": meta["feature"], "mode": meta["mode"], "commit": meta["commit"], "dirty": meta["dirty"], "started": meta["started"],
             "updated": meta.get("ended") or time.time(), "status": meta["status"], "sum": s, "areas": areas, "bugs": bugs,
             "tests": [{k: t.get(k) for k in ("id", "name", "area", "layer", "priority", "status", "seconds", "note")} for t in sorted(tests, key=order)],
@@ -669,7 +683,7 @@ def data(d):
                       for f in sorted(u.flows(), key=lambda f: f["priority"])],
             "metrics": [dict(m, area=metric_area(m), past=[h[n] for h in past if n in h]) for n, m in sorted(metrics.items())],
             "pace": u.lines(os.path.join(d, "pace.jsonl"))[-240:], "cores": os.cpu_count(),
-            "covered": table(d), "targets": target.view(d), "versus": versus(d), "trace": traces(d), "network": u.rjson(os.path.join(d, "network.json"), []), "goal": meta.get("goal"), "actions": actions(d, tests, bugs),
+            "covered": table(d), "targets": target.view(d), "versus": versus(d), "trace": traces(d), "network": u.rjson(os.path.join(d, "network.json"), []), "learn": learn.view(d), "browsers": browsers.view(d), "contract": u.rjson(os.path.join(d, "contract.json"), []), "attacks": u.rjson(os.path.join(d, "attack.json"), []), "goal": meta.get("goal"), "actions": actions(d, tests, bugs),
             "updates": u.lines(os.path.join(d, "updates.jsonl"))[-30:]}
 
 
@@ -688,7 +702,7 @@ def build(d):
 
 def served(out):
     keep = [os.path.join(out, n) for n in ("index.html", "data.js")]
-    keep += [p for n in ("marked.png", "shot.png", "replay.webm", "replay.mp4") for p in glob.glob(os.path.join(out, "bugs", "*", n))] + glob.glob(os.path.join(out, "network", "*", "*.png"))
+    keep += [p for n in ("marked.png", "shot.png", "replay.webm", "replay.mp4") for p in glob.glob(os.path.join(out, "bugs", "*", n))] + glob.glob(os.path.join(out, "network", "*", "*.png")) + glob.glob(os.path.join(out, "browsers", "*", "*.png"))
     return {os.path.relpath(p, out): hashlib.sha256(open(p, "rb").read()).hexdigest() for p in keep if os.path.exists(p)}
 
 
@@ -723,6 +737,6 @@ def register(add):
     add("ci", cmd_ci)
     add("replay", cmd_replay, ("id", {}), ("--flow", {"help": "browser steps, see references/replay.md"}),
         ("--shows", {"help": "command that exits 0 when the bug shows"}), ("--reset", {"help": "command that restores the data before each try"}),
-        ("--times", {"type": int, "default": 2}), ("--url", {}), ("--allow-host", {}),
+        ("--times", {"type": int, "default": 2}), ("--url", {}), ("--allow-host", {}), ("--browser", {"choices": ["firefox", "webkit"], "help": "for a bug that shows only there. The user must have chosen it"}),
         ("--device", {"help": "Android device, when several are connected"}), ("--allow-device", {"help": "a real phone, only after the user said yes"}))
     add("dashboard", cmd_dashboard, ("--sent", {"nargs": 2, "metavar": ("SLUG", "VERSION")}))

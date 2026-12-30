@@ -32,6 +32,11 @@ Tests any app in any language with parallel expert agents.
 - **Tries slow 4G, slow 3G and lost connections**, and picks the tests by what the feature does. For a payment it checks that nobody is charged twice.
 - **Looks for** broken flows, security holes, production traps, dead code, weak prompts and poor screens.
 - **Compares your numbers with strong products**, with a link to each source.
+- **Checks who your API change breaks.** A script compares old and new, field by field. The agent then finds who calls it.
+- **Tries 24 fixed attacks on AI features**, such as hidden orders in a document, and any that the agent adds for your app.
+- **Fixes bugs when you say so.** The fix must remove the bug, pass the old tests unchanged, and get a yes from a second agent. You commit it.
+- **Teaches you from your own bugs**, with up to three short lessons and a question each.
+- **Tests in Firefox and WebKit too**, the engine of Safari, if you choose them. The default is Chromium.
 - **Remembers bugs** and replays them later, so an old bug cannot come back quietly.
 
 The main agent proves each finding before you see it. A live dashboard shows progress, and screen bugs come with a video.

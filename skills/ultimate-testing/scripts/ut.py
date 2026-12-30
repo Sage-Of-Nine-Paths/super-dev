@@ -169,7 +169,7 @@ def cmd_init(a):
         "id": rid, "feature": a.feature, "goal": a.goal, "mode": a.mode, "started": time.time(), "status": "active",
         "commit": git("rev-parse", "--short", "HEAD", cwd=ROOT, check=False) if IS_GIT else None,
         "dirty": bool(git("status", "--porcelain", cwd=ROOT)) if IS_GIT else None,
-        "base": base, "machine": machine, "slots": slots})
+        "base": base, "machine": machine, "slots": slots, "browsers": sorted(set(a.browsers or []))})
     with open(os.path.join(HOME, "current"), "w") as f:
         f.write(rid)
     print("run %s\n%s(%d cores, %.0f GB RAM)\ndisk free: %.1f GB" %
@@ -201,8 +201,10 @@ def cmd_worktree(a):
     """A private copy that includes uncommitted work. Dependency folders are linked, not copied."""
     if not IS_GIT:
         die("not a git repo: run this expert read-only in the main folder")
-    if free_gb() < MIN_FREE_GB:
-        die("under %d GB free: run this expert read-only in the main folder" % MIN_FREE_GB)
+    size = sum(os.path.getsize(p) for f in git("ls-files", "-z", cwd=ROOT).decode(errors="replace").split("\0") if f for p in [os.path.join(ROOT, f)] if os.path.isfile(p)) / 1e9
+    need = min(MIN_FREE_GB, 0.5 + 3 * size)  # a small repo needs little, and half a GB always stays free
+    if free_gb() < need:
+        die("under %.1f GB free: run this expert read-only in the main folder" % need)
     d = run_dir(a)
     path = os.path.join(HOME, "worktrees", os.path.basename(d), slug(a.name))
     if os.path.exists(path):
@@ -449,7 +451,7 @@ def cmd_exec(a):
     took = time.monotonic() - t
     import recall
     append(os.path.join(d, "commands.jsonl"), {"name": a.name, "cmd": recall.hide_cmd(a.cmd), "exit": code, "seconds": round(took, 3),
-                                               "waited": round(waited, 3), "log": log, "exclusive": a.exclusive})
+                                               "waited": round(waited, 3), "log": log, "exclusive": a.exclusive, "cwd": os.path.realpath(a.cwd or "."), "t": time.time()})
     with open(os.path.join(d, log), errors="replace") as f:
         tail = f.read()[-a.tail:]
     print(tail.rstrip())
@@ -1225,7 +1227,7 @@ def cmd_finding(a):
             continue
         import recall
         f["evidence"] = [recall.hide(str(e)) for e in (f["evidence"] if isinstance(f["evidence"], list) else [f["evidence"]])]  # the report and result.json are built from this text
-        f.update({k: recall.hide(str(f[k])) for k in ("title", "claim", "fix", "error") if f.get(k)})
+        f.update({k: recall.hide(str(f[k])) for k in ("title", "claim", "fix", "error", "cause", "expected") if f.get(k)})
         key = "|".join([f["kind"], f.get("file") or "", re.sub(r"\W+", " ", f["title"].lower()).strip()])
         f["id"] = hashlib.sha256(key.encode()).hexdigest()[:8]
         seen = lines(path)
@@ -1244,6 +1246,9 @@ def cmd_finding(a):
                 and (x is twin or abs(int(x.get("line") or 0) - int(f.get("line") or 0)) <= 1)]
         hits = hit_flows([rel_to_repo(x) for x in f.get("fix_files") or []] or ([f["file"]] if f.get("file") else []))
         f["affects"] = [{"id": h["id"], "priority": h["priority"]} for h in hits]
+        if f.get("file"):
+            import learn
+            f["snippet"] = learn.snippet(f)
         f["ask_first"] = any(h["priority"] in ("P0", "P1") for h in hits)
         put(held, f)
         print("%s saved%s%s%s" % (f["id"], recall.hint(f), "  ASK FIRST: fix touches " + ", ".join(h["id"] for h in hits) if f["ask_first"] else "",
@@ -1276,6 +1281,7 @@ def tally(d):
         f["consensus"] = "agreed" if yes > no else "dropped" if no > yes and f["severity"] not in ("critical", "high") else "disputed"
         f["verdict"] = verdicts.get(f["id"], {}).get("status")
         f["proof"] = verdicts.get(f["id"], {}).get("proof")
+        f["cause"], f["expected"] = (verdicts.get(f["id"], {}).get(k) or f.get(k) or "" for k in ("cause", "expected"))
         out.append(f)
     return sorted(out, key=lambda f: (SEV.index(f["severity"]), not f["ask_first"]))
 
@@ -1300,7 +1306,7 @@ def cmd_verdict(a):
     if not any(f["id"] == a.id for f in lines(os.path.join(d, "findings.jsonl"))):
         die("unknown finding " + a.id)
     import recall
-    append(os.path.join(d, "verdicts.jsonl"), {"id": a.id, "status": a.status, "proof": recall.hide(a.proof)})
+    append(os.path.join(d, "verdicts.jsonl"), {"id": a.id, "status": a.status, "proof": recall.hide(a.proof), "cause": recall.hide(a.cause or ""), "expected": recall.hide(a.expected or "")})
     r = rjson(os.path.join(d, "dashboard", "bugs", a.id, "result.json"))
     print("saved" + ("\nNOTE: no replay of %s has shown the bug yet. It is kept as open, to check by hand. Repair the replay until it shows the bug." % a.id
                      if a.status == "verified" and r and not r.get("seen") and not r.get("shown") else ""))
@@ -1350,6 +1356,10 @@ def cmd_finish(a):
     if open_ and not a.force:
         die("main agent has not checked: " + ", ".join(f["id"] for f in open_))
     import recall
+    import fix
+    half = {v["key"] for v in fix.states(d).values() if v["state"] == "applied"}
+    if half and not a.force:
+        die("a fix is in the user's code and not proven there: %s. Run `ut fix final`, or `ut fix undo`" % ", ".join(sorted(half)))
     first = [f["id"] for f in flows() if f["priority"] == "P0"]
     if not first and not a.force:
         die("flows.json names no P0 flow, so nobody said what must work. Add it with a `check`, then `ut gate`")
@@ -1362,7 +1372,7 @@ def cmd_finish(a):
     for r in recall.table(d)["rows"]:
         if r["name"] in first and r["cells"]["works"]["status"] in ("not-run", "na"):
             print("NEVER RUN, so tell the user first: %s. Reason given: %s" % (r["name"], r["cells"]["works"]["why"]))
-    good = [f for f in fs if f["verdict"] == "verified"]
+    good, fixes = [f for f in fs if f["verdict"] == "verified"], fix.states(d)
     nums = {n: m for n, m in metrics(d).items() if m.get("by") != "compare"}
     prev = next((h for h in reversed(history())
                  if h["feature"] == meta["feature"] and h["machine"] == meta["machine"] and h["run"] != meta["id"]), None)
@@ -1381,9 +1391,9 @@ def cmd_finish(a):
     import live
     tests = live.view(d)
     p0, sev = [f for f in flows() if f["priority"] == "P0"], [f["severity"] for f in good]
-    o[4:4] = ["In short: %d of %d main flows pass, %d of %d tests failed, %d bugs are proven%s.%s" % (
+    o[4:4] = ["In short: %d of %d main flows pass, %d of %d tests failed, %d bugs are proven%s%s.%s" % (
         sum(bool(gate.get(f["id"], {}).get("ok")) for f in p0), len(p0), sum(t["status"] == "fail" for t in tests), len(tests), len(good),
-        " (%s)" % ", ".join("%d %s" % (sev.count(s), s) for s in SEV if s in sev) if good else "", " Start with the first finding below." if good else ""), ""]
+        " (%s)" % ", ".join("%d %s" % (sev.count(s), s) for s in SEV if s in sev) if good else "", ", %d of them fixed" % sum(fixes.get(f["id"], {}).get("state") == "fixed" for f in good) if fixes else "", " Start with the first finding below." if good else ""), ""]
     o += ["", "## What was measured", ""] + recall.table_md(d)
     o += ["", "## Tests by layer", "", "| Layer | Passed | Failed | Unsteady | Not run |", "|---|---|---|---|---|"]
     for l in live.LAYERS:
@@ -1399,11 +1409,15 @@ def cmd_finish(a):
         if rp:
             o.append("- Replay: seen %d of %d times. Run it again with `ut replay %s`.%s" % (rp["seen"], rp["times"], f["id"],
                      " [Screenshot](dashboard/bugs/%s/marked.png), [video](dashboard/bugs/%s/replay.webm)" % (f["id"], f["id"]) if "url" in rp else ""))
-        if f.get("fix"):
-            o.append("- Suggested fix: " + f["fix"])
+        if f["cause"]:
+            o.append("- Cause: " + f["cause"])
+        if fixes.get(f["id"], {}).get("state") == "fixed":
+            o.append("- **Fixed** in your code, not committed. The same replay no longer shows it. Change: `patches/fix-%s.patch`" % fixes[f["id"]]["key"])
+        elif f.get("fix"):
+            o.append("- Suggested fix: %s To have it done, say \"fix %s\"." % (f["fix"].rstrip(".") + ".", f["id"]))
         if f["affects"]:
             o.append("- Flows using this code: " + ", ".join("%s %s" % (x["priority"], x["id"]) for x in f["affects"]))
-        if f["ask_first"]:
+        if f["ask_first"] and fixes.get(f["id"], {}).get("state") != "fixed":
             o.append("- **Ask first:** this fix can change a main flow.")
         o.append("")
     import target
@@ -1580,7 +1594,8 @@ def main():
             p.add_argument(*names.split(), **kw)
         return p
     rest = ("cmd", {"nargs": argparse.REMAINDER})
-    add("init", cmd_init, ("--base", {"help": "the old code, when the change is already committed"}), ("--feature", {"required": True}), ("--goal", {"default": "", "help": "one or two sentences: what must be true for the user"}), ("--mode", {"choices": ["quick", "standard", "deep"], "default": "standard"}))
+    add("init", cmd_init, ("--base", {"help": "the old code, when the change is already committed"}), ("--feature", {"required": True}), ("--goal", {"default": "", "help": "one or two sentences: what must be true for the user"}), ("--mode", {"choices": ["quick", "standard", "deep"], "default": "standard"}),
+        ("--browsers", {"nargs": "+", "choices": ["firefox", "webkit"], "help": "only those the user chose. Chromium always runs. webkit is the engine of Safari"}))
     add("doctor", cmd_doctor)
     add("tool", cmd_tool, ("name", {}), rest)
     add("skill", cmd_skill, ("name", {}))
@@ -1615,7 +1630,8 @@ def main():
     add("finding", cmd_finding)
     add("board", cmd_board, ("--todo", {}), ("--pending", {"action": "store_true"}))
     add("vote", cmd_vote, ("id", {}), ("verdict", {"choices": ["confirm", "refute", "unsure"]}), ("--expert", {"required": True}), ("--reason", {"required": True}))
-    add("verdict", cmd_verdict, ("id", {}), ("status", {"choices": ["verified", "rejected", "duplicate"]}), ("--proof", {"required": True}))
+    add("verdict", cmd_verdict, ("id", {}), ("status", {"choices": ["verified", "rejected", "duplicate"]}), ("--proof", {"required": True}),
+        ("--cause", {"help": "why it happens, at the line that is wrong. `ut fix` and `ut learn` need it"}), ("--expected", {"help": "what should have happened"}))
     add("prompt", cmd_prompt, ("file", {}), ("--name", {"default": "prompt"}), ("--model", {}), ("--params", {"default": "{}"}),
         ("--log", {"help": "metrics as JSON"}), ("--history", {"action": "store_true"}))
     add("finish", cmd_finish, ("--force", {"action": "store_true"}))
@@ -1624,7 +1640,7 @@ def main():
     if not sys.flags.dont_write_bytecode:  # compiled parts go to our cache, never into the skill's folder
         sys.dont_write_bytecode, sys.pycache_prefix = False, os.path.join(CACHE, "pyc")
     sys.modules.setdefault("ut", sys.modules[__name__])  # the parts import ut: without this the whole file is read and compiled a second time
-    for part in ("live", "android", "compare", "follow", "effect", "sample", "page", "network", "func", "recall", "target"):
+    for part in ("live", "android", "compare", "follow", "effect", "sample", "page", "browsers", "contract", "attack", "fix", "learn", "network", "func", "recall", "target"):
         if os.path.exists(os.path.join(HERE, part + ".py")):
             importlib.import_module(part).register(add)
     s.add_parser("help").set_defaults(fn=lambda a: ap.print_help())

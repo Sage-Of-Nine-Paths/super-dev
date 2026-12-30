@@ -18,6 +18,8 @@ Goal: see every screen a user sees, find what is broken, then what is cluttered.
 5. Then the flow runs 4 more times with nothing recording: 3 for the times, 1 for memory. So the flow must work again and again. If it can only run once, reset its data between runs or pass `--times 0`. Then no times are saved.
 6. For pages that were made or changed, also run `ut page --changed`. See [web pages](../page.md).
 
+7. If the user chose other browsers, play each flow there too: `ut browsers flow.json`. See [browsers](../browsers.md).
+
 Cover these states: empty, loading, one item, many items, long text, error, offline, no permission, success. Make them with steps in the flow file:
 
 - `{"mock": "**/api/cart", "status": 500}` fakes an error

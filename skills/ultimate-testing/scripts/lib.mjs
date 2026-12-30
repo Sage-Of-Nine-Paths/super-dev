@@ -5,13 +5,14 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 export const ut = (n) => execFileSync('python3', [path.join(import.meta.dirname, 'ut.py'), 'tool', n], { encoding: 'utf8' }).trim();
 export const local = (u) => /^(localhost|127\.0\.0\.1|\[::1\])$|\.(localhost|test)$/.test(new URL(u).hostname);
-export async function launch(project, options = {}) {
+export async function launch(project, options = {}, engine = 'chromium') { // engine: chromium, or firefox and webkit when the user chose them
   let pw, home;
   for (const dir of [() => project, () => path.join(ut('playwright-core'), '..', '..')]) for (const name of ['playwright', 'playwright-core', '@playwright/test']) {
     if (pw) break;
     try { home = createRequire(path.join(dir(), 'x.js')).resolve(name); const m = await import(pathToFileURL(home)); pw = m.chromium ? m : m.default; } catch {}
   }
   if (!pw) { console.error('Playwright could not be loaded'); process.exit(3); }
+  if (engine !== 'chromium') return { browser: await pw[engine].launch(options), home, devices: pw.devices };
   let browser; try { browser = await pw.chromium.launch(options); } catch { browser = await pw.chromium.launch({ ...options, channel: 'chrome' }); }
   return { browser, home, devices: pw.devices };
 }
@@ -37,7 +38,7 @@ export function driver(page, ctx, base, { touch = false, allow } = {}) {
     if (s.mock) { await page.unroute(s.mock).catch(() => {}); // fake a server answer: {"mock": "**/api/x", "status": 500, "json": {...}, "delay": 3000}
       if (!s.off) await page.route(s.mock, async (r) => { if (s.delay) await new Promise((k) => setTimeout(k, s.delay)); if (s.status || s.json !== undefined) await r.fulfill({ status: s.status || 200, json: s.json ?? {} }).catch(() => {}); else await r.continue().catch(() => {}); }); }
     else if (s.offline !== undefined) { if (net) await line(s.offline); await ctx.setOffline(s.offline); } // the slow line would win over "offline"
-    else if (s.slow !== undefined) { if (s.slow && !NET[s.slow]) throw new Error('slow is "4g", "3g" or false'); net = NET[s.slow] || null; await line(false); }
+    else if (s.slow !== undefined) { if (ctx.browser()?.browserType().name() !== 'chromium') throw new Error('a slow line works only in Chromium'); if (s.slow && !NET[s.slow]) throw new Error('slow is "4g", "3g" or false'); net = NET[s.slow] || null; await line(false); }
     else if (s.lose) { let done = false; await page.route(s.lose, (r) => done || /^(GET|HEAD|OPTIONS)$/.test(r.request().method()) ? r.fallback() : (done = true, drop(r, !s.before))); } // the next write to this address loses its answer. "before": it never arrives
     else if (s.upload) await all(s.upload).first().setInputFiles(s.file); // a file input is often hidden
     else if (s.goto !== undefined) { const to = new URL(s.goto, base); if (!near(to.href)) throw new Error(`refused: ${to.host} is not this computer. Get the user's OK, then pass --allow-host`); await page.goto(to.href); }

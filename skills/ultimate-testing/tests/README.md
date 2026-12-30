@@ -15,6 +15,10 @@
 | `node tests/pagetest.mjs` | Lighthouse, page memory, React renders |
 | `node tests/networktest.mjs` | slow 4G and 3G, lost answers, offline, unstable lines, on a good shop and three bad ones |
 | `python3 tests/effecttest.py` | any other stack: `ut effect`, printed numbers, and no skip or pass for a wrong reason |
+| `python3 tests/fixtest.py` | "fix it for me" and lessons: wrong and cheating fixes are refused, a good one goes in and can be undone |
+| `python3 tests/contracttest.py` | 34 kinds of API change, old app against new, odd requests |
+| `python3 tests/attacktest.py` | the 24 AI attacks on a stand-in that obeys and one that holds. No real model is called |
+| `node tests/browsertest.mjs` | Firefox and WebKit against Chromium, and the new dashboard pages. Downloads nothing. Without those browsers, pass `--no-browsers`, or set `UT_PLAYWRIGHT` to the folder of a `playwright-core` whose browsers you have |
 | `python3 tests/recalltest.py` | bug memory and old replays |
 | `python3 tests/targettest.py` | the product expert's targets and its place in the order |
 

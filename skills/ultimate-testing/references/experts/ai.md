@@ -32,4 +32,6 @@ For Claude, check model-specific advice in Anthropic's [prompting guide](https:/
 
 `prompt_hash` depends only on the text. `config_hash` adds the model and settings. Neither uses the time, a path or a random value, so the same prompt always gives the same hash. Save the prompt text alone in a file first, not the source file around it. Keep its placeholders instead of filling them in. A date or user name would change it on every call.
 
+To see if it can be tricked, run the fixed set in [AI attacks](../ai-attacks.md).
+
 Report `prompt` findings with both conflicting lines quoted. Suggest the new wording. Do not change the prompt.

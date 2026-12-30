@@ -1,6 +1,6 @@
 ---
 name: ultimate-testing
-description: Tests any app, in any language, end to end with scripts and parallel expert agents. Traces each click or request through API, database and cache, and measures latency (p50 to p99.99), load limits, memory, leaks, garbage collection, page speed and single functions. For a fix or change it compares old and new code side by side, with the parts that rely on it, to show what got slower or broke. Also covers weak networks, security, code that breaks in production, dead code, prompts, UI and Android. Remembers old bugs and replays them. Finds the exact line or commit at fault, and shows screen bugs with a marked screenshot and video. The main agent proves every finding before reporting it, and says what was not measured. Runs at the machine's pace, with a live dashboard. Asks before integration and CI tests. Use when asked to test, benchmark, load test, trace, audit or find bugs in an app, feature or function, to check that a change broke nothing or added no latency, or to ask why something is slow or fails.
+description: Tests any app, in any language, end to end with scripts and parallel expert agents. Traces each click or request through API, database and cache, and measures latency (p50 to p99.99), load limits, memory, leaks, garbage collection, page speed and single functions. For a fix or change it compares old and new code side by side, with the parts that rely on it, to show what got slower or broke. Also covers weak networks, API contracts, security, AI attacks, dead code, UI, other browsers and Android. Remembers old bugs and replays them. Finds the line or commit at fault, and shows screen bugs on video. On request it fixes proven bugs. The main agent proves every finding before reporting it, and says what was not measured. Runs at the machine's pace, with a live dashboard. Asks before integration and CI tests. Use when asked to test, benchmark, load test, trace, audit or find bugs in an app, feature or function, to check that a change broke nothing or added no latency, or to ask why something is slow or fails.
 ---
 
 # Ultimate testing
@@ -27,6 +27,7 @@ Scripts measure. Expert agents look for what scripts miss. You, the main agent, 
 | to test something new, or a whole app | A. New feature |
 | to change or fix code, or to check a change | B. Fix or change |
 | to know why it is slow, wrong or crashing | C. Find the cause |
+| proven bugs fixed: "fix it", "fix 9787eb3c" | D. [Fix it for me](references/fix.md) |
 
 All routes begin with Start and end with Finish.
 
@@ -38,7 +39,7 @@ All routes begin with Start and end with Finish.
 
 ## Start
 
-1. `ut init --feature checkout --goal "A shopper can pay once, for the right amount." --mode standard`
+1. `ut init --feature checkout --goal "A shopper can pay once, for the right amount." --mode standard`. For a web page, ask once if Firefox and Safari's engine should be tested too. See [browsers](references/browsers.md). The default is Chromium only.
 2. Read the README, manifests, entry points, routes, data layer and tests. Write or update two files in `.ultimate-testing/`:
    - `map.md`, under 80 lines: parts, how they talk, start and test commands, outside services, trust boundaries. List each store, queue, cache, schedule, file, device and model, with the command that shows its state.
    - `flows.json`: three to seven flows, most important first.
@@ -46,7 +47,7 @@ All routes begin with Start and end with Finish.
      {"flows": [{"id": "checkout", "name": "Buyer pays for a cart", "priority": "P0",
        "files": ["src/cart/**", "src/api/pay.ts"], "check": "node .ultimate-testing/checks/checkout.mjs"}]}
      ```
-   Give each queue, schedule, device and model a flow too, or a place in one. P0: without it the app is useless, or money or data is lost. P1: most users need it weekly. P2: the rest. `files` includes shared code. `check` exits 0 on success. Break its expected value once and see it fail.
+   Give each queue, schedule, device and model a flow too, or a place in one. P0: without it the app is useless, or money or data is lost. P1: most users need it weekly. P2: the rest. `files` includes shared code. `check` exits 0 on success, and reads the app's address from `UT_URL`. Break its expected value once and see it fail.
 3. `ut recall --files FILES --symptom "WORDS"`. It shows old bugs and lessons that fit. See [memory of bugs](references/memory-of-bugs.md).
 4. For each part in `map.md`, pick in this order: a ready script, the project's own tool, a saved `ut recipe`, a command you write. [Any part](references/parts.md) shows how, and how to prove that the command sees.
 
@@ -68,6 +69,9 @@ There is no old version, so record detailed first numbers.
    | first load, paint and size of a page | `ut page`, see [web pages](references/page.md) |
    | slow 4G, slow 3G, offline, lost connection | `ut network`, see [network](references/experts/network.md) |
    | time to start | `ut startup` |
+   | the flow in browsers the user chose | `ut browsers`, see [browsers](references/browsers.md) |
+   | odd requests to every call of an API | `ut contract odd`, see [API contract](references/contract.md) |
+   | tricks against a chat or agent | `ut attack`, see [AI attacks](references/ai-attacks.md) |
    | one function: time, memory, growth, odd inputs | `ut function FILE:NAME`, see [functions](references/functions.md) |
    | an Android app | `ut android measure` |
 
@@ -82,7 +86,7 @@ There is no old version, so record detailed first numbers.
 3. Make the change, if the user asked for it. Add a test that fails without it. If the change is already made, `--base COMMIT` in the next steps gives the old code. If it is also on the main branch, begin with `ut init --base COMMIT`, or `ut covered` and `ut regress` cannot see the changed files.
 4. `ut gate --label after`, then the same `ut trace`. If a flow that passed now fails, undo or repair that first.
 5. `ut replay ID` for each fixed bug: "Not reproduced" is the pass. "COULD NOT RUN" is not. Then `ut regress`.
-6. `ut compare --base COMMIT` runs old and new code in turns, for the changed parts and the neighbours. See [compare](references/compare.md). Claim "no slower" only when it says so. `ut trace-compare` shows calls that are new, missing or repeated more often.
+6. `ut compare --base COMMIT` runs old and new code in turns, for the changed parts and the neighbours. See [compare](references/compare.md). Claim "no slower" only when it says so. `ut trace-compare` shows calls that are new, missing or repeated more often. If a route or message changed, `ut contract` shows which callers break. See [API contract](references/contract.md).
 7. For each changed function, write an inputs file first, as [functions](references/functions.md) shows. `ut same FILE:NAME --base COMMIT --gen INPUTS` gives old and new code the same inputs and shows where answers differ. `ut function FILE:NAME --base COMMIT --gen INPUTS` compares time and memory. For pages, `ut page --changed --base COMMIT`.
 8. In standard and deep mode, send the experts to the changed files and their neighbours.
 
@@ -92,7 +96,7 @@ There is no old version, so record detailed first numbers.
 2. Get one command that shows the problem every time, and make it small. Without it, do not guess at a cause.
 3. Pick by what you know: crash, wrong value, "it worked before", slow, memory growth. See [find the line](references/find-the-line.md). Use `ut trace` when you do not know which part fails.
 4. Write three possible causes, and what each would show. Test them one at a time.
-5. File it with `ut finding`, then look for the same mistake elsewhere in the code. To fix it, go to route B.
+5. File it with `ut finding`, then look for the same mistake elsewhere in the code. To fix it, go to route D.
 
 ## Experts
 
@@ -122,7 +126,7 @@ Add `promises` for money, data, access or parsing. Add `performance` and `memory
 1. Open the code. Trace from a real entry point to the bad line.
 2. Look for what would make it false: a guard, a framework default, a caller that never passes that value.
 3. Reproduce it with `ut replay`. For a screen it makes a marked screenshot and a video. See [replay](references/replay.md).
-4. `ut verdict ID verified|rejected|duplicate --proof "what you ran, and what it showed"`. Write the proof after the run. A vote is never proof.
+4. `ut verdict ID verified|rejected|duplicate --proof "what you ran, and what it showed" --cause "why, at which line" --expected "the right result"`. Write the proof after the run. A vote is never proof.
 
 ## Ask if the numbers are good
 
@@ -139,12 +143,13 @@ Skip this in quick mode, or when no number is one a user feels, and say so.
 1. `ut covered` shows what was measured for each flow and changed file. `ut gate` fills `works`, so run it if this run has not. Fill each other empty cell: measure it, or give the reason with `--because user|absent|tried|time`.
 2. `ut remember --lesson worked|failed|missing --text "..."` for what the next run should know.
 3. `ut finish`. It refuses while a finding is unchecked, a cell is empty or a P0 flow never ran. It writes `REPORT.md`, saves the bugs and removes copies, raw files and processes.
-4. `ut lessons`. Show the user the suggested edits to this skill. Change only what they accept.
+4. `ut learn`: up to three short lessons on the dashboard, from the user's own bugs. See [learn](references/learn.md).
+5. `ut lessons`. Show the user the suggested edits to this skill. Change only what they accept.
 
 Tell the user, in this order:
 
 1. Do the main flows work? Yes or no for each P0. Say first if an old bug is back.
-2. Proven findings, worst first: what breaks for a user, `file:line`, proof, suggested fix, and which need a yes.
+2. Proven findings, worst first: what breaks for a user, `file:line`, proof, suggested fix, and which need a yes. Offer to fix them, as in route D.
 3. Numbers. For a change: before and after, also for the neighbours, and where the tool could not tell. Then how the main ones compare with the targets.
 4. Unfinished and dead code. Suggest only.
 5. New tests waiting in `patches/`. Offer a project test for each fixed bug.

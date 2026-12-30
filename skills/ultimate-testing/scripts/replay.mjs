@@ -8,13 +8,13 @@ import path from 'node:path';
 import { execSync, execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { launch, driver, local } from './lib.mjs';
-const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, times: { type: 'string', default: '2' }, 'allow-host': { type: 'string' } } });
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, times: { type: 'string', default: '2' }, cwd: { type: 'string' }, 'allow-host': { type: 'string' } } });
 const spec = JSON.parse(fs.readFileSync(positionals[0], 'utf8')), flow = spec.flow, bug = flow.bug, times = Math.max(2, +o.times); flow.steps ||= []; // a bug that shows when the page opens needs no steps
 if (!flow.app && !local(flow.url) && o['allow-host'] !== new URL(flow.url).hostname) { console.error('refused: not a local target. Get the user\'s OK, then pass --allow-host'); process.exit(2); }
 const phone = flow.app && (await import('./phone.mjs')).phone(process.env.UT_DEVICE), clip = phone ? 'replay.mp4' : 'replay.webm';
 const [width, height] = phone ? [phone.width, phone.height] : (flow.viewport || '1280x800').split('x').map(Number), size = { width, height }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const root = process.env.UT_ROOT || process.cwd(); // only Chrome plays the phone's video format, so try it first there
-let { browser, home } = await (phone ? launch(root, { channel: 'chrome' }).catch(() => launch(root)) : launch(root));
+let { browser, home } = await (phone ? launch(root, { channel: 'chrome' }).catch(() => launch(root)) : launch(root, {}, flow.browser));
 
 const overlay = () => { // drawn on top of the page, takes no clicks, removed before the last picture
   const make = () => { const h = document.createElement('div'); h.popover = 'manual'; h.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none'; const r = h.attachShadow({ mode: 'closed' });
@@ -25,7 +25,7 @@ const overlay = () => { // drawn on top of the page, takes no clicks, removed be
   document.documentElement ? make() : addEventListener('DOMContentLoaded', make); };
 
 async function attempt(film) {
-  if (spec.reset) execSync(spec.reset, { cwd: process.env.UT_ROOT, stdio: 'ignore', timeout: 120000 });
+  if (spec.reset) execSync(spec.reset, { cwd: o.cwd || process.env.UT_ROOT, stdio: 'ignore', timeout: 120000 });
   if (phone) return phone.attempt(film, flow, o.out);
   for (const end = Date.now() + 20000; ;) { try { await fetch(flow.url, { signal: AbortSignal.timeout(8000) }); break; } catch { if (Date.now() > end) { console.error(`${flow.url} does not answer. Start the app, or pass its address with --url.`); process.exit(2); } await sleep(200); } } // an app that hangs must end the replay too
   const ctx = await browser.newContext({ viewport: size, reducedMotion: 'reduce', ...(film && { recordVideo: { dir: o.out, size: { width: width + width % 2, height: height + height % 2 } } }) });
@@ -68,11 +68,12 @@ for (let i = 1; i <= times; i++) {
   try { runs.push(await attempt(i === times)); } catch (e) {
     if (!/ffmpeg/i.test(e.message)) throw e; // Playwright fetches its own small video encoder once, from Microsoft
     execFileSync('node', [path.join(path.dirname(home), 'cli.js'), 'install', 'ffmpeg'], { stdio: 'ignore' });
-    await browser.close().catch(() => {}); ({ browser } = await launch(process.env.UT_ROOT || process.cwd())); runs.push(await attempt(true)); }
+    await browser.close().catch(() => {}); ({ browser } = await launch(root, {}, flow.browser)); runs.push(await attempt(true)); }
 }
 const first = runs.find((r) => r.seen) || runs[0], last = runs.at(-1);
 const uri = (type, b) => `data:${type};base64,${b.toString('base64')}`;
-const tool = await browser.newPage({ viewport: { width, height } });
+const desk = flow.browser ? (await launch(root)).browser : browser; // pictures and videos are compared in Chromium, which plays every video format
+const tool = await desk.newPage({ viewport: { width, height } });
 // Percent of the picture that matches, and of the marked area alone, whichever is lower. Video gets more slack for its compression.
 const same = (a, b, video) => tool.evaluate(async ([a, b, w, h, video, box]) => {
   // An odd size is filmed one pixel larger, since video needs even numbers. Only the even part that both pictures share is compared.
@@ -93,5 +94,5 @@ fs.writeFileSync(path.join(o.out, 'shot.png'), first.shot);
 const esc = (s) => String(s).replace(/[<&]/g, (c) => ({ '<': '&lt;', '&': '&amp;' })[c]), b = first.box;
 await tool.setContent(`<body style="margin:0;background:#fff;font:600 20px/1.4 system-ui,sans-serif"><div style="position:relative;width:${width}px;height:${height}px;overflow:hidden"><img src="${shot}" style="display:block;width:${width}px">${b ? `<div style="position:absolute;left:${b.x - 8}px;top:${b.y - 8}px;width:${b.width + 16}px;height:${b.height + 16}px;box-sizing:border-box;border:4px solid #e01e1e;border-radius:8px;box-shadow:0 0 0 9999px #0b0b1033"></div>` : ''}</div><div style="background:#e01e1e;color:#fff;padding:14px 20px">${esc(bug.note)}<div style="font-weight:400;font-size:15px">${esc(first.url)}</div></div>`);
 await tool.screenshot({ path: path.join(o.out, 'marked.png'), fullPage: true });
-await browser.close();
+await browser.close(); if (desk !== browser) await desk.close(); if (flow.browser) res.browser = flow.browser;
 fs.writeFileSync(path.join(o.out, 'result.json'), JSON.stringify(res, null, 2)); console.log(JSON.stringify(res, null, 2)); process.exit(res.seen === times ? 0 : 1);

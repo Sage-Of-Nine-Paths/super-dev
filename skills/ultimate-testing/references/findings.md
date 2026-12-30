@@ -23,6 +23,7 @@ JSON
 - `evidence`: what you ran or read. Cite log names, so they are kept after cleanup.
 - `flows`: ids from `flows.json` that this bug breaks. Without it the "what was measured" table still shows them as working.
 - `fix_files`: every file the fix would change. This drives the "ask first" warning.
+- `cause` and `expected`: why it happens, at which line, and the right result. The main agent can add them with `ut verdict`. A bug without them cannot be fixed or taught.
 - `function` and `error`: optional, but give them when you have them. They let the skill know the same bug again later. Copy the error text as it was printed.
 
 Before you send:

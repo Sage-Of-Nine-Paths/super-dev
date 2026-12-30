@@ -45,7 +45,7 @@ See [android](android.md). The command and the result are the same.
 
 ## Not on a screen
 
-Give a command that prints what it saw and exits 0 when the bug shows, 1 when it looked and the bug is not there, and 2 when it could not look. Check first that the app answers, such as `curl -sf "$URL" > page.txt || exit 2`. Without that, a stopped app looks like a fixed bug.
+Read the app's address from `UT_URL`, such as `${UT_URL:-http://localhost:3000}`. `ut regress` and `ut fix` set it to test another copy of the app. Give a command that prints what it saw and exits 0 when the bug shows, 1 when it looked and the bug is not there, and 2 when it could not look. Check first that the app answers, such as `curl -sf "$URL" > page.txt || exit 2`. Without that, a stopped app looks like a fixed bug.
 
 ```
 ut replay ID --times 3 --shows "sh .ultimate-testing/checks/other-users-order.sh"
@@ -62,6 +62,6 @@ ut replay ID --times 3 --shows "sh .ultimate-testing/checks/other-users-order.sh
 
 Exit codes: 0 seen, 1 not reproduced, 2 could not run, 3 unsteady. After a fix, 1 is the good answer, so put `ut regress` in the queue, never a bare `ut replay`.
 
-Steps, screenshot and video stay in `dashboard/bugs/ID/` after cleanup. After a fix, `ut replay ID` runs the same steps again. It should end with "Not reproduced". `ut finish` keeps the replay, and `ut regress` runs it in later runs. See [memory of bugs](memory-of-bugs.md).
+Steps, screenshot and video stay in `dashboard/bugs/ID/` after cleanup. After a fix by hand, `ut replay ID` runs the same steps again. It should end with "Not reproduced". `ut finish` keeps the replay, and `ut regress` runs it in later runs. See [memory of bugs](memory-of-bugs.md).
 
 Run replays through the agent that found the bug, next to other work. Several can run at once.

@@ -201,7 +201,7 @@ def tree_now():
     if not u.IS_GIT:
         return ""
     with tempfile.TemporaryDirectory() as tmp:  # our own index and object folder, so the user's repo does not change. New files count, a commit alone does not
-        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(u.HOME, "tree.index"), GIT_OBJECT_DIRECTORY=tmp,
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(tmp, "tree.index"), GIT_OBJECT_DIRECTORY=tmp,  # one index each: old bugs are replayed side by side
                    GIT_ALTERNATE_OBJECT_DIRECTORIES=u.git("rev-parse", "--path-format=absolute", "--git-path", "objects", cwd=u.ROOT))
         u.git("add", "-A", cwd=u.ROOT, env=env)
         return u.git("write-tree", "--missing-ok", cwd=u.ROOT, env=env)[:12]

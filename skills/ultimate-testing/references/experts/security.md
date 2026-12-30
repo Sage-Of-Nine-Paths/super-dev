@@ -20,7 +20,7 @@ Goal: real attack paths, few false alarms. Source: Cloudflare's security-audit s
    - login, reset and invite tokens: expiry, reuse, logout
    - input that reaches SQL, a shell, a file path, HTML, a URL fetch or a template
    - uploads, redirects, webhooks without a signature check, CORS, secrets in client bundles or logs
-   - for AI apps: can text in a document or web page make the model call a tool?
+   - for AI apps: can text in a document or web page make the model call a tool? Run `ut attack`, see [AI attacks](../ai-attacks.md)
    - no limits: huge bodies, slow patterns, endless loops
 5. **Go line by line** on the functions that take outside input. The free `semgrep` follows a value inside one function only, so follow it across files yourself, from entry to danger:
 
