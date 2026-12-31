@@ -19,6 +19,7 @@ from hide import clean, hide  # noqa: E402
 HOME = os.path.expanduser(os.environ.get("UB_HOME") or "~/build-runs")
 SKILL = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 RESULTS = ("fixed", "reported", "refused", "wrong")
+WHEN = ("before", "after", "neighbour")
 TOKENS = ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
 
 
@@ -72,7 +73,7 @@ def event(d, kind, **more):
     mark = "t-" + os.urandom(4).hex()
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "events.jsonl"), "a") as f:
-        f.write(json.dumps(clean({"at": round(time.time(), 3), "kind": kind, "mark": mark, "session": os.environ.get("CLAUDE_CODE_SESSION_ID", ""), **more}), sort_keys=True) + "\n")
+        f.write(json.dumps({"at": round(time.time(), 3), **clean(more), "kind": kind, "mark": mark, "session": os.environ.get("CLAUDE_CODE_SESSION_ID", "")}, sort_keys=True) + "\n")
     return mark
 
 
@@ -247,14 +248,15 @@ def summary(d, info, suggestions=()):
             measures.setdefault(e["name"], {"unit": e["unit"]})[e["when"]] = e["value"]
     cmds = [e for e in evs if e["kind"] == "command"]
     known = bool(who) and not any(a["unknown_price"] for a in who)
-    sizes = {e["step"]: {k: e[k] for k in ("added", "removed") if k in e} for e in evs if e["kind"] in ("step", "finish") and "added" in e}
+    turns = [e for e in evs if e["kind"] in ("start", "step", "finish")]
+    sizes = {old["step"]: {k: e[k] for k in ("added", "removed")} for old, e in zip(turns, turns[1:]) if "added" in e and old.get("step")}
     t = {
         **info, "skill": os.path.basename(SKILL), "version": evs[0].get("version", ""), "finished": done, "started": datetime.datetime.fromtimestamp(begin).isoformat(" ", "seconds"),
         "seconds": round(end - begin, 1), "agents_started": len([a for a in who if a["role"] != "lead"]),
         "tokens": {k: sum(a["tokens"][k] for a in who) for k in TOKENS} if who else None, "cost_usd": round(sum(a["cost_usd"] for a in who), 4) if known else None, "prices_read_on": read_on,
         "phases": phases, "agents": who, "experts": {k: dict(v) for k, v in sorted(pull.items())}, "measures": measures, "lines_after_step": sizes,
         "commands": {"run": len(cmds), "failed": sum(not e["ok"] for e in cmds)},
-        "missing": [x for x, no in (("tokens and cost: no session record of the lead was found", not who), ("cost: a model without a known price ran", bool(who) and not known), ("findings: none logged", not any(e["kind"] == "finding" for e in evs)), ("measured values: none logged", not measures)) if no],
+        "missing": [x for x, no in (("tokens and cost: no session record of the lead was found for %s" % (", ".join(sorted({e["session"] for e in evs if e.get("session")})) or "an unknown session"), not who), ("cost: a model without a known price ran", bool(who) and not known), ("findings: none logged", not any(e["kind"] == "finding" for e in evs)), ("measured values: none logged", not measures)) if no],
     }
     t = clean(t)
     _save(os.path.join(d, "telemetry.json"), json.dumps(t, indent=2) + "\n")
@@ -299,16 +301,20 @@ def page(t):
         o += ["## What became of their findings", ""] + _table(("expert", "suggestions", "taken", "findings", "fixed", "reported", "refused", "wrong"), [
             (k, g(v, "suggestions"), g(v, "suggestions_accepted", "suggestions_adapted"), g(v, "findings"), g(v, "findings_fixed"), g(v, "findings_reported"), g(v, "findings_refused"), g(v, "findings_wrong")) for k, v in t["experts"].items()])
     if t["measures"]:
-        o += ["## Measured", ""] + _table(("what", "before", "after", "unit"), [(k, "%g" % v["before"] if "before" in v else "-", "%g" % v["after"] if "after" in v else "-", v["unit"]) for k, v in t["measures"].items()])
+        o += ["## Measured", ""] + _table(("what", *WHEN, "unit"), [(k, *("%g" % v[w] if w in v else "-" for w in WHEN), v["unit"]) for k, v in t["measures"].items()])
     if t["lines_after_step"]:
         o += ["## Size of the change", ""] + _table(("after", "lines added", "lines removed"), [(k, v["added"], v["removed"]) for k, v in t["lines_after_step"].items()])
     o += ["Commands of the skill: %d, failed: %d" % (t["commands"]["run"], t["commands"]["failed"])] + ["Not known: " + x for x in t["missing"]]
     return "\n".join(o) + "\n"
 
 
+def _few(xs):
+    return ", ".join(xs[:6]) + (", and %d more" % (len(xs) - 6) if len(xs) > 6 else "")
+
+
 def compare():
     """All runs of both skills, newest last."""
     rs = rows(os.path.join(HOME, "benchmark.jsonl"))
     lines = [(r["started"][:16], r["skill"].replace("ultimate-", ""), r["version"], r["name"], r["size"], _time(r["seconds"]), r["agents_started"], _usd(r["cost_usd"]),
-              "%d / %d" % (r["findings"].get("fixed", 0), sum(r["findings"].values())), ", ".join("%s %g" % (k, v["after"]) for k, v in r["measures"].items() if "after" in v)) for r in sorted(rs, key=lambda r: r["started"])]
+              "%d / %d" % (r["findings"].get("fixed", 0), sum(r["findings"].values())), _few(["%s %g" % (k, v["after"]) for k, v in r["measures"].items() if "after" in v])) for r in sorted(rs, key=lambda r: r["started"])]
     return "\n".join(_table(("started", "skill", "version", "name", "size", "minutes", "agents", "cost", "findings fixed / all", "measured after"), lines)) if lines else "no finished runs yet\n"

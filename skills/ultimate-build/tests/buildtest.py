@@ -138,7 +138,7 @@ ub("done", "database,frontend", "answered", "--after")
 ub("done", "ponytail", "not-run", "--after"), ub("set", "--step", "tidy")
 sh("git add .; git commit -qm mine; git checkout -q main; echo '#' >> shop.py; git commit -qam theirs; git checkout -q coupons")
 out = ub("resume")
-assert "mine" in out and "main moved" in out and "shop.py" in out and "after: not-run" in out and "plan.md              missing" in out, out
+assert "mine" in out and "main moved" in out and "shop.py" in out and "after: not-run" in out and "design.md            missing" in out and "plan.md" not in out, out
 ub("set", "--step", "finished", CLAUDE_CODE_SESSION_ID="")
 assert "add-coupons is finished" in ub("dir", code=2) and ub("--run", "add coupons", "dir").strip() == d
 
@@ -207,12 +207,13 @@ def session(path, recs, **meta):
             json.dump(meta, f)
 
 
-conf, T = tmp + "/claude", {"CLAUDE_CONFIG_DIR": tmp + "/claude", "CLAUDE_CODE_SESSION_ID": "sess-12345678"}
+conf, T = tmp + "/claude", {"CLAUDE_CONFIG_DIR": tmp + "/claude", "CLAUDE_CODE_SESSION_ID": "3f2a9c10-5b7e-4d21-9a43-77c0de11aa42"}
 sh("git checkout -qb slow"), sys.path.insert(0, SCRIPTS)
 out = ub("start", "slow page", "--size", "medium", **T)
 d2, mark, t0 = out.split("\n")[0], out.split("\n")[1], int(time.time())
 assert mark.startswith("t-")
 time.sleep(3)
+put("new.py", "a = 1\nb = 2\n")
 ub("set", "--step", "build", **T)
 ub("measure", "lighthouse performance", "71", "--when", "before", **T), ub("measure", "lighthouse performance", "93", **T)
 assert "result" in ub("found", "security", data={"what": "x", "weight": "small", "result": "maybe"}, code=2, **T)
@@ -220,7 +221,7 @@ ub("found", "security", data=[{"what": "no limit", "weight": "must fix", "result
 use = {"input_tokens": 1000, "output_tokens": 1000, "cache_read_input_tokens": 100000, "cache_creation_input_tokens": 3000, "cache_creation": {"ephemeral_5m_input_tokens": 1000, "ephemeral_1h_input_tokens": 2000}}
 call = lambda i, **x: [{"type": "tool_use", "id": i, "name": "Agent", "input": x}]
 back = lambda i, text, bad=False: [{"type": "tool_result", "tool_use_id": i, "content": text, "is_error": bad}]
-S = conf + "/projects/p/sess-12345678"
+S = conf + "/projects/p/" + T["CLAUDE_CODE_SESSION_ID"]
 session(S + ".jsonl", [rec("assistant", -500, [], "old", **use), rec("user", 0, back("b0", mark)), rec("assistant", 1, call("a1"), "m1", output_tokens=1), rec("assistant", 1, call("a2"), "m1", **use), rec("user", 2, back("a1", "x", True))])
 session(S + "/subagents/agent-1.jsonl", [rec("user", 1, "You are the security expert. Read"), rec("assistant", 2, call("a3"), "m2", **use)], toolUseId="a1", description="look")
 session(S + "/subagents/agent-2.jsonl", [rec("user", 1, "Search"), rec("assistant", 2, [], "m3", **use)], toolUseId="a3", description="helper")
@@ -233,7 +234,11 @@ assert [(a["name"], a["role"]) for a in t["agents"]] == [("lead", "lead"), ("loo
 assert abs(t["cost_usd"] - 3 * one) < 1e-4 and t["tokens"]["output"] == 3000 and t["agents"][0]["model_calls"] == 1 and t["agents"][0]["failed_tools"] == 1, t
 assert t["experts"]["security"] == {"findings": 2, "findings_fixed": 1, "findings_wrong": 1} and t["measures"]["lighthouse performance"] == {"unit": "", "before": 71.0, "after": 93.0}
 assert set(t["phases"]) == {"understand", "build"} and t["phases"]["understand"]["seconds"] >= 2 and t["commands"]["failed"] == 1 and not t["missing"], t
+assert t["lines_after_step"]["understand"] == {"added": 3, "removed": 0}, t["lines_after_step"]
 assert "slow page" in out and "slow page" in ub("stats", "--all") and "Add coupons!" in ub("stats", "--all")
+import telemetry  # noqa: E402
+telemetry.event(tmp + "/at", "step", step="x", at=5, note="password=hunter22")
+assert telemetry.rows(tmp + "/at/events.jsonl")[0]["at"] == 5 and "hunter22" not in open(tmp + "/at/events.jsonl").read()
 assert "no session record" in ub("--run", "add coupons", "stats")
 
 print("ok")

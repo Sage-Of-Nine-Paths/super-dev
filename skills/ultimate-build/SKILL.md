@@ -34,7 +34,7 @@ After each step: `ub set --step NEXT`. The steps are understand, views, design, 
 | Size | When | Who |
 |---|---|---|
 | **small** | text, color, or a change that follows a pattern the repo has and is easy to undo | you build, one fresh agent reviews |
-| **medium** | one feature, also with a vague wish: a screen, endpoint, table, job or model call | you build. At most 2 topic experts, plus one fresh agent that attacks the result |
+| **medium** | one feature, also with a vague wish: a screen, endpoint, table, job or model call | you build. At most 2 topic experts, then one fresh agent that attacks the result. A new screen: `ui` is one of the two, and a second fresh agent checks the look |
 | **large** | several parts that could each be a feature, or a new data model that others will build on. Also when the user asks for the full team | up to 4 topic experts at a time, and all steps |
 
 More agents do not make a clear feature better. We tried it on a small web app. On ten clear features, up to 8 agents failed as many hidden tests as one agent with a plan (1 of 77 each), and took several times as long. The medium path came from that. On five harder wishes, blind judges put it first in correctness four times and equal once, with 1 medium fault against 6.
@@ -44,10 +44,10 @@ More agents do not make a clear feature better. We tried it on a small web app. 
 **Small path:** make the feature branch, `ub start NAME --size small`, read two similar places in the repo, write the change and one check for its logic, run the checks of the repo on the touched files, look at it once in the running app, commit. One fresh agent gets the wish and the diff, with the page of the topic it touches, or `security` if it is risky. `ub found` for its findings. Report, then `ub set --step finished`. Skip the rest of this page. If it turns out bigger, use `ub set --size` and go on with step 1.
 
 **Medium path:**
-1. Step 1 in short form. Then read "Before the build" in the page of each topic that it touches, and answer those lists yourself.
-2. A new screen wakes `ui`. Wake another expert only for risk, or where you see two good answers and the wrong one costs days. Give that expert the question, and no opinion of yours.
+1. Step 1, but a style card only if an agent will read it. Then read "Before the build" in the page of each topic that it touches, and answer those lists yourself.
+2. Wake an expert only for risk, or where you see two good answers and the wrong one costs days. Give that expert the question, and no opinion of yours.
 3. Design, contract and plan fit on one page together: `design.md`, with the contract in `contract.md`. No `plan.md`. Where something is saved in more than one step, or an outside part is called, let a fresh agent look for gaps (step 7).
-4. Sort the worries (step 5), decisions (step 6), build (step 8), check (step 9), report (step 11). Of step 10 do `ub leads`, the cuts and the last reading yourself. Set these steps: views, decisions, build, check, tidy, report, finished.
+4. Sort the worries (after step 5), decisions (step 6), build (step 8), check (step 9), report (step 11). Of step 10 do `ub leads`, the cuts and the last reading yourself. Set these steps: views, design, decisions, build, check, tidy, report, finished.
 
 ## The experts
 
@@ -66,13 +66,13 @@ More agents do not make a clear feature better. We tried it on a small web app. 
 
 `product` and `ponytail` do not count towards the size limit. If more topics apply than the size allows, wake those where a mistake costs most, and go through the page of the others yourself.
 
-For each expert, log the choice in one line: `ub wake database --why "stores coupons"` or `ub skip ml --why "nothing is learned from data"`.
+Log each one that you wake: `ub wake database --why "stores coupons"`. Log one that you leave out only if somebody could ask why: `ub skip security --why "no new input, no new right"`.
 
 **How to start an expert.** Use a new agent for each. In steps 4 and 5 go on with the same agents, they know the repo already. In step 9 use fresh ones. Start all that work at the same time in one message. Give it only this, with full paths:
 
 > You are the NAME expert. Read `SKILL_FOLDER/references/personas/COMMON.md` and `SKILL_FOLDER/references/personas/NAME.md`. Repo: PATH. Run folder: PATH. Your task now: FIRST VIEW / WHY DID IT FAIL / CUT / ANSWER YOUR INBOX / CHECK THE RESULT. Requirement: `requirement.md` in the run folder.
 >
-> For CHECK THE RESULT also: the diff is `git diff BASE`, plus files that git does not know yet. Return your findings as your last message. For a copy of the repo: `python3 SKILL_FOLDER/scripts/ub.py --run FEATURE copy NAME`, from inside the repo.
+> For CHECK THE RESULT also: the diff is `git diff BASE`, plus files that git does not know yet. Return your findings as your last message. For a copy of the repo: `python3 SKILL_FOLDER/scripts/ub.py --run FEATURE copy NAME`, from inside the repo. For the running app: ADDRESS, the test login, and what may be changed there.
 
 `ub resume` prints BASE. Do not add your own opinion. An agent that hears your guess tends to confirm it. One agent for several topics gets all their names and pages. `product` is started differently: see step 2.
 
@@ -159,7 +159,9 @@ More rounds do not make a better design. See [debate](references/debate.md) when
 
 Start `ponytail` with the task CUT. It returns the parts of the design that no sentence of the requirement needs. Take what is clear. Where you are not sure, the owner of the part says yes, or names the case that needs it. Never cut: checks of outside input, handling of errors that can really happen, rights, accessibility, protection against data loss, the test for the logic, and what the user asked for.
 
-**Then sort the worries.** Experts and gap readers name many things that could go wrong. You do this yourself, for medium features too, before the build and again for the findings of step 9:
+## Sort the worries
+
+Experts and gap readers name many things that could go wrong. You do this yourself, for medium features too, before the build and again for the findings of step 9:
 
 | The worry | Do |
 |---|---|
@@ -210,7 +212,9 @@ No placeholder, no "for now", no pretend data in the finished code. What cannot 
 
 **Use it once like a person.** Start the real app on a free port, and stop it afterwards. Walk through each example of `requirement.md` from end to end, page or API. Note the result per example. Tests can pass on a feature that does not work.
 
-Start these at the same time. Nobody changes the repo. A check that has to run or change something does it in its own copy (`ub copy NAME`, with the install step of the repo):
+**Then put the test data back, and leave that one app running** for the agents that only look. You own it. Who has to change data or break something starts another one from a copy.
+
+Start these at the same time. Nobody changes the repo. A check that has to change something uses its own copy (`ub copy NAME`, with the install step of the repo):
 
 - **Fresh agents**, task CHECK THE RESULT. They read the notes from before only after their findings are written.
 - **The accepted pitches:** you measure them, the same way as the pitch says. Missing the floor is a problem. Missing the stretch goal is fine.
@@ -218,9 +222,9 @@ Start these at the same time. Nobody changes the repo. A check that has to run o
 
 **How many:** medium gets one fresh agent, who gets the pages of all topics it touches and tries to break the feature: wrong input, other user, twice, at once, half done, an outside part that fails or lies, old data, a lot of data. Large gets one per woken expert. **With a new screen, one more fresh agent gets only [ui](references/personas/ui.md)** and works with the running app and pictures.
 
-Save the state of every woken expert, or `ub set` will not go on: `ub done NAME,NAME answered|nothing|not-run --after`. One fresh agent for several topics counts for all of them. If security or database did not run on a large feature, stop and tell the user.
+Save the state of every woken expert, or `ub set` will not go on: `ub done NAME,NAME answered|nothing|not-run --after`. A fresh agent that was not woken before gets a name of its own there, such as `breaker`. If it covered a woken expert's topic, name both. If security or database did not run on a large feature, stop and tell the user.
 
-Then you: merge doubles, prove each finding yourself by reading the code or running it, drop what you cannot prove, and fix the rest at the cause. A fix that changes behaviour is looked at once more by an agent that did not write it; the one who found it is fine. Save each one with the name of the expert or agent who found it: `ub found NAME`, with `fixed`, `reported`, `refused` or `wrong`. An honest `wrong` helps more than a kind `refused`. A finding that asks for more than the wish goes into the report. Build it only if the feature is unsafe or unusable without it. Remove the copies you made: `ub copy NAME --remove`, with `--force` if only test files are left in it.
+Then you: merge doubles, prove each finding yourself by reading the code or running it, drop what you cannot prove, and fix the rest at the cause. A fix that changes behaviour is looked at once more by the agent who found the fault: send it the new diff. Numbers that were measured before the fix are measured again. Save each one with the name of the expert or agent who found it: `ub found NAME`, with `fixed`, `reported`, `refused` or `wrong`. An honest `wrong` helps more than a kind `refused`. A finding that asks for more than the wish goes into the report. Build it only if the feature is unsafe or unusable without it. Remove the copies you made: `ub copy NAME --remove`. It refuses if files are left in it. Look at them, and use `--force` if they are only test files.
 
 ## 10. Tidy
 
@@ -244,6 +248,6 @@ Short and in simple words:
 - **what was not tested**
 - what each expert changed. If one changed nothing, say so.
 
-Update `repo.md`, one level above the run folder: how to run and test, patterns, traps, each with `file:line` and the commit you read it at. Then, as the last command, `ub set --step finished`. It prints the record of the run and saves it as `telemetry.md`. Give the user its first line: time, agents, tokens, cost. `ub stats --all` compares all runs.
+Update `repo.md`, one level above the run folder: how to run and test, patterns, traps, each with `file:line` and the commit you read it at. Then, as the last command and before you write to the user, `ub set --step finished`. It prints the record of the run and saves it as `telemetry.md`. The line in bold goes into the report: time, agents, tokens, cost. `ub stats --all` compares all runs.
 
 Offer the next step: `ultimate-testing`, with contract, examples and the "not tested" list. For a prompt that must get better, offer the [hill climb](references/hillclimb.md).

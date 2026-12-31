@@ -50,9 +50,10 @@ Work with the running app and with pictures. Code alone does not show how it loo
 2. **The diff:** each part comes from the part list. No raw color or size, no new font or icon set.
 3. **Blur the picture.** The most important thing still stands out, the groups are still visible, there is one main button.
 4. **Every state once**, with long text and many items. Use only the keyboard once, with a focus that can be seen.
-5. **Lighthouse**, on a production build, signed in with a test user if the screen needs it. Measure the neighbour screen first, because the shell is part of the score. Three runs, the middle one counts, for phone and for `--preset=desktop`:
+5. **Lighthouse**, on a production build if the repo has one. Once for the new screen and once for a neighbour, because the shell is part of the score, each for phone and for `--preset=desktop`. Below the goal: three runs, the middle one counts.
    `npx lighthouse URL --output=json --output-path=FILE_OUTSIDE_THE_REPO --chrome-flags="--headless=new"`
-   Goal: 100 in accessibility and best practices for all that belongs to this feature. Performance is 90 or more, or not below the neighbour. A failure of the shell is reported, not fixed here. Check that the login page was not measured by accident. Save each: `ub measure "lighthouse accessibility phone" 100`, the neighbour with `--when before`.
+   Needs a login: start Chrome yourself with a new profile and `--remote-debugging-port=PORT`, sign in with the test user, then add `--port=PORT --disable-storage-reset`. Check that it did not measure the login page.
+   Goal: 100 in accessibility and best practices for all that belongs to this feature. Performance is 90 or more, or not below the neighbour. A failure of the shell is reported, not fixed here. Save each: `ub measure "lighthouse accessibility phone" 100`, the other screen with `--when neighbour`.
    It cannot run? Write "not run", and check names, contrast, headings and jumps by hand.
 6. **The list below**, last, by somebody who did not build the screen.
 

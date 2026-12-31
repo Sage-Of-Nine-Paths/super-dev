@@ -180,8 +180,10 @@ def cmd_set(a):
         print("saved")
         return
     base = rjson(os.path.join(d, "run.json"))["base"]
-    n = [x.split("\t") for x in git("diff", "--numstat", base).split("\n") if x and not x.startswith("-")] if base else []
-    more = {"commit": new["commit"], "added": sum(int(x[0]) for x in n), "removed": sum(int(x[1]) for x in n)}
+    gone = [x.split("\t") for x in git("diff", "--numstat", base).split("\n") if x and not x.startswith("-")] if base else []
+    os.chdir(tree())
+    new_lines = added(base, rjson(os.path.join(d, "run.json")).get("theirs", ())) if base else {}
+    more = {"commit": new["commit"], "added": sum(len(v) for f, v in new_lines.items() if not MADE.search(f)), "removed": sum(int(x[1]) for x in gone if not MADE.search(x[2]))}
     print("saved " + telemetry.event(d, "finish" if a.step == "finished" else "step", step=a.step, **more))
     if a.step == "finished":
         show(d)
@@ -238,7 +240,7 @@ def cmd_done(a):
     d = run_dir(a)
     known, new = rjson(os.path.join(d, "run.json"))["personas"], {}
     for n in map(slug, a.name.split(",")):
-        new[n] = {**(known.get(n) or die("%s was not woken" % n)), "after" if a.after else "before": a.state}
+        new[n] = {**(known.get(n) or (a.after and {"woken": True, "why": "fresh check after the build"}) or die("%s was not woken" % n)), "after" if a.after else "before": a.state}
     change(d, personas=new)
     print("saved")
 
@@ -443,7 +445,7 @@ def cmd_resume(a):
         print("%s moved. Files that changed there and here: %s" % (r["main"], ", ".join(both) or "none"))
     for n, p in sorted(r["personas"].items()):
         print("%-14s %s  (%s)" % (n, "before: %s, after: %s" % (p.get("before") or "OPEN", p.get("after") or "-") if p["woken"] else "not woken", p["why"]))
-    for f in ("requirement.md", "conventions.md", "design.md", "contract.md", "user-decisions.md", "plan.md"):
+    for f in ("requirement.md", "conventions.md", "design.md", "contract.md", "user-decisions.md", *(["plan.md"] if r["size"] == "large" else [])):
         print("%-20s %s" % (f, "there" if os.path.exists(os.path.join(d, f)) else "missing"))
     print("views: " + (", ".join(n for n in sorted(r["personas"]) if os.path.exists(os.path.join(d, "agents", n, "view.md"))) or "none") + ", in agents/NAME/view.md")
     left = [s["id"] for s in board(d).values() if not s["ruling"]]
@@ -483,6 +485,9 @@ def style(w):
     return next((n for n, rx in STYLES if rx.fullmatch(w)), None)
 
 
+MADE = re.compile(r"(^|/)(package-lock\.json|[^/]*\.lock|[^/]*-lock\.\w+|go\.sum|[^/]*\.(min\.\w+|svg|snap|csv|map))$")  # by a tool, not by hand
+
+
 def added(base, theirs=()):
     """{file: [(line number, text)]} of what this feature added, with new files and uncommitted work."""
     out, f, n = {}, None, 0
@@ -516,7 +521,7 @@ def cmd_leads(a):
     os.chdir(tree())
     r = rjson(os.path.join(d, "run.json"))
     base = a.base or r["base"] or git("hash-object", "-t", "tree", "--stdin")  # nothing yet: the empty tree
-    new = {f: ls for f, ls in added(base, r.get("theirs", ())).items() if not re.search(r"(^|/)(package-lock\.json|[^/]*\.lock|[^/]*-lock\.\w+|go\.sum|[^/]*\.(min\.\w+|svg|snap|csv|map))$", f)}
+    new = {f: ls for f, ls in added(base, r.get("theirs", ())).items() if not MADE.search(f)}
     files = [f for f in git("ls-files", "-co", "--exclude-standard").split("\n") if f and "node_modules/" not in f]
     texts = {f: read(f) for f in files}
     count, styles, blocks = collections.Counter(), {}, {}
@@ -698,7 +703,7 @@ def main():
     add("rule", cmd_rule, ("id", {}), ("say", {"choices": ["accepted", "adapted", "refused"]}), ("--why", need), ("--by", {"choices": ["lead", "user"], "default": "lead"}))
     add("board", cmd_board, ("--open", {"action": "store_true"}))
     add("resume", cmd_resume)
-    add("measure", cmd_measure, ("name", {}), ("value", {"type": float}), ("--unit", {"default": ""}), ("--when", {"choices": ["before", "after"], "default": "after"}))
+    add("measure", cmd_measure, ("name", {}), ("value", {"type": float}), ("--unit", {"default": ""}), ("--when", {"choices": telemetry.WHEN, "default": "after"}))
     add("found", cmd_found, ("name", {}))
     add("stats", cmd_stats, ("--all", {"action": "store_true"}))
     add("copy", cmd_copy, ("name", {}), ("--at", {"help": "a commit, or `base`"}), ("--remove", {"action": "store_true"}), ("--force", {"action": "store_true"}))
