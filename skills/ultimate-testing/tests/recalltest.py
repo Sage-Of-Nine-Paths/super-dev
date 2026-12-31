@@ -133,6 +133,24 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "1 old bugs are in the queue" in ut("regress", "--url", "http://localhost:4000") and "Old bug stays fixed" in ut("plan", "--show")
     ut("run")
     ut("regress", "--url", "http://shop.example.com", code=2)
+
+    # an old bug that seems to show only next to other tests: no alarm, and nothing wrong is remembered. The script stands in for data that another test changed
+    write(".ultimate-testing/checks/seen.sh", "test \"$UT_QUEUE\" = shared || ! grep -q length src/cart.js\n")
+    inside("p = recall.store('bugs', '%s', 'files.json'); s = u.rjson(p); s['checks/seen.sh'] = open(u.HOME + '/checks/seen.sh').read(); u.wjson(p, s)" % one)
+    status = lambda: inside("print(recall.memory()['%s']['status'])" % one).strip()
+    was = status()
+    ut("init", "--feature", "noise"), ut("regress")
+    out = ut("run")
+    assert was == status() == "fixed" and "pass" in out and "BUG IS BACK" not in out and "failed 0, unsteady 0" in ut("status"), out
+    note = inside("import live\nprint(next(t for t in live.view(d) if t['id'].startswith('old-bug'))['note'])")
+    assert "disturb each other" in note, "the user can see what happened: " + note
+    write("src/cart.js", BAD)
+    ut("init", "--feature", "real"), ut("regress"), ut("run", code=1)
+    assert status() == "returned", "a bug that is really back is still an alarm"
+    write("src/cart.js", GOOD), ut("regress", "--now")
+    write(".ultimate-testing/checks/seen.sh", "exit 0\n")
+    assert "still fixed" in ut("regress", "--id", one) and open(repo + "/.ultimate-testing/checks/seen.sh").read() == "exit 0\n", "a newer script with the same name is neither run nor lost"
+    os.remove(repo + "/.ultimate-testing/checks/seen.sh")
     assert recall.aim('curl localhost:3000/a; "http://localhost:3000/b"', "http://127.0.0.1:4555") == 'curl 127.0.0.1:4555/a; "http://127.0.0.1:4555/b"'
 
     # same bug in other words is offered, never joined by itself. The same error in the same function is joined.
@@ -178,7 +196,7 @@ with tempfile.TemporaryDirectory() as tmp:
     was = inside("os.makedirs(recall.store('bugs', 'zz'), exist_ok=True); u.wjson(recall.store('bugs', 'zz', 'replay.json'), {'shows': 'sh .ultimate-testing/checks/zz.sh'}); "
                  "u.wjson(recall.store('bugs', 'zz', 'files.json'), {'checks/zz.sh': 'exit 0'}); os.makedirs(u.HOME + '/checks', exist_ok=True); open(u.HOME + '/checks/zz.sh', 'w').write('exit 1'); "
                  "print(recall.replay_old(d, {'id': 'zz'}, None)); shutil.rmtree(recall.store('bugs', 'zz')); os.remove(u.HOME + '/checks/zz.sh')")
-    assert "could-not-run" in was, was
+    assert "'seen'" in was, "it runs the script that was saved with the bug, not the newer one: " + was
 
     # ---------- the table: blanks stay visible, problems cannot be covered up
     ut("init", "--feature", "table"), ut("gate", "--label", "before"), ut("metric", "checkout.p95", "12", "count")
@@ -206,6 +224,22 @@ with tempfile.TemporaryDirectory() as tmp:
     assert row("src/cart.js")["works"]["status"] == "failed", "a proven bug beats a hand-made yes"
     ut("init", "--feature", "small", "--mode", "quick"), ut("gate")
     assert json.loads(inside("print(json.dumps(recall.blanks(d)))")) == ["src/new.js: works"], "quick mode asks only whether it works"
+
+    # ---------- a quick look never sounds like a clean bill of health
+    top = lambda: open(repo + "/.ultimate-testing/runs/" + open(repo + "/.ultimate-testing/current").read() + "/REPORT.md").read()
+    ut("covered", "files", "works", "measured", "--why", "ran it")
+    assert "Nobody searched for new bugs" in ut("status")
+    out = ut("finish")
+    line = top().split("\n")[4]
+    assert "Nobody searched for new bugs" in line and line in out and "0 bugs" not in top() and "Not looked at: speed, network, memory, data, security, screen, functions" in line, line
+    ut("init", "--feature", "deeper"), ut("gate")
+    assert "No expert has finished a search" in ut("status")
+    ut("step", "flows-review", "running"), ut("step", "flows-review", "pass")
+    five = bug("Pay takes the money twice", 1, severity="critical", flows=["checkout"])
+    assert "1 of 1 pass their check, but 1 of them has proven serious bugs" in ut("status"), ut("status")
+    ut("covered", "files,flows", "all", "na", "--why", "self test"), ut("finish", "--force")
+    assert "but 1 of them has proven serious bugs" in top().split("\n")[4] and "its check passes, but **1 serious bug is** proven in it" in top() and "Nobody searched" not in top(), top()
+    ut("remember", "--forget", five)
 
     # ---------- a recipe is saved only when its test can fail
     tree = ut("worktree", "r").strip()

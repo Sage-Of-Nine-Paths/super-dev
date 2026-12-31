@@ -38,6 +38,7 @@ Tests any app in any language with parallel expert agents.
 - **Writes browser tests that you keep**, as normal Playwright files, and repairs them when the page changes. It never changes what a test expects without your word. If the feature is broken, the test stays red.
 - **Teaches you from your own bugs**, with up to three short lessons and a question each.
 - **Tests in Firefox and WebKit too**, the engine of Safari, if you choose them. The default is Chromium.
+- **Keeps away from your live database.** If a setting leads to one, nothing starts. With your yes it can read one, one small query at a time.
 - **Remembers bugs** and replays them later, so an old bug cannot come back quietly.
 
 The main agent proves each finding before you see it. A live dashboard shows progress, and screen bugs come with a video.

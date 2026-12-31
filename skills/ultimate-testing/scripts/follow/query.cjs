@@ -15,7 +15,7 @@ let text = ''; process.stdin.on('data', (d) => { text += d; }).on('end', async (
     let run, end;
     if (o.url.startsWith('mysql')) { const c = await q('mysql2/promise').createConnection({ uri: o.url, rowsAsArray: true }); run = async (s) => (await c.query(s))[0]; end = () => c.end(); }
     else { const c = new (q('pg').Client)({ connectionString: o.url }); await c.connect(); run = async (s) => (await c.query({ text: s, rowMode: 'array' })).rows; end = () => c.end(); }
-    for (const s of o.sql) out.push(await run(s).catch((e) => ({ error: String(e.message).slice(0, 120) })));
+    for (const s of o.sql) { out.push(await run(s).catch((e) => ({ error: String(e.message).slice(0, 120) }))); if (o.strict && out.at(-1)?.error) break; } // strict: no query runs after the read-only line before it failed
     console.log(JSON.stringify(out)); await end();
   } catch (e) { console.error(e.code || e.message); process.exit(3); }
 });

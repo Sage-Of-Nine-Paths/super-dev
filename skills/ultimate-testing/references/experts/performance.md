@@ -37,7 +37,7 @@ Goal: how fast it feels, where it breaks, and how much work each action causes.
 Start with the list and search routes. Then:
 
 - the same query many times in one request (the probe shows `repeated_query`)
-- queries with no limit, or no index: run `EXPLAIN` on slow ones
+- queries with no limit, or no index: run `EXPLAIN` on slow ones. Only a live database knows its real size: see [live databases](../live-db.md)
 - calls made one after another that could run together
 - the same API called twice for one screen (`browser.mjs` lists these)
 - writes on a page that only reads

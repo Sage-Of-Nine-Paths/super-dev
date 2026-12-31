@@ -174,6 +174,10 @@ def cmd_init(a):
         f.write(rid)
     print("run %s\n%s(%d cores, %.0f GB RAM)\ndisk free: %.1f GB" %
           (rid, "" if a.mode == "quick" else "parallel experts: %d " % slots, cores, total_ram_gb(), free_gb()))
+    import guard
+    far = guard.scan()
+    if far:
+        print(guard.tell(far))
     if not os.path.exists(os.path.join(HOME, "flows.json")):
         print("next: write map.md and flows.json in %s" % HOME)
 
@@ -1074,6 +1078,7 @@ def cmd_gclog(a):
 def read_flows():
     """The flows, and what is wrong with the file."""
     path = os.path.join(HOME, "flows.json")
+    import guard
     fl = rjson(path, {"flows": []} if not os.path.exists(path) else None)
     fl = fl.get("flows") if isinstance(fl, dict) else None
     if not isinstance(fl, list) or not all(isinstance(f, dict) and f.get("id") and f.get("name") for f in fl):  # read as "no flows", the main checks would be skipped in silence
@@ -1084,6 +1089,9 @@ def read_flows():
         files = f.get("files") or []
         if not all(isinstance(f.get(k) or "", str) for k in ("id", "name", "check")) or not isinstance(files, list) or not all(isinstance(x, str) for x in files):
             return [], "flows.json: %s has a wrong type. id, name and check are text, files is a list of text" % f["id"]
+        far = guard.command(f.get("check"))
+        if far:
+            return [], "flows.json: the check of %s uses %s, which is not on this computer. Tests never write to a live store" % (f["id"], far[0]["host"])
     return fl, None
 
 
@@ -1384,17 +1392,25 @@ def cmd_finish(a):
     if rjson(os.path.join(d, "side.json")) == "after":
         rows = rows[max([i for i, g in enumerate(rows) if g["label"] == "before"], default=-1) + 1:]
     gate = {g["flow"]: g for g in rows}
+    import live
+    hurt = live.hurt(d)
     o += ["| Priority | Flow | Result |", "|---|---|---|"]
     for f in sorted(flows(), key=lambda f: f["priority"]):
         g = gate.get(f["id"])
-        o.append("| %s | %s | %s |" % (f["priority"], f["name"], "not run" if not g else "pass" if g["ok"] else "**FAIL**"))
-    import live
-    tests = live.view(d)
+        sick = hurt.get(f["id"], 0)
+        o.append("| %s | %s | %s |" % (f["priority"], f["name"], "not run" if not g else "**FAIL**" if not g["ok"] else "its check passes, but **%d serious bug%s** proven in it" % (sick, " is" if sick == 1 else "s are") if sick else "pass"))
+    tests, experts, t = live.view(d), live.looked(d), recall.table(d)
     p0, sev = [f for f in flows() if f["priority"] == "P0"], [f["severity"] for f in good]
-    o[4:4] = ["In short: %d of %d main flows pass, %d of %d tests failed, %d bugs are proven%s%s.%s" % (
-        sum(bool(gate.get(f["id"], {}).get("ok")) for f in p0), len(p0), sum(t["status"] == "fail" for t in tests), len(tests), len(good),
-        " (%s)" % ", ".join("%d %s" % (sev.count(s), s) for s in SEV if s in sev) if good else "", ", %d of them fixed" % sum(fixes.get(f["id"], {}).get("state") == "fixed" for f in good) if fixes else "", " Start with the first finding below." if good else ""), ""]
-    o += ["", "## What was measured", ""] + recall.table_md(d)
+    sick = sum(f["id"] in hurt for f in p0)
+    unseen = [c["name"].lower() for c in t["columns"] if t["rows"] and all(r["cells"][c["key"]]["status"] in ("not-run", "blank", "na") for r in t["rows"]) and any(r["cells"][c["key"]]["status"] != "na" for r in t["rows"])]
+    o[4:4] = ["In short: the check of %d of %d main flows passes%s. %d of %d tests failed.%s%s%s" % (
+        sum(bool(gate.get(f["id"], {}).get("ok")) for f in p0), len(p0), ", but %d of them ha%s proven serious bugs" % (sick, "s" if sick == 1 else "ve") if sick else "",
+        sum(x["status"] == "fail" for x in tests), len(tests),
+        " %d bug%s proven (%s)%s." % (len(good), " is" if len(good) == 1 else "s are", ", ".join("%d %s" % (sev.count(s), s) for s in SEV if s in sev),
+                                      ", %d of them fixed" % sum(fixes.get(f["id"], {}).get("state") == "fixed" for f in good) if fixes else "") if good else
+        " %d expert%s searched and no bug was proven." % (len(experts), "" if len(experts) == 1 else "s") if experts else "",
+        "" if experts else " **%s**" % live.NOBODY, " Not looked at: %s." % ", ".join(unseen) if unseen else ""), ""]
+    o += ["", "## What was measured", ""] + recall.table_md(d, t)
     o += ["", "## Tests by layer", "", "| Layer | Passed | Failed | Unsteady | Not run |", "|---|---|---|---|---|"]
     for l in live.LAYERS:
         c = [t["status"] for t in tests if t["layer"] == l]
@@ -1420,8 +1436,8 @@ def cmd_finish(a):
         if f["ask_first"] and fixes.get(f["id"], {}).get("state") != "fixed":
             o.append("- **Ask first:** this fix can change a main flow.")
         o.append("")
-    import target
-    o += target.report(d)
+    import target, guard
+    o += target.report(d) + guard.report(d)
     import network
     tried = rjson(os.path.join(d, "network.json"), [])
     if tried:
@@ -1452,7 +1468,7 @@ def cmd_finish(a):
     wjson(os.path.join(d, "run.json"), meta)
     live.show_upload(d, live.build(d))
     clean(only=d)
-    print(os.path.join(d, "REPORT.md"))
+    print(o[4] + "\n" + os.path.join(d, "REPORT.md"))
 
 
 def history():
@@ -1640,7 +1656,7 @@ def main():
     if not sys.flags.dont_write_bytecode:  # compiled parts go to our cache, never into the skill's folder
         sys.dont_write_bytecode, sys.pycache_prefix = False, os.path.join(CACHE, "pyc")
     sys.modules.setdefault("ut", sys.modules[__name__])  # the parts import ut: without this the whole file is read and compiled a second time
-    for part in ("live", "android", "compare", "follow", "effect", "sample", "page", "browsers", "keep", "contract", "attack", "fix", "learn", "network", "func", "recall", "target"):
+    for part in ("live", "android", "compare", "guard", "follow", "effect", "sample", "page", "browsers", "keep", "contract", "attack", "fix", "learn", "network", "func", "recall", "target"):
         if os.path.exists(os.path.join(HERE, part + ".py")):
             importlib.import_module(part).register(add)
     s.add_parser("help").set_defaults(fn=lambda a: ap.print_help())
@@ -1648,6 +1664,7 @@ def main():
     if getattr(a, "cmd", None) and a.cmd[0] == "--":
         a.cmd = a.cmd[1:]
     try:
+        sys.modules["guard"].door(a)  # no program of the project starts while a setting leads to a live database
         a.fn(a)
     except OSError as e:
         if e.errno not in (errno.ENOSPC, errno.EROFS, errno.EACCES, errno.EDQUOT):

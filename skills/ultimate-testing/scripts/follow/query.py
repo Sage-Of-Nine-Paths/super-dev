@@ -23,7 +23,9 @@ for s in o["sql"]:
     k = c.cursor()
     try:
         k.execute(s)
-        out.append([list(r) for r in k.fetchall()])
+        out.append([list(r) for r in k.fetchall()] if k.description else [])
     except Exception as e:
         out.append({"error": str(e)[:120]})
+        if o.get("strict"):  # no query runs after the read-only line before it failed
+            break
 print(json.dumps(out, default=str))

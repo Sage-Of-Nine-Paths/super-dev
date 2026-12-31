@@ -20,6 +20,7 @@
 | `python3 tests/attacktest.py` | the 24 AI attacks on a stand-in that obeys and one that holds. No real model is called |
 | `node tests/browsertest.mjs` | Firefox and WebKit against Chromium, and the new dashboard pages. Downloads nothing. Without those browsers, pass `--no-browsers`, or set `UT_PLAYWRIGHT` to the folder of a `playwright-core` whose browsers you have |
 | `python3 tests/keeptest.py` | browser tests the user keeps: 61 repairs judged, a blind test stays out, and each kind of failure gets its name. Set `UT_PLAYWRIGHT_TEST` to a folder that has `@playwright/test`, or it installs one into a temporary folder |
+| `python3 tests/guardtest.py` | live databases: which settings lead to one, that nothing starts, and which reads are refused. Set `UT_PG_TEST` as its first lines say to also read a real PostgreSQL |
 | `python3 tests/recalltest.py` | bug memory and old replays |
 | `python3 tests/targettest.py` | the product expert's targets and its place in the order |
 

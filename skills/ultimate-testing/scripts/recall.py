@@ -407,16 +407,26 @@ def replay_old(d, e, url):
     far = [h for h in re.findall(r"https?://(\[::1\]|[^\s/:\"'\\]+)", text) if not re.fullmatch(LOCAL, h)]
     if far:
         return "could-not-run", "it uses %s, which is not this computer. Replay it by hand after the user says yes" % far[0]
-    for rel, body in (u.rjson(store("bugs", e["id"], "files.json"), {})).items():
-        path = os.path.join(u.HOME, rel)
-        if os.path.exists(path):
-            with open(path, errors="replace") as f:
-                if f.read() != body:
-                    return "could-not-run", "%s is not the script that was saved with this bug" % rel
-        else:
+    files = u.rjson(store("bugs", e["id"], "files.json"), {})
+    now = {}
+    for rel in files:
+        try:
+            with open(os.path.join(u.HOME, rel), errors="replace") as f:
+                now[rel] = f.read()
+        except OSError:
+            pass
+    own = ""
+    if any(now.get(rel, body) != body for rel, body in files.items()):  # another bug or a newer check took the name. This bug gets its own folder, as deep as the old one
+        own = "checks-" + e["id"]
+        text = text.replace(".ultimate-testing/checks/", ".ultimate-testing/%s/" % own)
+    for rel, body in files.items():
+        if own or rel not in now:
+            path = os.path.join(u.HOME, own + rel[6:] if own else rel)
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w") as f:
+            tmp = "%s.%d.tmp" % (path, os.getpid())  # another replay may read it at this moment
+            with open(tmp, "w") as f:
                 f.write(body)
+            os.replace(tmp, path)
     out = os.path.join(d, "dashboard", "bugs", e["id"])
     u.wjson(os.path.join(out, "replay.json"), json.loads(text))
     if os.path.exists(os.path.join(out, "result.json")):
@@ -460,7 +470,7 @@ def cmd_regress(a):
             me = '"%s" "%s" --run %s regress --id ' % (sys.executable, os.path.join(u.HERE, "ut.py"), os.path.basename(d))
             tests = [{"id": "old-bug-" + e["id"], "name": "Old bug stays fixed: " + e["title"], "area": live.area_of({"kind": e["sort"], "expert": e["expert"]}),
                       "layer": "e2e", "priority": "P0" if e["priority"] == "P0" else "P1", "cmd": me + e["id"] + (" --url " + a.url if a.url else ""),
-                      "alone": "reset" in u.rjson(store("bugs", e["id"], "replay.json"))} for e in can]  # a reset would pull the data from under other tests
+                      "confirm_alone": True, "alone": "reset" in u.rjson(store("bugs", e["id"], "replay.json"))} for e in can]  # a reset would pull the data from under other tests
             p = subprocess.run([sys.executable, os.path.join(u.HERE, "ut.py"), "--run", os.path.basename(d), "plan"], input=json.dumps(tests), text=True, capture_output=True, cwd=u.ROOT)
             if p.returncode:
                 u.die(p.stderr.strip())
@@ -471,6 +481,9 @@ def cmd_regress(a):
         was = e["status"]
         state, why = replay_old(d, e, a.url)
         n[state] += 1
+        if state != "gone" and os.environ.get("UT_QUEUE") == "shared":  # other tests may have changed the data it reads. The queue runs it again alone, and that answer counts
+            print("not clear next to other tests, so it runs again alone: %s %s  %s" % (e["id"], e["title"], why))
+            continue
         keep(dict(settle(e, state, why), run=os.path.basename(d)))
         print("%s  %s %s  %s" % ({"gone": "still fixed" if was == "fixed" else "gone now, " + e["status"], "could-not-run": "COULD NOT RUN"}.get(state) or
                                  ("BUG IS BACK" if e["status"] == "returned" else "still there, known") + (", comes and goes" if state == "unsteady" else ""),
@@ -499,8 +512,10 @@ def write_report():
             o.append("- and %d more" % (len(mine) - 20))
     path = os.path.join(u.HOME, "BUG-REPORT.md")
     u.make_home()
-    with open(path, "w") as f:
+    tmp = "%s.%d.tmp" % (path, os.getpid())  # old bugs are replayed side by side, and each one writes this file
+    with open(tmp, "w") as f:
         f.write("\n".join(o + ([] if bugs else ["", "None yet."])) + "\n")
+    os.replace(tmp, path)
     return path
 
 

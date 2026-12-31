@@ -249,7 +249,7 @@ class Store:
                     out.append({"error": str(e)[:120]})
             c.close()
             return out
-        ask = json.dumps({"url": self.url, "root": self.cwd, "sql": sql})
+        ask = json.dumps({"url": self.url, "root": self.cwd, "sql": sql, "strict": getattr(self, "strict", False)})
         why = []
         if shutil.which("node") and os.path.isdir(os.path.join(self.cwd, "node_modules")):
             p = subprocess.run(["node", os.path.join(HERE, "query.cjs")], input=ask, capture_output=True, text=True, timeout=60)

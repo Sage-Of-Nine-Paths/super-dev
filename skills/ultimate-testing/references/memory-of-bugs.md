@@ -31,6 +31,8 @@ ut regress --url http://localhost:4000
 | gone now, unsteady | it no longer shows, but the code is the same. Look for a race |
 | COULD NOT RUN | this says nothing about the bug. Fix the replay or check by hand. The queue counts it as failed, so read the line under it before you say a bug is back |
 
+Old bugs run next to other tests to save time. When one seems to show there, the queue runs it again with nothing else running, and only that answer counts. If it then passes, the note says that the tests disturb each other. Give those tests their own data.
+
 A bug without a replay is listed as "CHECK BY HAND". Do that, or say in the report that you did not.
 
 ## At the end

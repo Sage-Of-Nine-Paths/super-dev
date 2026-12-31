@@ -1,6 +1,7 @@
 """Test queue, progress updates, optional CI, bug replays and the dashboard. Commands are registered by ut.py."""
 import fcntl, glob, hashlib, json, os, re, shutil, signal, statistics, subprocess, sys, threading, time
 
+import guard
 import ut as u
 from recall import hide as redact, saved_choice, save_choice, table
 
@@ -81,6 +82,9 @@ def cmd_plan(a):
             u.die("%s: area is one of %s; layer one of %s; priority P0 to P2" % (t["id"], "|".join(areas), "|".join(LAYERS)))
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", t["id"]):
             u.die("id uses a-z, 0-9 and -: " + t["id"])
+        far = guard.command(t.get("cmd"))
+        if far:
+            u.die("%s: its command uses %s, which is not on this computer. Tests never write to a live store" % (t["id"], far[0]["host"]))
         if t.get("cwd") and not os.path.isdir(os.path.join(u.ROOT, t["cwd"])):
             u.die("%s: no folder %s" % (t["id"], t["cwd"]))
     with open(os.path.join(d, "plan.lock"), "w") as lock:  # experts add tests at the same time
@@ -232,7 +236,7 @@ def cmd_run(a):
     if m["mem"] != "ok":
         slots = 1
     run, tries, seen, logged, held = {}, {}, 1, 0, None
-    env = dict(u.base_env(d), UT_LOCKED="1")
+    env, solo = dict(u.base_env(d), UT_LOCKED="1", UT_QUEUE="shared"), set()  # solo: tests whose second try runs with nothing else next to it
     times_path = os.path.join(u.HOME, "timings.json")
     times = u.rjson(times_path, {})
 
@@ -249,10 +253,13 @@ def cmd_run(a):
         if r["status"] == "running" and next((t.get("cmd") for t in plan(d) if t["id"] == tid), None):
             record(d, tid, "waiting")
 
+    def single(t):
+        return bool(t.get("alone")) or t["id"] in solo
+
     def start(t, note=""):
         lock = open(os.path.join(u.HOME, "bench.lock"), "a")
         try:
-            fcntl.flock(lock, (fcntl.LOCK_EX if t.get("alone") else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+            fcntl.flock(lock, (fcntl.LOCK_EX if single(t) else fcntl.LOCK_SH) | fcntl.LOCK_NB)
         except OSError:
             if not note:
                 lock.close()
@@ -260,10 +267,10 @@ def cmd_run(a):
         log = os.path.join("logs", "test-%s-%d.log" % (t["id"], tries.get(t["id"], 0) + 1))
         os.makedirs(os.path.join(d, "logs"), exist_ok=True)
         with open(os.path.join(d, log), "wb") as f:
-            cmd = ([] if t.get("alone") else ["nice", "-n", "5"]) + ["sh", "-c", t["cmd"]]
-            p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env,
+            cmd = ([] if single(t) else ["nice", "-n", "5"]) + ["sh", "-c", t["cmd"]]
+            p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=dict(env, UT_QUEUE="alone") if single(t) else env,
                                  cwd=os.path.join(u.ROOT, t.get("cwd") or ""), start_new_session=True)
-        if t.get("alone") and m["busy"] > 60:
+        if t.get("alone") and m["busy"] > 60:  # not for a second try: it takes no times
             note = "other programs kept the CPU %d%% busy, so numbers may be worse than normal" % m["busy"]
         u.append(os.path.join(d, "procs.jsonl"), {"name": "test:" + t["id"], "pid": p.pid, "sig": u.proc_sig(p.pid)})
         run[t["id"]] = {"p": p, "t": t, "at": time.time(), "log": log, "lock": lock, "note": note}
@@ -293,11 +300,14 @@ def cmd_run(a):
             u.append(os.path.join(d, "commands.jsonl"), {"name": "test:" + tid, "cmd": redact(r["t"]["cmd"]), "exit": code,
                                                          "seconds": round(took, 3), "log": r["log"]})
             if code and tries[tid] < 2:  # run it again before calling it broken
-                start(r["t"], "second try") if not r["t"].get("alone") else record(d, tid, "waiting")
+                if r["t"].get("confirm_alone"):
+                    solo.add(tid)
+                start(r["t"], "second try") if not single(r["t"]) else record(d, tid, "waiting")
                 continue
-            st = "fail" if code else "flaky" if tries[tid] > 1 else "pass"
+            clear = tid in solo and not code  # it failed only next to other tests, and its own steps say that all is well
+            st = "fail" if code else "pass" if clear else "flaky" if tries[tid] > 1 else "pass"
             record(d, tid, st, seconds=round(took, 2), log=r["log"],
-                   note=("timed out. " if code == 124 else "") + tail if code else "failed once, passed on the second try" if st == "flaky" else r["note"])
+                   note=("timed out. " if code == 124 else "") + tail if code else "it failed next to other tests and passed alone, so those tests disturb each other" if clear else "failed once, passed on the second try" if st == "flaky" else r["note"])
             if tid.startswith("flow-"):
                 u.append(os.path.join(d, "gate.jsonl"), {"flow": tid[5:], "priority": r["t"]["priority"], "ok": not code, "label": "run"})
             times[tid] = (times.get(tid, []) + [round(took, 2)])[-5:]
@@ -331,9 +341,9 @@ def cmd_run(a):
         if not todo and not run:
             break
         for t in todo:
-            if any(r["t"].get("alone") for r in run.values()):
+            if any(single(r["t"]) for r in run.values()):
                 break
-            if t.get("alone"):
+            if single(t):
                 if not run:
                     held = held or time.time()
                     if start(t, "other test work was running, so numbers may be worse than normal" if time.time() - held > 300 else ""):
@@ -388,6 +398,25 @@ def queue_alive(d):
         return True
 
 
+def looked(d):
+    """Experts that finished a search for bugs. The product expert only judges numbers."""
+    return [t["id"][:-7] for t in view(d) if t["id"].endswith("-review") and t["id"] != "product-review" and t["status"] == "pass"]
+
+
+def hurt(d):
+    """{flow: how many proven, serious and not fixed bugs}. The check of such a flow can still pass."""
+    import fix
+    done, out = fix.states(d), {}
+    for f in u.tally(d):
+        if f["verdict"] == "verified" and f["severity"] in ("critical", "high") and done.get(f["id"], {}).get("state") != "fixed":
+            for x in f["affects"]:
+                out[x["id"]] = out.get(x["id"], 0) + 1
+    return out
+
+
+NOBODY = "Nobody searched for new bugs in this run, so there can be bugs that this does not show."
+
+
 def status_text(d):
     tests, s = summary(d)
     meta = u.rjson(os.path.join(d, "run.json"))
@@ -396,9 +425,10 @@ def status_text(d):
         return ", ".join(mine[:6]) + (" and %d more" % (len(mine) - 6) if len(mine) > 6 else "")
     o = ["%s: %d of %d tests done, %d to go%s." % (meta["feature"], s["done"], s["total"], s["total"] - s["done"], "" if s["left"] is None
          else ", about %d min left" % round(s["left"] / 60) if s["left"] > 90 else ", under 2 min left")]
-    p0 = [t for t in tests if t["priority"] == "P0" and t["id"].startswith("flow-")]  # the same count as the dashboard
+    p0, bad = [t for t in tests if t["priority"] == "P0" and t["id"].startswith("flow-")], hurt(d)  # the same count as the dashboard
     if p0:
-        o.append("Main flows: %d of %d pass." % (sum(t["status"] in ("pass", "flaky") for t in p0), len(p0)))
+        sick = sum(t["id"][5:] in bad for t in p0)
+        o.append("Main flows: %d of %d pass%s." % (sum(t["status"] in ("pass", "flaky") for t in p0), len(p0), " their check, but %d of them ha%s proven serious bugs" % (sick, "s" if sick == 1 else "ve") if sick else ""))
     o.append("Passed %d, failed %d, unsteady %d, skipped %d." % (s["pass"], s["fail"], s["flaky"], s["skipped"]))
     for st, label in (("fail", "Failed"), ("running", "Running now")):
         if names(st):
@@ -409,6 +439,8 @@ def status_text(d):
     fs = [f for f in u.tally(d) if f["consensus"] != "dropped"]
     if fs:
         o.append("Bugs: %d proven, %d still being checked." % (sum(f["verdict"] == "verified" for f in fs), sum(not f["verdict"] for f in fs)))
+    if not looked(d):
+        o.append(NOBODY if meta["mode"] == "quick" or meta["status"] == "done" else "No expert has finished a search for new bugs yet.")
     pace = u.lines(os.path.join(d, "pace.jsonl"))
     if pace and s["running"]:
         slow = next((p["why"] for p in reversed(pace[-6:]) if p["why"] and p["why"] != "room to spare"), "")
@@ -677,7 +709,7 @@ def data(d):
                  "waiting" if c["waiting"] else "checking" if bs else "good" if c["pass"] else "none")
         areas.append({"key": key, "name": name, "state": state, "tests": c, "total": len(ts), "bugs": len(proven), "checking": sum(b["state"] == "checking" for b in bs)})
     return {"feature": meta["feature"], "mode": meta["mode"], "commit": meta["commit"], "dirty": meta["dirty"], "started": meta["started"],
-            "updated": meta.get("ended") or time.time(), "status": meta["status"], "sum": s, "areas": areas, "bugs": bugs,
+            "updated": meta.get("ended") or time.time(), "status": meta["status"], "sum": s, "looked": looked(d), "hurt": hurt(d), "areas": areas, "bugs": bugs,
             "tests": [{k: t.get(k) for k in ("id", "name", "area", "layer", "priority", "status", "seconds", "note")} for t in sorted(tests, key=order)],
             "flows": [{"id": f["id"], "name": f["name"], "priority": f["priority"], "status": next((t["status"] for t in tests if t["id"] == "flow-" + f["id"]), "none")}
                       for f in sorted(u.flows(), key=lambda f: f["priority"])],
