@@ -30,9 +30,21 @@ if (process.env.UT_OTEL && require('worker_threads').isMainThread && !/^(npm|npx
     const p = m.prototype.prepare; if (p.__utAll) return;
     m.prototype.prepare = function (sql) { const st = p.call(this, sql); for (const k of runs) wrap(st, k, () => sql); return st; }; m.prototype.prepare.__ut = m.prototype.prepare.__utAll = true; };
 
+  // OpenTelemetry's MongoDB package stops before driver 8. Every call of a newer driver goes through this one method.
+  const mongo = (parent) => { const p = Module.createRequire(parent?.filename || process.cwd() + '/x')('mongodb/lib/cmap/connection.js').Connection.prototype, f = p.command;
+    if (typeof f !== 'function' || f.__ut || f.__original) return;
+    p.command = async function (ns, cmd, ...rest) {
+      const op = Object.keys(cmd)[0], on = op === 'getMore' ? cmd.collection : cmd[op];
+      if (!trace.getActiveSpan() || typeof on !== 'string') return f.call(this, ns, cmd, ...rest); // start-up, or talk about the connection itself
+      const { lsid, $clusterTime, $db, txnNumber, ...asked } = cmd; // new in each call
+      const s = tracer.startSpan('mongodb.' + op, { kind: 2, attributes: { 'db.system.name': 'mongodb', 'db.operation.name': op, 'db.collection.name': on, 'ut.args': JSON.stringify(asked, (k, v) => typeof v === 'bigint' ? String(v) : v) } });
+      try { return await f.call(this, ns, cmd, ...rest); } catch (e) { s.setStatus({ code: 2 }); s.setAttribute('error.type', String(e.codeName || e.code || e.name)); throw e; } finally { s.end(); }
+    }; p.command.__ut = true; };
+
   const stores = { pg: 'postgresql', mysql: 'mysql', mysql2: 'mysql', 'mysql2/promise': 'mysql', redis: 'redis', '@redis/client': 'redis', ioredis: 'redis', mongodb: 'mongodb', mongoose: 'mongodb', tedious: 'mssql', 'better-sqlite3': 'sqlite' };
   const all = drivers.onLoad([...Object.keys(stores), ...drivers.blind, 'express', 'koa', 'fastify', '@hapi/hapi', '@nestjs/core', 'undici', 'graphql', 'amqplib', 'kafkajs', 'socket.io', 'bullmq'], (name, m, parent, split) => {
     if (name === 'better-sqlite3' && m) better(m);
+    if (name === 'mongodb' && m) try { mongo(parent); } catch { note({ unwatched: name }); }
     if (name === 'mysql2/promise') Module.createRequire(parent?.filename || process.cwd() + '/x')('mysql2');
     if (stores[name]) note({ loaded: name, store: stores[name] });
     if (name === 'bullmq' || !m || split || drivers.isBlind(name, m)) note({ unwatched: name });

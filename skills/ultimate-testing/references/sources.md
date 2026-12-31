@@ -7,6 +7,7 @@ This skill is our own text and code. The ideas come from these people and teams.
 | [Lauren Tan, pstack](https://github.com/cursor/plugins/tree/main/pstack) | a finding needs a run that proves it, benchmark questions, a log of the work, feature maps |
 | [Jesse Vincent, Superpowers](https://github.com/obra/superpowers) | see a test fail first, evidence before claims, finish by cleaning up |
 | [Supabase, Postgres best practices](https://github.com/openai/plugins/tree/main/plugins/build-web-apps/skills/supabase-best-practices) (MIT), shipped by OpenAI | the PostgreSQL rules of the data expert. Fetched at a fixed commit, read only. |
+| [MongoDB, agent skills](https://github.com/mongodb/agent-skills) (Apache-2.0) | ideas for the MongoDB page of our `database` skill. Read only, nothing is installed. |
 | [Cloudflare, security-audit](https://github.com/cloudflare/security-audit-skill) (MIT) | the checker is never the finder, name attacker and damage, repeat runs. Fetched at a fixed commit. |
 | [Anthropic, security-review](https://github.com/anthropics/claude-code-security-review) (MIT) | attack categories, false-alarm filter. Fetched at a fixed commit. |
 | [Anthropic, prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) | the prompt checklist |

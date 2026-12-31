@@ -181,7 +181,7 @@ def call_of(s):
         if system == "mongodb" or not raw and get("db.collection.name", "db.mongodb.collection"):
             table = str(get("db.collection.name", "db.mongodb.collection"))
             c["name"] = ("%s %s" % (get("db.operation.name", "db.operation") or s["name"].split(" ")[0].split(".")[-1], table)).strip()
-            c["exact"] = bool(raw) and "?" not in raw
+            c["exact"] = "ut.args" in at or bool(raw) and "?" not in raw
         elif raw:
             c["name"] = clean_sql(raw, system)
             c["exact"] = "ut.args" in at or not re.search(r"\?|\$\d|%s|%\(|:\w+", raw)

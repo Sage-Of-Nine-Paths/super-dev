@@ -11,12 +11,12 @@ In Claude Code:
 /plugin install super-dev@super-dev
 ```
 
-Or copy one skill:
+Or copy the two main skills:
 
 ```bash
 git clone https://github.com/Sage-Of-Nine-Paths/super-dev
 mkdir -p ~/.claude/skills
-cp -r super-dev/skills/ultimate-testing ~/.claude/skills/
+cp -r super-dev/skills/ultimate-testing super-dev/skills/database ~/.claude/skills/
 ```
 
 Then ask: "test the checkout flow with ultimate-testing".
@@ -45,6 +45,18 @@ Tests any app in any language with parallel expert agents.
 The main agent proves each finding before you see it. A live dashboard shows progress, and screen bugs come with a video.
 
 It needs Python 3.9 or newer, Node 22.19 or newer, and git. It has been tested on macOS. Android support is written but not yet run on a real phone or emulator.
+
+## database
+
+Helps the agent design tables and write queries, for SQL and MongoDB. It reads how your repo does it, and follows that.
+
+- **Extend or new?** It checks if an old table should hold the data, and asks you before it makes a new one.
+- **Easy to merge later.** A new table stays small, and shared facts get the same names and types as in the old one.
+- **Query or app?** The query makes the set small, the app does the thinking.
+- **Gives connections back**, also after an error.
+- **Changes tables in safe steps**, with a way back. It never writes to a live database.
+
+The data expert of ultimate-testing then checks the work against the same rules.
 
 ## The other skills
 

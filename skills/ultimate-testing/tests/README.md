@@ -65,3 +65,8 @@ Each takes 10 seconds to 2 minutes. Run timing tests on a quiet computer.
 **Weak networks, 2026-12-30.** One Sonnet agent with only the guide chose all five cases for buying, and slow 4G, slow 3G and unstable for browsing. It found the double order after a lost answer (replayed 3 of 3 times), the endless "Paying…", and the empty list without a message.
 
 **Data expert.** A small shop with nine planted database mistakes, one Sonnet agent per run. First run: 7 of 9, and it never read the Supabase pages. After the guide made that step firm, a fresh agent read them and found 7 of 9: it caught the price in a float, and did not report the lost rows of the way back. That step is firmer now and was not run again. The counter row that all orders update needs two connections, and PGlite has one.
+
+**Database skill, 2026-12-31.** Two Sonnet agents, on MongoDB 9.0.9 and on PGlite.
+
+- *Writing:* one added refunds to a PostgreSQL shop with only the `database` skill. It made a new table in the shape of the old one, kept a refund limit under parallel requests, and held no connection during the payment call. We ran its eight tests again: all pass. It named seven weak spots in the skill, all fixed since. The new text was not tried by another agent. PGlite runs one thing at a time, so the row lock was not tested.
+- *Checking:* the data expert got a MongoDB shop with 12 planted mistakes. It found 12 of 12, and more that were real. We confirmed four of its claims ourselves: overselling, leaked connections, a filter from outside, and open transactions.

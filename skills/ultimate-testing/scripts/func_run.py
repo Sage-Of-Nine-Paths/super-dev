@@ -460,8 +460,11 @@ class Worker:
             r = self.q.get(timeout=self.timeout + (20 if self.fresh and not self.own else 0))
         except queue.Empty:
             r = '{"no_answer": "still running after %g s"}' % self.timeout
-        except OSError:
-            r = None
+        except OSError:  # it ended before it read the line. What it printed says why
+            try:
+                r = self.q.get(timeout=2)
+            except queue.Empty:
+                r = None
         self.fresh = False
         if r is None or r.startswith('{"no_answer"'):
             self.stop()

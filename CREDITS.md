@@ -69,6 +69,7 @@ The eight workflow skills build on [pstack](https://github.com/cursor/plugins/tr
 | [Harbor](https://github.com/harbor-framework) | [harbor-framework/harbor](https://github.com/harbor-framework/harbor) |
 | [hegeldev](https://github.com/hegeldev) | [hegeldev/hegel-skill](https://github.com/hegeldev/hegel-skill) |
 | [mksglu](https://github.com/mksglu) | [mksglu/context-mode](https://github.com/mksglu/context-mode) |
+| [MongoDB](https://github.com/mongodb) | [mongodb/agent-skills](https://github.com/mongodb/agent-skills) |
 | [Paul Bakaus](https://github.com/pbakaus) | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) |
 | [specular-org](https://github.com/specular-org) | [specular-org/Specular](https://github.com/specular-org/Specular) |
 | [umputun](https://github.com/umputun) | [umputun/ralphex](https://github.com/umputun/ralphex) |

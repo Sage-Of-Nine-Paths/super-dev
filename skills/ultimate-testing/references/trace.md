@@ -35,6 +35,7 @@ Each step prints a tree. A call sits under the call that caused it. `x10` means 
 - These are leads. Open the code and prove each one.
 - Read "Not checked" every time. It lists libraries and stores nobody looked at. Never report those as fine.
 - "cache not updated" needs a step that fills the cache first, then a step that changes the data.
+- MongoDB: calls, repeats and changed data show, "full table scan" does not. Ask with `.explain("executionStats")`.
 - "full table scan" needs 100 rows or more in the table. Fill the test data.
 - Times include the cost of tracing. Use them to see which call is slowest. Take real speed with `ut load`.
 
@@ -65,4 +66,4 @@ Prove it works first: send one request that runs one query you know. The tree mu
 - SQL text is saved with every value replaced. Table names, column names and plain words in web addresses stay.
 - Python hides Redis key names here, so "cache not updated" does not work for Python apps.
 - Bundled server code can hide its database library. Run the one-query proof above.
-- Run for real: Node, Python and Java apps, SQLite, Redis, and Postgres through PGlite. Not run on real systems: reading MySQL and MongoDB, Go, .NET, PHP, Ruby, Linux.
+- Run for real: Node, Python and Java apps, SQLite, Redis, and Postgres through PGlite. MongoDB 9 with the Node drivers 6, 7 and 8. Not run on real systems: reading MySQL, Go, .NET, PHP, Ruby, Linux.

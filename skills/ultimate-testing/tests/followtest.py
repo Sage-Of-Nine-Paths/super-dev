@@ -146,6 +146,22 @@ def main():
     ev = f.u.lines(os.path.join(out, os.listdir(out)[0]))
     assert [e["sql"] for e in ev if e["k"] == "db"] == ["get", "set"], "a command sent again must count once"
     assert {e["name"] for e in ev if e["k"] == "unwatched"} == {"postgres", "mongodb"} and [e["name"] for e in ev if e["k"] == "watched"] == ["ioredis"], ev
+
+    # MongoDB from driver 8 on goes through our own hook. A stand-in driver with the one method that it wraps
+    lib = os.path.join(top, "mongo", "node_modules", "mongodb", "lib")
+    os.makedirs(os.path.join(lib, "cmap"))
+    for name, code in {"../package.json": '{"name":"mongodb","version":"8.0.0","main":"lib/index.js"}', "index.js": "module.exports = require('./cmap/connection.js');",
+                       "cmap/connection.js": "exports.Connection = class { async command(ns, cmd) { if (cmd.find === 'bad') throw Object.assign(new Error('x'), { codeName: 'Broken' }); return { ok: cmd.txnNumber }; } };",
+                       "../../../app.js": """const { Connection } = require('mongodb'), c = new Connection();
+require('http').createServer(async (q, r) => { let ok = 0; if (q.url === '/list') for (let i = 0; i < 6; i++) ok += (await c.command('d.$cmd', { find: 'people', filter: { email: 'ann@example.com' + i }, lsid: i, txnNumber: 1n })).ok === 1n;
+  if (q.url === '/list') { await c.command('admin', { hello: 1 }); await c.command('d', { getMore: 5n, collection: 'people' }); await c.command('d', { find: 'bad' }).catch(() => {}); } r.end(String(ok)); }).listen(process.env.PORT, '127.0.0.1');"""}.items():
+        with open(os.path.join(lib, name), "w", encoding="utf-8") as h:
+            h.write(code)
+    port = free()
+    p = ut("trace", "--name", "mongo", "--url", "http://127.0.0.1:%d/" % port, "--request", "GET /list", "--", "node", "mongo/app.js", PORT=str(port))
+    said = p
+    assert "find people x6" in said and "getMore people" in said and "hello" not in said and "Broken" in said and "[N+1]" in said, said
+    assert not any(b"ann@example.com" in open(os.path.join(d, f), "rb").read() for d, _, fs in os.walk(os.path.join(top, ".ultimate-testing")) for f in fs), "a value from a MongoDB query was saved"
     print("ok" if redis else "ok, without the Redis parts: redis-server is not installed")
 
 
