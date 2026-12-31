@@ -40,7 +40,7 @@ After each step: `ub set --step NEXT`. The steps are understand, views, design, 
 
 | Name | Wake when |
 |---|---|
-| `product` | people will feel the result, and speed, size, or ease could be compared with what others reached |
+| `product` | people will feel the result, and speed, size, or ease could be compared with what others reached. Not for an API without a screen or a wait |
 | `architect` | new endpoint, module, library, service, job, or a change that others call. Also fills the [style card](references/conventions.md). |
 | `database` | anything new is stored, or a query changes |
 | `security` | new input, right, secret, private data, money, upload, outside call, or a model that reads strangers' text |
@@ -54,7 +54,7 @@ After each step: `ub set --step NEXT`. The steps are understand, views, design, 
 
 For each expert, log the choice in one line: `ub wake database --why "stores coupons"` or `ub skip ml --why "nothing is learned from data"`.
 
-**How to start an expert.** Use a new agent for each. Start all that work at the same time in one message. Give it only this:
+**How to start an expert.** Use a new agent for each. In steps 4 and 5 go on with the same agents, they know the repo already. In step 9 use fresh ones. Start all that work at the same time in one message. Give it only this:
 
 > You are the NAME expert. Read `SKILL_FOLDER/references/personas/COMMON.md` and `SKILL_FOLDER/references/personas/NAME.md`. Repo: PATH. Run folder: PATH. Your task now: FIRST VIEW / WHY DID IT FAIL / CUT / ANSWER YOUR INBOX / CHECK THE RESULT. Requirement: `requirement.md` in the run folder.
 >
@@ -124,6 +124,8 @@ You write both, from the views.
 
 If one choice is hard to undo and really open, let two agents design it separately, without seeing each other, and compare. For all else, one design is enough.
 
+If the design changed something in the style card, correct the card now.
+
 ## 4. Debate
 
 **Medium:** go on to step 5, unless two views disagree or a contract line is hard to undo. Then ask only the experts on that line.
@@ -132,7 +134,7 @@ If one choice is hard to undo and really open, let two agents design it separate
 
 The script refuses a suggestion without proof, and sends it **only to the experts on that contract line**, without the name of the sender.
 
-Then start only the experts that have mail (`ub board --open`). Each answers its `ub inbox NAME` with accept, adapt or refuse, and gives a fact. "Too hard" is no fact.
+**You see that it is right, and it harms nobody's part?** Accept it at once: `ub rule ID accepted --why "..."`. Else ask the experts that have mail (`ub board --open`). Each answers its `ub inbox NAME` with accept, adapt or refuse, and gives a fact. "Too hard" is no fact.
 
 - **Two rounds at most.** `ub again ID --new "..."` opens the second one, only for a new fact or a changed line.
 - **Then it is settled.** If it is easy to undo, you decide: `ub rule ID accepted|adapted|refused --why "..."`. If it is hard to undo, or changes money, data, law or what people get, it goes to the user in step 6.
@@ -152,13 +154,13 @@ Below, in short lines: "Decided for you", with what is easy to change. New packa
 
 More than 4 questions? Ask the ones that are hardest to undo, decide the others and list them. These come first: sharing an existing table or keeping the new data apart when both are really open, a library in place of one the repo has, a streamed answer when a person reads long model text live, any package that needs the deep check, sending user data to an outside service, deleting or changing existing data.
 
-Save questions and answers in `user-decisions.md`.
+Save questions and answers in `user-decisions.md`, also what you decided because nobody was there.
 
 ## 7. Plan
 
 Write `plan.md` with small steps. Each has: the result, the files, the contract lines it uses, the pattern it follows (`file:line`), and one check that fails now and will pass then. Contract first, then a thin path from end to end, then the rest.
 
-Give the plan alone to a fresh agent: "Build this in your head. List each place where you had to guess." Fix those places. Once is enough.
+Give requirement, contract and plan to a fresh agent: "Build this in your head. List each place where you had to guess." Fix those places. Once is enough.
 
 ## 8. Build
 
@@ -186,11 +188,11 @@ No placeholder, no "for now", no pretend data in the finished code. What cannot 
 
 Start these at the same time. Nobody changes the repo. A check that has to run or change something does it in its own copy (`ub copy NAME`, with the install step of the repo):
 
-- **One fresh agent per woken expert**, task CHECK THE RESULT. It reads the notes from before only after its findings are written.
+- **Fresh agents**, task CHECK THE RESULT. It reads the notes from before only after its findings are written.
 - **The accepted pitches:** you measure them, the same way as the pitch says. Missing the floor is a problem. Missing the stretch goal is fine.
-- **`ponytail`** on the finished diff, **`ub leads`** (unfinished code, names used once, copies, other naming style) and **the lint and type checks of the repo**, only on our files.
+- **`ub leads`** (unfinished code, names used once, copies, other naming style) and **the lint and type checks of the repo**, only on our files.
 
-A small feature gets one fresh agent for all of it.
+**How many:** small gets one fresh agent for all of it. Medium gets two: the expert of the riskiest topic, and one who goes through the check lists of all other woken experts, `ponytail` included. Large gets one per woken expert.
 
 Save each state: `ub done NAME answered|nothing|not-run --after`. If security or database did not run on a large feature, stop and tell the user.
 
@@ -216,6 +218,6 @@ Short and in simple words:
 - **what was not tested**
 - what each expert changed. If one changed nothing, say so.
 
-Update `repo.md`, one level above the run folder: how to run and test, patterns, traps, each with `file:line` and the commit you read it at. Then `ub set --step finished`.
+Update `repo.md`, one level above the run folder: how to run and test, patterns, traps, each with `file:line` and the commit you read it at. Then, as the last command, `ub set --step finished`.
 
 Offer the next step: `ultimate-testing`, with contract, examples and the "not tested" list. For a prompt that must get better, offer the [hill climb](references/hillclimb.md).

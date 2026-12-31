@@ -30,7 +30,7 @@ def die(msg):
 
 
 def git(*a, cwd=None, check=False):
-    p = subprocess.run(["git", "-c", "color.ui=false", "-c", "core.quotepath=false", *a], cwd=cwd, capture_output=True, text=True, errors="replace")
+    p = subprocess.run(["git", "-c", "color.ui=false", "-c", "core.quotepath=false", *a], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace")
     if check and p.returncode:
         die("git %s: %s" % (a[0], p.stderr.strip()))
     return p.stdout.rstrip("\n") if not p.returncode else ""
@@ -373,7 +373,7 @@ def cmd_rule(a):
     d = run_dir(a)
     with locked(d):
         s = board(d).get(a.id) or die("unknown suggestion " + a.id)
-        if waiting(s) and "lead" not in s["to"] and a.by != "user":
+        if waiting(s) and "lead" not in s["to"] and a.by != "user" and a.say != "accepted":
             die("not answered yet by: %s. If one cannot be reached: ub answer %s --name NAME refuse --why \"not run\"" % (", ".join(waiting(s)), a.id))
         append(os.path.join(d, "board.jsonl"), {"kind": "ruling", "id": a.id, "by": a.by, "say": a.say, "why": a.why})
     print("saved")
@@ -508,7 +508,7 @@ def cmd_leads(a):
                 say[keys[0]].append("%s:%d  %s" % (f, n, line.strip()[:120]))
             for w in dict.fromkeys(WORD.findall(STRINGS.sub("", line)) if not doc else []):
                 s = style(w)
-                if s and count[w] == 1:
+                if s and count[w] == 1 and not re.search(r"\.%s\s*\(|\bcreate\s+(unique\s+)?index\b.*\b%s\b" % (w, w), line, re.I):
                     say[keys[1]].append("%s:%d  %s" % (f, n, w))
                 if s and w not in told and total >= 30 and styles[ext][s] < 0.03 * total:
                     told.add(w)

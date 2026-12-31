@@ -97,7 +97,7 @@ for n, (say, who) in enumerate((({"line": "C3", "evidence": "app/(shop)/[id]/pag
 assert "FILE:LINE" in ub("suggest", "database", data=dict(s, evidence='requirement: "coupons for everybody"'), code=2)
 box = ub("inbox", "database")
 assert "S1 C2 (POST /coupons {code})" in box and "frontend" not in box and "0 to answer" in ub("inbox", "ponytail")
-assert "not answered yet" in ub("rule", "S1", "accepted", "--why", "w", code=2)
+assert "not answered yet" in ub("rule", "S1", "refused", "--why", "w", code=2)
 ub("answer", "S1", "refuse", "--name", "database", "--why", "the row is kept")
 assert "nothing to answer" in ub("answer", "S1", "accept", "--name", "database", "--why", "x", code=2)
 ub("again", "S1", "--new", "the page shows nothing")
@@ -119,13 +119,13 @@ assert not os.path.exists(copy) and "ub/" not in sh("git branch") and os.path.ex
 ub("copy", "before", "--remove")
 
 # after the build: unfinished, used once, copied, other style
-put("coupon.py", "def apply_coupon(cart_items):\n    # TODO: check the date\n    maxValue = 3\n    return maxValue\n\n\ndef never_called_here(cart_items):\n    whole_sum = 0\n    for one_item in cart_items:\n        whole_sum += one_item.unit_price * one_item.item_count\n    return whole_sum\n")
+put("coupon.py", "def apply_coupon(cart_items):\n    # TODO: check the date\n    maxValue = 3\n    return maxValue\n\n\ndef never_called_here(cart_items):\n    cart_items.sortInPlace()\n    whole_sum = 0\n    for one_item in cart_items:\n        whole_sum += one_item.unit_price * one_item.item_count\n    return whole_sum\n")
 put("shop.py", old + "from coupon import apply_coupon\n")
 put("form.html", '<input placeholder="Email">\n')
 sh("git config diff.noprefix true")
 out = ub("leads")
 assert "UNFINISHED: 1\n" in out, out
-assert "coupon.py:2" in out and "coupon.py:7  never_called_here" in out and "apply_coupon\n" not in out and "same 4 lines as cart.py:2" in out and "maxValue is camelCase" in out, out
+assert "coupon.py:2" in out and "coupon.py:7  never_called_here" in out and "apply_coupon\n" not in out and "same 4 lines as cart.py:2" in out and "sortInPlace\n" not in out and "maxValue is camelCase" in out, out
 
 # steps and resume
 ub("done", "database", "answered"), ub("set", "--step", "check")
