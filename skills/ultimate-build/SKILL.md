@@ -25,8 +25,8 @@ You are the **lead**. You wake the experts, write the design, settle arguments a
 
 After each step: `ub set --step NEXT`. The steps are understand, views, design, debate, cut, decisions, plan, build, check, tidy, report, finished.
 
-**The run is recorded**, so that this skill can be judged later: time, tokens and cost per step and per agent, failed commands, the size of the change. That happens by itself, in the run folder, as long as you set each step when it begins. Two things only you know:
-- **A number that a tool gave**, such as a Lighthouse score, tests passed or a time: `ub measure "lighthouse performance" 93`, and before the build with `--when before`. Use one name for both.
+**The run is recorded**, so that this skill can be judged later: time, tokens and cost per step and per agent, failed commands, the size of the change. That happens by itself, in the run folder, as long as you set each step when it begins. Set a step when it begins, not several at once later. Two things only you know:
+- **A number that a tool gave**, such as a Lighthouse score, tests passed or a time: `ub measure "lighthouse performance" 93`, and before the build with `--when before`. Use one name for both. `ub set` does not leave the check without a number, and with `ui` awake not without Lighthouse. If that could not run: `--unmeasured "why"`.
 - **What became of each finding** after the build: `ub found NAME`, in step 9.
 
 ## Choose the size first
@@ -167,6 +167,7 @@ Experts and gap readers name many things that could go wrong. You do this yourse
 |---|---|
 | happens in normal use, costs money or data, or gives somebody a right that they should not have | build the protection, in the smallest form |
 | costs a line or two, such as a time limit on an outside call, or numbers of deleted rows that are never given out again | build it |
+| rare, but then something is lost for good and nobody did anything wrong, such as a run that was missed while the server was down | build the smallest way to make up for it |
 | rare, and a person can put it right | one line in the report, no code |
 | the protection itself can block a correct use | leave it out, or let a person go on after a warning |
 

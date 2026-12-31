@@ -256,7 +256,7 @@ def summary(d, info, suggestions=()):
         "tokens": {k: sum(a["tokens"][k] for a in who) for k in TOKENS} if who else None, "cost_usd": round(sum(a["cost_usd"] for a in who), 4) if known else None, "prices_read_on": read_on,
         "phases": phases, "agents": who, "experts": {k: dict(v) for k, v in sorted(pull.items())}, "measures": measures, "lines_after_step": sizes,
         "commands": {"run": len(cmds), "failed": sum(not e["ok"] for e in cmds)},
-        "missing": [x for x, no in (("tokens and cost: no session record of the lead was found for %s" % (", ".join(sorted({e["session"] for e in evs if e.get("session")})) or "an unknown session"), not who), ("cost: a model without a known price ran", bool(who) and not known), ("findings: none logged", not any(e["kind"] == "finding" for e in evs)), ("measured values: none logged", not measures)) if no],
+        "missing": [x for x, no in (("tokens and cost: no session record of the lead was found for %s" % (", ".join(sorted({e["session"] for e in evs if e.get("session")})) or "an unknown session"), not who), ("cost: a model without a known price ran", bool(who) and not known), ("findings: none logged", not any(e["kind"] == "finding" for e in evs)), ("measured values: none logged", not measures)) if no] + ["not measured: " + e["why"] for e in evs if e["kind"] == "unmeasured"],
     }
     t = clean(t)
     _save(os.path.join(d, "telemetry.json"), json.dumps(t, indent=2) + "\n")

@@ -135,11 +135,17 @@ assert "coupon.py:2" in out and "coupon.py:7  never_called_here" in out and "app
 ub("done", "database", "answered"), ub("set", "--step", "check")
 assert "no result after the build from: database, frontend, ponytail" in ub("set", "--step", "tidy", code=2)
 ub("done", "database,frontend", "answered", "--after")
-ub("done", "ponytail", "not-run", "--after"), ub("set", "--step", "tidy")
+ub("done", "ponytail", "not-run", "--after"), ub("wake", "ui", "--why", "a page"), ub("done", "ui", "answered", "--after")
+said = ub("set", "--step", "tidy", code=2)
+assert "tests passed" in said and "lighthouse" in said, said
+ub("measure", "tests passed", "4")
+said = ub("set", "--step", "tidy", code=2)
+assert "tests passed" not in said and "lighthouse" in said, said
+assert "lasted no time" in ub("set", "--step", "tidy", "--unmeasured", "no browser here")
 sh("git add .; git commit -qm mine; git checkout -q main; echo '#' >> shop.py; git commit -qam theirs; git checkout -q coupons")
 out = ub("resume")
 assert "mine" in out and "main moved" in out and "shop.py" in out and "after: not-run" in out and "design.md            missing" in out and "plan.md" not in out, out
-ub("set", "--step", "finished", CLAUDE_CODE_SESSION_ID="")
+assert "not measured: no browser here" in ub("set", "--step", "finished", CLAUDE_CODE_SESSION_ID="")
 assert "add-coupons is finished" in ub("dir", code=2) and ub("--run", "add coupons", "dir").strip() == d
 
 # a folder that is no git repo

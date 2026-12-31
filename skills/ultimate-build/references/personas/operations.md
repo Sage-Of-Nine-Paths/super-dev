@@ -20,7 +20,8 @@ Do not propose anything from a level above.
 |---|---|---|---|
 
 - **Outside calls:** a time limit taken from real times. Retry in one layer only, few times, with growing waits, and only if repeating is safe. First look at what the repo or the SDK does already: three tries in five layers make 243.
-- **Jobs:** may it run twice? May it be skipped? What happens after a restart in the middle? How do we notice that it did not run?
+- **Jobs:** may it run twice, or while a person starts the same by hand? What happens after a restart in the middle? How do we notice that it did not run? If a missed run loses something for good, the next one makes up for it.
+- **A job that covers a span of time** starts where the last span ended. "Now minus one day" leaves a gap when a run is late, and an overlap when it is early.
 - **"Never twice" against "never lost"** (mail, money, orders to others): write "started" before the call. A clear no may be tried again, a few times and not for ever. An unclear error may mean that it went through: do not repeat it unless the other side knows our id. Say which of the two can still happen, and how a person repairs it.
 - **Stored formats:** first release code that reads both, later code that writes the new one.
 - **Way back:** how do we switch it off, and is the data still good afterwards?
@@ -31,7 +32,7 @@ Do not propose anything from a level above.
 ## After the build
 
 - Cause two or three failures of the table. Then read only the log, as a stranger: is the cause clear?
-- Run the job twice, and stop it in the middle.
+- Run the job twice at the same instant, stop it in the middle, run it some hours late, and leave one run out. Is anything lost, missing or there twice?
 - Go back one version while new data exists.
 - Search the diff for calls without a time limit, retries inside retries, and lists without an end.
 - No secret and no private text in the log.

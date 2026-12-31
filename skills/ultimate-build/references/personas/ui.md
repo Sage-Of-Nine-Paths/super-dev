@@ -31,6 +31,8 @@ Look up **button, badge, search field, dialog, title, table and empty state by n
 - **At most three text sizes carry the order.** Reading text up to 75 characters per line. Left edge as on the neighbour screens.
 - **A color has one meaning** in the whole app. State is a word or icon too, never color alone.
 - **Table when people compare**, with a name first and numbers on the right. A card only for one thing that a person can act on.
+- **A long list folds** after a few rows and says how many there are, when something comes below it. Entries of a history show what tells them apart, such as period, amount or state.
+- **What happens by itself says when it happens next**, with a way to its setting.
 - **Movement only answers an action**, about 150 to 250 ms, and off for people who asked for less motion.
 - **Words:** say what a thing is and what a button does, "Upload files", in the tone of the app. The same word before and after: "Archive", then "Archived". Delete each sentence that repeats the label.
 

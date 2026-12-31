@@ -170,6 +170,15 @@ def cmd_set(a):
         lost = [n for n, p in rjson(os.path.join(d, "run.json"))["personas"].items() if p.get("woken") and not p.get("after")]
         if lost:
             die("no result after the build from: %s. Use: ub done NAME answered|nothing|not-run --after" % ", ".join(lost))
+    log = rows(os.path.join(d, "events.jsonl"))
+    if a.unmeasured:
+        telemetry.event(d, "unmeasured", why=a.unmeasured)
+    elif a.step and (a.step == "finished" or STEPS.index(a.step) > STEPS.index("check")) and not any(e["kind"] == "unmeasured" for e in log):
+        r = rjson(os.path.join(d, "run.json"))
+        got = [e["name"].lower() for e in log if e["kind"] == "measure" and e["when"] == "after"]
+        lost = [] if r["size"] == "small" else [x for x, no in (('ub measure "tests passed" NUMBER', not got), ('ub measure "lighthouse accessibility phone" NUMBER', r["personas"].get("ui", {}).get("woken") and not any("lighthouse" in n for n in got))) if no]
+        if lost:
+            die('nothing was measured. Use: %s. It could not run? Then: ub set --step %s --unmeasured "why"' % (" and ".join(lost), a.step))
     new = {k: v for k, v in (("step", a.step), ("size", a.size)) if v}
     if a.step:
         new["commit"] = git("rev-parse", "HEAD")
@@ -185,6 +194,9 @@ def cmd_set(a):
     new_lines = added(base, rjson(os.path.join(d, "run.json")).get("theirs", ())) if base else {}
     more = {"commit": new["commit"], "added": sum(len(v) for f, v in new_lines.items() if not MADE.search(f)), "removed": sum(int(x[1]) for x in gone if not MADE.search(x[2]))}
     print("saved " + telemetry.event(d, "finish" if a.step == "finished" else "step", step=a.step, **more))
+    last = [e["at"] for e in log if e["kind"] in ("start", "step")]
+    if last and time.time() - last[-1] < 3 and a.step != "finished":
+        print("note: the step before lasted no time. Set each step when it begins")
     if a.step == "finished":
         show(d)
 
@@ -691,7 +703,7 @@ def main():
     add("start", cmd_start, ("feature", {}), ("--size", {"choices": sizes, "required": True}))
     add("list", cmd_list)
     add("dir", cmd_dir)
-    add("set", cmd_set, ("--step", {"choices": STEPS + ["finished"]}), ("--size", {"choices": sizes}))
+    add("set", cmd_set, ("--step", {"choices": STEPS + ["finished"]}), ("--size", {"choices": sizes}), ("--unmeasured", {"help": "why no number could be taken"}))
     add("wake", cmd_wake, ("name", {}), ("--why", need))
     add("skip", cmd_wake, ("name", {}), ("--why", need))
     add("done", cmd_done, ("name", {}), ("state", {"choices": ["answered", "nothing", "not-run"]}), ("--after", {"action": "store_true"}))
