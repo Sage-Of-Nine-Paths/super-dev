@@ -30,7 +30,7 @@ After each step: `ub set --step NEXT`. The steps are understand, views, design, 
 | Size | When | Who |
 |---|---|---|
 | **small** | text, color, or a change that follows a pattern the repo has and is easy to undo | you build, one fresh agent reviews |
-| **medium** | the wish is clear: one screen, endpoint, table, job or model call | you build. At most 2 topic experts. One fresh agent attacks the result |
+| **medium** | the wish is clear: one screen, endpoint, table, job or model call | you build. At most 2 topic experts, plus one fresh agent that attacks the result |
 | **large** | several parts, a vague wish, or a new data model that others will build on. Also when the user asks for the full team | up to 4 topic experts at a time, and all steps |
 
 More agents do not make a clear feature better. We built ten such features three ways: one agent with a plan, the same with a plan reader, and up to 8 agents with experts. Hidden tests found one mistake, two, and one. Experts paid off where two good rules pulled in different directions, such as "never mail twice" against "never lose a mail".
@@ -43,7 +43,7 @@ More agents do not make a clear feature better. We built ten such features three
 1. Step 1 in short form. Then read "Before the build" in the page of each topic that it touches, and answer those lists yourself.
 2. Wake an expert only for risk, or where you see two good answers and the wrong one costs days. Give that expert the question, and no opinion of yours.
 3. Design, contract and plan fit on one page together. Where something is saved in more than one step, or an outside part is called, let a fresh agent look for gaps (step 7).
-4. Decisions (step 6), build (step 8), check (step 9), report (step 11). Of step 10 do `ub leads` and the cuts yourself.
+4. Decisions (step 6), build (step 8), check (step 9), report (step 11). Of step 10 do `ub leads` and the cuts yourself. Set these steps: views, decisions, build, check, tidy, report, finished.
 
 ## The experts
 
@@ -67,7 +67,7 @@ For each expert, log the choice in one line: `ub wake database --why "stores cou
 
 > You are the NAME expert. Read `SKILL_FOLDER/references/personas/COMMON.md` and `SKILL_FOLDER/references/personas/NAME.md`. Repo: PATH. Run folder: PATH. Your task now: FIRST VIEW / WHY DID IT FAIL / CUT / ANSWER YOUR INBOX / CHECK THE RESULT. Requirement: `requirement.md` in the run folder.
 >
-> For CHECK THE RESULT also: the diff is `git diff BASE`, plus files that git does not know yet. Return your findings as your last message.
+> For CHECK THE RESULT also: the diff is `git diff BASE`, plus files that git does not know yet. Return your findings as your last message. For a copy of the repo: `python3 SKILL_FOLDER/scripts/ub.py --run FEATURE copy NAME`, from inside the repo.
 
 `ub resume` prints BASE. Do not add your own opinion. An agent that hears your guess tends to confirm it. One agent for several topics gets all their names and pages. `product` is started differently: see step 2.
 
@@ -196,15 +196,15 @@ No placeholder, no "for now", no pretend data in the finished code. What cannot 
 
 Start these at the same time. Nobody changes the repo. A check that has to run or change something does it in its own copy (`ub copy NAME`, with the install step of the repo):
 
-- **Fresh agents**, task CHECK THE RESULT. It reads the notes from before only after its findings are written.
+- **Fresh agents**, task CHECK THE RESULT. They read the notes from before only after their findings are written.
 - **The accepted pitches:** you measure them, the same way as the pitch says. Missing the floor is a problem. Missing the stretch goal is fine.
 - **`ub leads`** (unfinished code, names used once, copies, other naming style) and **the lint and type checks of the repo**, only on our files.
 
 **How many:** medium gets one fresh agent, who gets the pages of all topics it touches and tries to break the feature: wrong input, other user, twice, at once, half done, an outside part that fails or lies, old data, a lot of data. Large gets one per woken expert.
 
-Save each state, or `ub set` will not go on: `ub done NAME,NAME answered|nothing|not-run --after`. If security or database did not run on a large feature, stop and tell the user.
+Save the state of every woken expert, or `ub set` will not go on: `ub done NAME,NAME answered|nothing|not-run --after`. One fresh agent for several topics counts for all of them. If security or database did not run on a large feature, stop and tell the user.
 
-Then you: merge doubles, prove each finding yourself by reading the code or running it, drop what you cannot prove, and fix the rest at the cause. A fix that changes behaviour is looked at once more by an agent that did not write it; the one who found it is fine. Remove the copies you made: `ub copy NAME --remove`, with `--force` if only test files are left in it.
+Then you: merge doubles, prove each finding yourself by reading the code or running it, drop what you cannot prove, and fix the rest at the cause. A fix that changes behaviour is looked at once more by an agent that did not write it; the one who found it is fine. A finding that asks for more than the wish goes into the report. Build it only if the feature is unsafe or unusable without it. Remove the copies you made: `ub copy NAME --remove`, with `--force` if only test files are left in it.
 
 ## 10. Tidy
 
