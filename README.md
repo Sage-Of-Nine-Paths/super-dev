@@ -27,7 +27,7 @@ Tests any app in any language with parallel expert agents.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/testing-map-dark.svg">
-  <img src="assets/testing-map-light.svg" alt="Map of a test run. Every run sets the goal, learns the app and recalls old bugs. Then five lines: new feature, fix or change, find the cause, fix it for me, and tests to keep. They join at the experts, at the proof, or at the report.">
+  <img src="assets/testing-map-light.svg" alt="Map of a test run. Every run sets the goal, learns the app and recalls old bugs. Then five lines: new feature, fix or change, find the cause, fix it for me, and tests to keep. They join at the experts, at the proof, or at the report. A script checks each finding, the experts vote, the main agent proves it, and fixes that clash are settled before the report.">
 </picture>
 
 Pick a line by what you want. Quick mode skips the experts. It is made for one small change.
