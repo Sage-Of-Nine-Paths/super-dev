@@ -1,5 +1,6 @@
 // Checks `ut network` on a shop that breaks in known ways and on one that does it right. Run: node tests/networktest.mjs
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { spawn, execFileSync } from 'node:child_process';
+process.env.UT_TELEMETRY ??= 'off';
 for (const k of ['UT_ROOT', 'UT_RUN', 'UT_RAW', 'UT_URL']) delete process.env[k]; // this test may itself run inside `ut gate`
 const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ut-net-'))), UT = path.join(import.meta.dirname, '../scripts/ut.py'), git = (...a) => execFileSync('git', a, { cwd: home, stdio: 'pipe' });
 git('init', '-q'); fs.writeFileSync(path.join(home, 'a.js'), '1\n'); git('add', '.'); git('-c', 'user.name=t', '-c', 'user.email=t@t.invalid', 'commit', '-qm', 'x');

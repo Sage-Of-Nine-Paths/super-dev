@@ -2,6 +2,8 @@
 """Checks `ut compare`, `ut cost` and `ut neighbours` in a throwaway repo. Run: python3 tests/comparetest.py"""
 import json, os, random, signal, subprocess, sys, tempfile, time
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 UT = os.path.join(HERE, "..", "scripts", "ut.py")
 sys.path.insert(0, os.path.dirname(UT))

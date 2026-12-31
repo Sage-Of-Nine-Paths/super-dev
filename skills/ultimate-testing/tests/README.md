@@ -22,6 +22,7 @@
 | `python3 tests/keeptest.py` | browser tests the user keeps: 61 repairs judged, a blind test stays out, and each kind of failure gets its name. Set `UT_PLAYWRIGHT_TEST` to a folder that has `@playwright/test`, or it installs one into a temporary folder |
 | `python3 tests/guardtest.py` | live databases: which settings lead to one, that nothing starts, and which reads are refused. Set `UT_PG_TEST` as its first lines say to also read a real PostgreSQL |
 | `python3 tests/recalltest.py` | bug memory and old replays |
+| `python3 tests/telemetrytest.py` | time, cost, numbers and findings of a run, logged outside the repo. The other tests turn this log off |
 | `python3 tests/targettest.py` | the product expert's targets and its place in the order |
 
 Each takes 10 seconds to 2 minutes. Run timing tests on a quiet computer.

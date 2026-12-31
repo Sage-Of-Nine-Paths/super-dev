@@ -1,6 +1,8 @@
 """Checks what must work for a stack no script knows: `ut effect`, looks, printed numbers, and that nothing is skipped or passed for a wrong reason. Run: python3 tests/effecttest.py"""
 import json, os, re, shutil, subprocess, sys, tempfile
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 for k in ("UT_ROOT", "UT_RUN", "UT_RAW", "UT_URL"):  # this test may itself run inside `ut gate`
     os.environ.pop(k, None)
 

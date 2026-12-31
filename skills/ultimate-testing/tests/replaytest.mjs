@@ -1,5 +1,6 @@
 // Checks the bug replay on small pages: a steady bug, a screen that changes, a bug that comes and goes, no bug. Run: node tests/replaytest.mjs
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { pathToFileURL } from 'node:url';
+process.env.UT_TELEMETRY ??= 'off';
 for (const k of ['UT_ROOT', 'UT_RUN', 'UT_RAW', 'UT_URL']) delete process.env[k]; // this test may itself run inside `ut gate`
 let loads = 0; // each try loads the page twice: once to see if it is up, once for real
 const other = '[::ffff:127.0.0.1]'; let typed = 0, formed = 0; // this computer under a name that the check does not know, so it stands for another host

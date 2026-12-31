@@ -2,6 +2,8 @@
 """Checks the runner itself in a throwaway repo. Run: python3 tests/selftest.py"""
 import json, os, re, shutil, subprocess, sys, tempfile, time
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 UT = os.path.join(HERE, "..", "scripts", "ut.py")
 sys.path.insert(0, os.path.dirname(UT))

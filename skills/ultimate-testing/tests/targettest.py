@@ -2,6 +2,8 @@
 """Checks `ut target` in a throwaway folder, without a network. Run: python3 tests/targettest.py"""
 import json, os, subprocess, sys, tempfile, time
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 UT = os.path.join(HERE, "..", "scripts", "ut.py")
 sys.path.insert(0, os.path.dirname(UT))

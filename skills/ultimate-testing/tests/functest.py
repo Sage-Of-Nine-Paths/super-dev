@@ -2,6 +2,8 @@
 """Checks `ut function`, `ut same`, `ut track` and the debuggers on planted faults and healthy code. Run: python3 tests/functest.py"""
 import concurrent.futures, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 UT = os.path.join(HERE, "..", "scripts", "ut.py")
 PY = '''import random, re, time

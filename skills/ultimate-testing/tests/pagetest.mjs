@@ -2,6 +2,7 @@
 // Lighthouse is a stand-in here, so our own side is tested without a download. With the real one in the cache, one real run is added.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import http from 'node:http'; import assert from 'node:assert/strict'; import { spawn, execFileSync } from 'node:child_process';
 import { cls } from '../scripts/page.mjs';
+process.env.UT_TELEMETRY ??= 'off';
 const T = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ut-page-'))), at = (...p) => path.join(T, ...p), scripts = path.join(import.meta.dirname, '../scripts'), UT = path.join(scripts, 'ut.py');
 const put = (f, text, mode) => { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); fs.writeFileSync(at(f), text); if (mode) fs.chmodSync(at(f), mode); };
 

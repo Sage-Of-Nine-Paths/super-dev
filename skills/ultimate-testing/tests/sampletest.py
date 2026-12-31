@@ -2,6 +2,8 @@
 """Checks ut watch, leak, limits and startup on small servers it starts itself. No network, no k6. Run: python3 tests/sampletest.py"""
 import concurrent.futures, contextlib, io, json, os, random, subprocess, sys, tempfile, time, types, urllib.error
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 UT = os.environ.get("UT_PY") or os.path.join(HERE, "..", "scripts", "ut.py")
 sys.dont_write_bytecode = True

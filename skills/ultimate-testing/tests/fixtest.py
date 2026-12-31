@@ -1,6 +1,8 @@
 """Checks `ut fix` and `ut learn`: a wrong fix, a cheating fix and a fix nobody could prove must all be refused. Run: python3 tests/fixtest.py"""
 import json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.request
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 for k in ("UT_ROOT", "UT_RUN", "UT_RAW", "UT_URL"):  # this test may itself run inside `ut gate`
     os.environ.pop(k, None)
 

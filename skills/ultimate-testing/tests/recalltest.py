@@ -2,6 +2,8 @@
 """Checks bug memory, replays of old bugs, the table, recipes, the secret filter and the CI file. Run: python3 tests/recalltest.py"""
 import json, os, re, shutil, subprocess, sys, tempfile, time
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
 UT = os.path.join(SCRIPTS, "ut.py")

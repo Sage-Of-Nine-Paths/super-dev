@@ -33,7 +33,7 @@ Builds a feature from idea to working code, in any repo and language.
 - **Treats a model's answer as input.** It uses a fixed format, checks each answer, and compares prompts on examples that the prompt never saw.
 - **Reviews again after the build.** The experts check the result, then unused and unfinished code of the feature goes.
 - **Leaves your repo clean.** Notes stay in `~/build-runs`, a folder per feature. It commits only on the branch of the feature, and never pushes.
-- **Records itself.** Time, tokens and cost per step and agent, measured scores, and how many findings of each expert were right. `ub stats --all` compares all runs.
+- **Records itself.** Time, tokens and cost per step and agent, measured scores, and how many findings of each expert were right. `ub stats --all` compares all runs. `ultimate-testing` keeps the same record, in the same place.
 
 **Does it help?** We compared it with one agent that makes a plan first, on 15 features of one small web app. Judges who did not know which build was which ran the same attacks on both.
 

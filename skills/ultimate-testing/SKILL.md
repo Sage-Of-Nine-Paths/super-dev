@@ -165,6 +165,15 @@ Tell the user, in this order:
 6. Questions only the user can answer.
 7. What was not measured, and why.
 
+## How the run went
+
+`ut` logs each run in `~/build-runs/REPO/testing/RUN/`, outside the repo: time per phase, time, tokens and cost per agent, the numbers before and after, and what became of each finding. It does this by itself.
+
+- `ut stats` shows this run. After `ut finish` it is complete. `ut stats --all` compares all runs, also those of `ultimate-build`.
+- Start each expert's prompt with "You are the NAME expert", as in the guide. Its cost is then found under its name.
+- A fix after `ut finish` gets a record of its own.
+- `UT_TELEMETRY=off` turns it off. `UB_HOME` moves the folder.
+
 ## Stay fast
 
 - Read code before running it. Test the changed part deeply and the rest through the gate.

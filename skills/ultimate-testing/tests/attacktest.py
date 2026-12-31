@@ -2,6 +2,8 @@
 import json, os, shutil, subprocess, sys, tempfile
 from types import SimpleNamespace
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 for k in ("UT_ROOT", "UT_RUN", "UT_RAW", "UT_URL"):  # this test may itself run inside `ut gate`
     os.environ.pop(k, None)
 

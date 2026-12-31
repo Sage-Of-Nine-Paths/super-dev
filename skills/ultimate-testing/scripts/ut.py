@@ -172,6 +172,7 @@ def cmd_init(a):
         "base": base, "machine": machine, "slots": slots, "browsers": sorted(set(a.browsers or []))})
     with open(os.path.join(HOME, "current"), "w") as f:
         f.write(rid)
+    begin_telemetry(d, a)
     print("run %s\n%s(%d cores, %.0f GB RAM)\ndisk free: %.1f GB" %
           (rid, "" if a.mode == "quick" else "parallel experts: %d " % slots, cores, total_ram_gb(), free_gb()))
     import guard
@@ -180,6 +181,157 @@ def cmd_init(a):
         print(guard.tell(far))
     if not os.path.exists(os.path.join(HOME, "flows.json")):
         print("next: write map.md and flows.json in %s" % HOME)
+
+
+# ---------- telemetry: how the run itself went, in a folder outside the repo
+
+PHASES = ["start", "before and change", "measure", "after the change", "experts", "verify", "targets", "fix", "report"]
+LEAD = ("verify", "targets", "report")  # only the lead begins these. A mark that an expert sees would make it look like the lead
+
+
+def quietly(fn):
+    """Telemetry never breaks a run."""
+    def safe(*a):
+        if os.environ.get("UT_TELEMETRY") == "off":
+            return None
+        try:
+            return fn(*a)
+        except Exception as e:
+            print("telemetry not saved: %s: %s" % (type(e).__name__, e), file=sys.stderr)
+    return safe
+
+
+@quietly
+def begin_telemetry(d, a):
+    import telemetry
+    was = os.getcwd()
+    os.chdir(ROOT)
+    try:
+        t = os.path.join(telemetry.repo_home(), "testing", os.path.basename(d))
+    finally:
+        os.chdir(was)
+    print("telemetry %s\n%s" % (t, telemetry.event(t, "start", step=PHASES[0], feature=a.feature, size=a.mode, version=telemetry.version())))
+    with open(os.path.join(d, "telemetry.txt"), "w") as f:
+        f.write(t)
+
+
+def telemetry_dirs(a):
+    """The run, its folder outside the repo, and the folders of fixes that were made after its end."""
+    try:
+        rid = a.run or os.environ.get("UT_RUN")
+        if not rid:
+            with open(os.path.join(HOME, "current")) as f:
+                rid = f.read().strip()
+        d = os.path.join(HOME, "runs", rid)
+        with open(os.path.join(d, "telemetry.txt")) as f:
+            t = f.read()
+    except OSError:
+        return None, None, []
+    return d, t, sorted(glob.glob(glob.escape(t) + "-fix*"))
+
+
+def ended(t):
+    return any(e["kind"] == "finish" for e in lines(os.path.join(t, "events.jsonl")))
+
+
+@quietly
+def log_phase(a, t, began, ran):
+    import live
+    import telemetry
+    if ended(t):
+        return
+    steps = [e for e in lines(os.path.join(t, "events.jsonl")) if e.get("step")]
+    now = steps[-1]["step"]
+    new = {"verdict": "verify", "target": "targets", "remember": "report"}.get(a.c)
+    if a.c == "gate":
+        new = {"before": "before and change", "after": "after the change"}.get(a.label)
+    elif a.c == "step" and a.id.endswith("-review") and a.status == "running":
+        new = "targets" if live.role(a.id[:-7]) == "product" else "experts"
+    elif a.c == "fix" and a.do != "list":
+        new = "fix"
+    if not new and now == PHASES[0] and ran:
+        new = "measure"
+    if new and PHASES.index(new) > PHASES.index(now):
+        mark = telemetry.event(t, "step", at=max(began, steps[-1]["at"]), step=new)
+        if new in LEAD and a.c != "step":
+            print("phase %s, %s" % (new, mark))
+
+
+@quietly
+def log_command(a, began, code):
+    import telemetry
+    d, t, fixes = telemetry_dirs(a)
+    if not t or a.c == "stats":
+        return
+    done = ended(t)
+    if a.c == "fix" and done and a.do != "list":
+        if a.do == "start" and (not fixes or ended(fixes[-1])):
+            fixes.append("%s-fix%02d" % (t, len(fixes) + 1))
+            telemetry.event(fixes[-1], "start", at=began, step="fix", version=telemetry.version())
+        t = fixes[-1] if fixes else t
+    ok = code in (0, 1, 3)  # 1 is a bad result and 3 is "cannot tell". Both are answers
+    telemetry.event(t, "command", name=a.c, ok=ok, code=code, ms=round((time.time() - began) * 1000))
+    if not ok:
+        return
+    if not done:
+        log_phase(a, t, began, any(os.path.exists(os.path.join(d, x + ".jsonl")) for x in ("commands", "metrics", "tests")))
+        if a.c == "finish":
+            end_telemetry(d, t)
+    elif t in fixes and not ended(t):
+        if a.do == "apply":
+            print("phase apply and final check, " + telemetry.event(t, "step", step="apply and final check"))
+        elif a.do == "final" and code == 0:
+            end_telemetry(d, t)
+
+
+def telemetry_info(d, t):
+    r = rjson(os.path.join(d, "run.json"))
+    return {"name": r["feature"] + ("" if os.path.basename(t) == r["id"] else " (fix)"), "kind": "test", "size": r["mode"]}
+
+
+def end_telemetry(d, t):
+    """What became of each finding, the numbers, and the summary."""
+    import fix
+    import live
+    import telemetry
+    fixes, after = fix.states(d), os.path.basename(t) != os.path.basename(d)
+    since = lines(os.path.join(t, "events.jsonl"))[0]["at"]
+    for f in tally(d):
+        x = fixes.get(f["id"], {})
+        fixed = x.get("state") == "fixed"
+        if after and not (fixed and x["done"] >= since):
+            continue
+        what = "fixed" if fixed else {"verified": "reported", "duplicate": "refused", "rejected": "wrong"}.get(f["verdict"], "wrong" if f["consensus"] == "dropped" else None)
+        if what:
+            telemetry.finding(t, live.role(f["expert"]), f["severity"], what, f["title"])
+    if not after:
+        for n, m in metrics(d).items():
+            if not m.get("busy"):
+                telemetry.measure(t, n, m["value"], m["unit"], "before" if m.get("side") == "before" else "after")
+            if "before" in m:
+                telemetry.measure(t, n, m["before"], m["unit"], "before")
+        tests = [x["status"] for x in live.view(d) if x["layer"] != "review"]
+        for n, k in (("passed", "pass"), ("failed", "fail"), ("unsteady", "flaky")):
+            telemetry.measure(t, "tests " + n, tests.count(k), "count")
+        telemetry.measure(t, "tests not run", sum(x not in ("pass", "fail", "flaky") for x in tests), "count")
+        gate = {(g["label"] == "before", g["flow"]): g["ok"] for g in lines(os.path.join(d, "gate.jsonl"))}
+        for before in {b for b, _ in gate}:
+            telemetry.measure(t, "flows that work", sum(ok for (b, _), ok in gate.items() if b == before), "count", "before" if before else "after")
+    print("telemetry %s\n%s" % (t, telemetry.event(t, "finish")))
+    sys.stdout.flush()
+    telemetry.summary(t, telemetry_info(d, t))
+
+
+def cmd_stats(a):
+    """Time, tokens and cost of this run, per phase and agent, and what became of the findings. --all: every run of both skills."""
+    import telemetry
+    if a.all:
+        return print(telemetry.compare())
+    d, t, fixes = telemetry_dirs(a)
+    if not t:
+        die("no telemetry for this run")
+    for x in [t, *fixes]:
+        print("%ssaved in %s\n" % (telemetry.page(telemetry.summary(x, telemetry_info(d, x))), x))
 
 
 def link_deps(src, dst, tree):
@@ -883,6 +1035,7 @@ def cmd_cover(a):
         known = git("ls-files", "--cached", "--others", "--exclude-standard", cwd=ROOT).split("\n")
     else:
         known = list(hit)
+    seen = total = 0
     skip = re.compile(r"(^|/)(tests?|__tests__|spec|node_modules)/|[._-](test|spec)\.|(^|/)test_")
     for f in sorted(set(known) | set(hit)):
         if os.path.splitext(f)[1] not in exts or skip.search(f) or not os.path.isfile(os.path.join(ROOT, f)):
@@ -896,6 +1049,7 @@ def cmd_cover(a):
         miss = sorted(code[f] - hit[f])
         # half a line is missing until some process ran that line with nothing left out. A missing next line already says it.
         half = sorted(h for h in set().union(*(x for _, x in looks[f])) if h[0] + 1 not in miss and not any(h[0] in lines_run and h not in x for lines_run, x in looks[f]))
+        seen, total = seen + len(code[f]) - len(miss), total + len(code[f])
         spans = []
         for l in miss:
             if spans and l <= spans[-1][1] + 1:
@@ -911,6 +1065,8 @@ def cmd_cover(a):
         for (n, l), ran in sorted(fns.get(f, {}).items(), key=lambda x: x[0][1]):
             if not ran:
                 print("         function %s at line %d %s" % (n, l, "never ran" if ran is False or l not in hit[f] else "is all on one line, so coverage cannot tell if it ran"))
+    if total:
+        save_metric(run_dir(a), a.name + ".lines_run", round(100 * seen / total, 1), "% of loaded files", "higher")
 
 
 def debugger(cmd):
@@ -1743,6 +1899,7 @@ def main():
         ("--log", {"help": "metrics as JSON"}), ("--history", {"action": "store_true"}))
     add("finish", cmd_finish, ("--force", {"action": "store_true"}))
     add("clean", cmd_clean, ("--tools", {"action": "store_true", "help": "also delete the tool cache"}), ("--all", {"action": "store_true"}), ("--purge", {"action": "store_true", "help": "also delete reports and history"}))
+    add("stats", cmd_stats, ("--all", {"action": "store_true"}))
     add("history", cmd_history, ("--metric", {}))
     if not sys.flags.dont_write_bytecode:  # compiled parts go to our cache, never into the skill's folder
         sys.dont_write_bytecode, sys.pycache_prefix = False, os.path.join(CACHE, "pyc")
@@ -1754,13 +1911,26 @@ def main():
     a = ap.parse_args()
     if getattr(a, "cmd", None) and a.cmd[0] == "--":
         a.cmd = a.cmd[1:]
+    began, code, inside = time.time(), 2, os.environ.get("UT_INSIDE")
+    os.environ["UT_INSIDE"] = "1"  # ut calls itself. Those calls are part of this one
+    if a.c == "run" and not inside:
+        t = telemetry_dirs(a)[1]
+        if t:
+            log_phase(a, t, began, True)
     try:
         sys.modules["guard"].door(a)  # no program of the project starts while a setting leads to a live database
         a.fn(a)
+        code = 0
+    except SystemExit as e:
+        code = 0 if e.code is None else e.code if isinstance(e.code, int) else 2
+        raise
     except OSError as e:
         if e.errno not in (errno.ENOSPC, errno.EROFS, errno.EACCES, errno.EDQUOT):
             raise
         die("%s: %s" % (e.strerror, e.filename or "a file that ut reads or writes"))
+    finally:
+        if not inside:
+            log_command(a, began, code)
 
 
 if __name__ == "__main__":

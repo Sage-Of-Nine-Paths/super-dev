@@ -2,6 +2,7 @@
 // It proves our side only. It does not prove that a real emulator behaves this way. Run: node tests/phonetest.mjs
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { spawnSync, execFileSync } from 'node:child_process';
 import { launch } from '../scripts/lib.mjs'; import { toMaestro, maestroFile, readSteps, findBox } from '../scripts/phone.mjs';
+process.env.UT_TELEMETRY ??= 'off';
 const T = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ut-phone-'))), UT = path.join(import.meta.dirname, '../scripts/ut.py'), at = (...p) => path.join(T, ...p);
 
 // 1. pure logic

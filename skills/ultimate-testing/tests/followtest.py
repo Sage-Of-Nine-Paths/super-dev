@@ -3,6 +3,8 @@
 Redis parts run when redis-server is installed. The tool cache must hold otel-node and playwright-core, or the first run downloads them."""
 import contextlib, io, json, os, shutil, socket, struct, subprocess, sys, tempfile, time, types
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
 top = os.path.realpath(tempfile.mkdtemp(prefix="ut-follow-"))
 os.environ["UT_ROOT"] = top

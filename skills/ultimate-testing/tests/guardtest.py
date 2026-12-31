@@ -3,6 +3,8 @@
 Set UT_PG_TEST to a folder with @electric-sql/pglite, @electric-sql/pglite-socket and pg in node_modules to also read a real PostgreSQL."""
 import json, os, socket, subprocess, sys, tempfile, time
 
+os.environ.setdefault("UT_TELEMETRY", "off")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
 sys.path.insert(0, SCRIPTS)
