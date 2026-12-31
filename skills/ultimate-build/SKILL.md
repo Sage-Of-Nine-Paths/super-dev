@@ -87,7 +87,7 @@ If the user has only a rough idea, or it depends on how it feels, offer a small 
 
 Start the topic experts and `ponytail` together. Each writes `agents/NAME/view.md`: what it needs, what can go wrong, what it proposes, how it will check the result. **"Nothing for me" is a good answer.** Save the state of each with `ub done NAME answered` or `nothing`.
 
-**The product manager knows nothing about our code, on purpose.** So it cannot excuse a low goal with "our system is not built for that". Give it only the page [product](references/personas/product.md) as text, and this card. Use the agent type `product-manager` if it is installed; else a general agent, told to use only web search and web reading.
+**The product manager knows nothing about our code, on purpose.** So it cannot excuse a low goal with "our system is not built for that". Give it only the page [product](references/personas/product.md) as text, and this card. Use the agent type `product-manager` if there is one; else a general agent, told to use only web search and web reading.
 
 ```
 Feature:       what the person does, start to finish

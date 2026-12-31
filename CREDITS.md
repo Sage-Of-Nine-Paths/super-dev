@@ -3,6 +3,7 @@
 We learned from the people and teams below. Their work belongs to them, under their own licenses.
 Files with text adapted from someone else name the author and license at the end of the file.
 The full list for `ultimate-testing` is in [its sources](skills/ultimate-testing/references/sources.md).
+The list for `ultimate-build`, about 650 works, is in [its sources](skills/ultimate-build/references/sources.md).
 
 The eight workflow skills build on [pstack](https://github.com/cursor/plugins/tree/main/pstack) (MIT) and the talk
 ["All Code Is Slop (Except Mine)"](https://www.youtube.com/watch?v=O_zcc6Xl12g), both by [Lauren Tan](https://github.com/poteto).

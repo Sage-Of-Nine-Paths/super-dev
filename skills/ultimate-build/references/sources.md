@@ -1,0 +1,702 @@
+# Sources
+
+This skill is our own text and code. We read these works, and the ideas come from them. A few were read only as an abstract. The skills and repos that it builds on are in the first table.
+
+| From | What we took |
+|---|---|
+| [Jesse Vincent, Superpowers](https://github.com/obra/superpowers) (MIT) | size decides the process, exact interfaces in the plan, a fresh reader for the plan, push back on a review with reasons |
+| [Lauren Tan, pstack](https://github.com/cursor/plugins/tree/main/pstack) (MIT) | several designs without seeing each other, prototypes, a correction becomes a rule |
+| [Matt Pocock, skills](https://github.com/mattpocock/skills) (MIT) | design it twice, questions in one round, thin slices |
+| [Garry Tan, gstack](https://github.com/garrytan/gstack) (MIT) | which decisions need the user, and a role that takes complexity away |
+| [Google, elephant-goldfish-model](https://github.com/google/elephant-goldfish-model) (Apache-2.0) | ways to answer a suggestion, a second look from further away |
+| [Addy Osmani, agent-skills](https://github.com/addyosmani/agent-skills) (MIT) | the reviewer does not see what the builder claims |
+| [HumanLayer, skills](https://github.com/humanlayer/skills) (MIT) | neutral questions before the design |
+| [OpenAI, skills](https://github.com/openai/skills) (Apache-2.0) | a goal with proof |
+| [Peter Steinberger, agent-scripts](https://github.com/steipete/agent-scripts) (MIT) | wake a role only when it is needed |
+| [Kent C. Dodds, kcd-skills](https://github.com/kentcdodds/kcd-skills) (MIT) | decisions that are easy or hard to undo |
+| [Umputun, ralphex](https://github.com/umputun/ralphex) (MIT) | stop when rounds bring nothing new |
+| [Tessl, tessl-carnival](https://github.com/tesslio/tessl-carnival) (MIT) | a rule after the second repeat |
+| [Dead Internet Studios, 100x-engineer-skill](https://github.com/DeadInternetStudios/100x-engineer-skill) (MIT) | blind comparison of results |
+| [Dietrich Gebert, ponytail](https://github.com/DietrichGebert/ponytail) (MIT) | the simplicity expert |
+| [Anthropic, claude-api skill](https://github.com/anthropics/skills) | hill climb with separate cases |
+
+## How the experts work together
+
+- [Towards a Science of Scaling Agent Systems](https://arxiv.org/abs/2512.08296), Dec 2025, Google, MIT
+- [Google Research post](https://research.google/blog/towards-a-science-of-scaling-agent-systems-when-and-why-agent-systems-work/), Dec 2025, Google, MIT
+- [Single-Agent LLMs Outperform Multi-Agent Systems under Equal Thinking Budgets](https://arxiv.org/abs/2604.02460), Apr 2026, preprint
+- [When and Why Does Multi-Agent Debate Fail](https://arxiv.org/abs/2510.20963), NeurIPS 2026
+- [Debate or Vote](https://arxiv.org/abs/2508.17536), NeurIPS 2025 spotlight
+- [Voting or Consensus?](https://arxiv.org/abs/2502.19130), ACL Findings 2025
+- [The Cost of Consensus](https://arxiv.org/abs/2605.00914), ACM CAIS 2026
+- [PACE](https://arxiv.org/abs/2611.17610), Nov 2026, preprint
+- [Sampling or Coordination?](https://arxiv.org/abs/2612.15580), Nov 2026
+- [Stop Overvaluing Multi-Agent Debate](https://arxiv.org/abs/2502.08788), 2025
+- [Should we be going MAD?](https://arxiv.org/abs/2311.17371), 2023
+- [Improving Factuality and Reasoning through Multiagent Debate](https://arxiv.org/abs/2305.14325), 2023
+- [ReConcile](https://arxiv.org/abs/2309.13007), ACL 2024
+- [Rethinking Mixture-of-Agents](https://arxiv.org/abs/2502.00674), 2025
+- [Talk Isn't Always Cheap](https://arxiv.org/abs/2509.05396), ICML workshop 2025
+- [Correlated Errors in LLMs](https://arxiv.org/abs/2506.07962), ICML 2025
+- [Personas in System Prompts Do Not Improve Performance](https://arxiv.org/abs/2311.10054), EMNLP Findings 2024
+- [LLMs Cannot Self-Correct Reasoning Yet](https://arxiv.org/abs/2310.01798), ICLR 2024
+- [When Does a Second Model Help?](https://arxiv.org/abs/2610.01471), Oct 2026, preprint
+- [CooperBench](https://arxiv.org/abs/2601.13295), Jan 2026
+- [CAID, Asynchronous Software Engineering Agents](https://arxiv.org/abs/2603.21489), Mar 2026, CMU
+- [Passes Alone, Fails Together](https://arxiv.org/abs/2609.25396), Sep 2026, workshop
+- [NP-Bench](https://arxiv.org/abs/2610.07261), Oct 2026, preprint
+- [Why Do Multi-Agent LLM Systems Fail? (MAST)](https://arxiv.org/abs/2503.13657), 2025
+- [From Plan to Action](https://arxiv.org/abs/2604.12147), ASE 2026
+- [Ambig-SWE](https://arxiv.org/abs/2502.13069), ICLR 2026
+- [Asking What Matters](https://arxiv.org/abs/2604.14624), Apr 2026
+- [Multi-Agent Blackboard System](https://arxiv.org/abs/2510.01285), Google, Jan 2026
+- [Cognition, Multi-Agents: What's Actually Working](https://cognition.com/blog/multi-agents-working), Apr 2026
+- [Cursor, Scaling long-running coding](https://cursor.com/blog/scaling-agents), Jan 2026
+- [Cursor, Towards self-driving codebases](https://cursor.com/blog/self-driving-codebases), Feb 2026
+- [Cursor, Agent swarm model economics](https://cursor.com/blog/agent-swarm-model-economics), Jul 2026
+- [Anthropic, Multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system), Jun 2025
+- [Anthropic, Multi-agent coordination patterns](https://claude.com/blog/multi-agent-coordination-patterns), Apr 2026
+- [Anthropic, When to fold subagents](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop), Oct 2026
+- [Anthropic, Harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps), Mar 2026
+- [Anthropic, Effective harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents), Nov 2025
+- [Anthropic, Building a C compiler](https://www.anthropic.com/engineering/building-c-compiler), Feb 2026
+- [Anthropic, Safely scaling multi-agent teams](https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/), Nov 2026
+- [Anthropic, Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/), Dec 2026
+- [Anthropic, Context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), Sep 2025
+- [OpenAI, Using PLANS.md](https://developers.openai.com/cookbook/articles/codex_exec_plans.md), Oct 2025
+- [OpenAI, Harness engineering](https://openai.com/index/harness-engineering/), Feb 2026
+- [OpenAI, Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents.md), read Dec 2026
+- [Agent teams](https://code.claude.com/docs/en/agent-teams.md)
+- [Dynamic workflows](https://code.claude.com/docs/en/workflows.md)
+- [Subagents](https://code.claude.com/docs/en/sub-agents.md), Start without the chat history. Depth 3. Can be resumed by name.
+- [User input](https://code.claude.com/docs/en/agent-sdk/user-input.md)
+- [Worktrees](https://code.claude.com/docs/en/worktrees.md)
+- [Skills](https://code.claude.com/docs/en/skills.md)
+- [obra/superpowers](https://github.com/obra/superpowers), about 346k
+- [SKILL](https://raw.githubusercontent.com/obra/superpowers/main/skills/subagent-driven-development/SKILL.md), about 346k
+- [fix-loop](https://raw.githubusercontent.com/obra/superpowers/main/skills/subagent-driven-development/references/fix-loop.md), about 346k
+- [github/spec-kit](https://github.com/github/spec-kit), about 158k
+- [clarify](https://raw.githubusercontent.com/github/spec-kit/main/templates/commands/clarify.md), about 158k
+- [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model), 28.8k
+- [karpathy/llm-council](https://github.com/karpathy/llm-council), 28.1k
+- [Harmel-Law, Scaling architecture conversationally](https://martinfowler.com/articles/scaling-architecture-conversationally.html), 2021
+- [Ubl, Design docs at Google](https://www.industrialempathy.com/posts/design-docs-at-google/), 2020
+- [Nygard, Documenting architecture decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions), 2011
+- [Oxide, RFD 1](https://rfd.shared.oxide.computer/rfd/0001), living doc
+- [Klein, Project premortem](https://hbr.org/2007/09/performing-a-project-premortem), HBR 2007
+- [Bezos, 2016 letter](https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders), 2017
+- [Robinson, Consumer-driven contracts](https://martinfowler.com/articles/consumerDrivenContracts.html), 2006
+- [Eisele, Specifications need an exit strategy](https://www.oreilly.com/radar/when-ai-writes-the-code-specifications-need-an-exit-strategy/), O'Reilly, Aug 2026
+- [Hacker News thread on multi-agent coding](https://news.ycombinator.com/item?id=50650970), about Nov 2026
+
+## Architect
+
+- [Non-abstract large system design](https://sre.google/workbook/non-abstract-design/), Google SRE Workbook
+- [Cascading failures](https://sre.google/sre-book/addressing-cascading-failures/), Google SRE Book
+- [Launch checklist](https://sre.google/sre-book/launch-checklist/), Google SRE Book
+- [Simplicity](https://sre.google/sre-book/simplicity/), Google SRE Book
+- [Canarying releases](https://sre.google/workbook/canarying-releases/), Google SRE Workbook
+- [Designing and deploying internet-scale services](https://www.usenix.org/legacy/event/lisa07/tech/full_papers/hamilton/hamilton_html/), James Hamilton, LISA 2007
+- [Hints for computer system design](https://bwlampson.site/33-Hints/WebPage.html), Butler Lampson, 1983
+- [System design primer](https://github.com/donnemartin/system-design-primer), Donne Martin, 382.4k stars
+- [Specify quality requirements](https://quality.arc42.org/articles/specify-quality-requirements), arc42
+- [The tail at scale](https://research.google/pubs/the-tail-at-scale/), Dean and Barroso, CACM 2013
+- [Timeouts, retries, backoff with jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter), Marc (Brooker), AWS, Dec 2019
+- [Safe retries with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/), AWS Builders' Library
+- [Queue backlogs](https://builder.aws.com/content/3EuRcgkTP1MI0c7zM8W6HL3WIqA/avoiding-insurmountable-queue-backlogs), David (Yanacek), AWS
+- [Caching challenges](https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies), AWS Builders' Library
+- [Idempotency](https://stripe.com/blog/idempotency), Brandur Leach, Stripe, Feb 2017
+- [Idempotency keys in Postgres](https://brandur.org/idempotency-keys), Brandur Leach, Oct 2017
+- [Metastable failures in the wild](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang), Huang et al., OSDI 2022
+- [Simple testing can prevent most critical failures](https://www.usenix.org/conference/osdi14/technical-sessions/presentation/yuan), Yuan et al., OSDI 2014
+- [Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html), Chris Richardson
+- [Rollback safety](https://builder.aws.com/content/3F04j2yRAAMBuPSPs50xwXZqg01/ensuring-rollback-safety-during-deployments), Sandeep Pokkunuri, AWS, Dec 2019
+- [Online migrations](https://stripe.com/blog/online-migrations), Jacqueline Xu, Stripe, Feb 2017
+- [AIP-180](https://google.aip.dev/180), Google
+- [AIP-158](https://google.aip.dev/158), Google
+- [Hyrum's law](https://www.hyrumslaw.com/), Hyrum Wright
+- [Async request-reply](https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply), Microsoft, updated Nov 2026
+- [Strangler fig](https://martinfowler.com/bliki/StranglerFigApplication.html), Martin Fowler, Aug 2024
+- [Maintain an ADR](https://learn.microsoft.com/en-us/azure/well-architected/architect-role/architecture-decision-record), Microsoft, updated Apr 2026
+- [architecture-decision-record](https://github.com/joelparkerhenderson/architecture-decision-record), J. P. Henderson, 17.7k stars
+- [Yagni](https://martinfowler.com/bliki/Yagni.html), Martin Fowler, May 2015
+- [Monolith first](https://martinfowler.com/bliki/MonolithFirst.html), Martin Fowler, Jun 2015
+- [Is design dead?](https://martinfowler.com/articles/designDead.html), Martin Fowler, 2000 to 2004
+- [Is high quality worth the cost?](https://martinfowler.com/articles/is-quality-worth-cost.html), Martin Fowler, 2019, updated 2024
+- [Choose boring technology](https://mcfunley.com/choose-boring-technology), Dan McKinley, Mar 2015
+- [Boring technology, innovative practices](https://buttondown.com/hillelwayne/archive/choose-boring-technology-and-innovative-practices/), Hillel Wayne, Mar 2026
+- [Our software dependency problem](https://research.swtch.com/deps), Russ Cox, Jan 2019
+- [What to look for in a review](https://google.github.io/eng-practices/review/reviewer/looking-for.html), Google
+- [2015 shareholder letter](https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm), Jeff Bezos
+- [Simple made easy](https://github.com/matthiasn/talk-transcripts/blob/master/Hickey_Rich/SimpleMadeEasy.md), Rich Hickey, Strange Loop 2011 (talk transcript)
+- [Shopify monolith](https://shopify.engineering/shopify-monolith), Philip Müller, Sep 2020
+- [Goodbye microservices](https://www.twilio.com/en-us/blog/developers/best-practices/goodbye-microservices/), Alexandra Noonan, Segment, Jul 2018
+- [Partitioning GitHub's databases](https://blog.github.com/engineering/infrastructure/partitioning-githubs-relational-databases-scale/), Thomas Maurer, Sep 2021
+- [Figma's databases](https://www.figma.com/blog/how-figmas-databases-team-lived-to-tell-the-scale/), Sammy Steele, Mar 2024
+- [Stack Overflow architecture](https://nickcraver.com/blog/2016/02/17/stack-overflow-the-architecture-2016-edition/), Nick Craver, Feb 2016
+- [When to use SQLite](https://sqlite.org/whentouse.html), SQLite team
+- [Solid Queue](https://dev.37signals.com/introducing-solid-queue/), Rosa Gutiérrez, 37signals, Dec 2023
+- [Scalability! But at what COST?](https://files.usenix.org/s3fs-public/cdn/hotos15-paper-mcsherry.pdf), McSherry, Isard, Murray, HotOS 2015
+- [Towards modern development of cloud applications](https://sigops.org/s/conferences/hotos/2023/papers/ghemawat.pdf), Ghemawat et al., Google, HotOS 2023
+- [Not just scale](https://brooker.co.za/blog/2024/06/04/scale.html), Marc Brooker, Jun 2024
+- [AI-generated smells](https://arxiv.org/html/2605.02741v1), Zhu, Tsantalis, Rigby, May 2026
+- [More code, less reuse](https://arxiv.org/html/2601.21276), Huang et al., MSR 2026
+- [Architectural quality under agent adoption](https://arxiv.org/html/2606.13298v1), Larsen, Moghaddam, Jun 2026
+- [Constraint decay](https://arxiv.org/html/2605.06445), Dente, Satriani, Papotti, v2 Sep 2026
+- [Library usage in agent PRs](https://arxiv.org/html/2512.11589), Twist, Zhang, MSR 2026
+- [Dependency decisions](https://arxiv.org/html/2601.00205), Singla et al., Purdue, Jan 2026
+- [Asking what matters](https://arxiv.org/html/2604.14624), Vijayvargiya et al., CMU, Apr 2026
+- [Ambig-SWE](https://arxiv.org/html/2502.13069v3), Vijayvargiya et al., CMU, v3
+- [Architecture as capability equalizer](https://arxiv.org/html/2608.21747), Canedo, Siemens, Aug 2026
+- [ADR-Control](https://aclanthology.org/2026.inlg-long.15/), Pham, Phan, INLG, Oct 2026
+- [Loop engineering](https://arxiv.org/abs/2611.18571), Pang et al., 2026
+- [Migrating our Messages API to Rust](https://www.anthropic.com/research/migrating-api-to-rust), Anthropic, Nov 2026
+- [Redesigning source control](https://www.anthropic.com/research/redesigning-source-control), Anthropic, Oct 2026
+- [Claude Code best practices](https://code.claude.com/docs/en/best-practices), Anthropic docs, read Dec 2026
+- [Why software factories fail](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md), Dex (Horthy), HumanLayer, about Jul 2026, 2.9k stars
+
+## Style of the repo, patterns, dead code
+
+- [SWE-CC](https://arxiv.org/pdf/2610.06193), arXiv, Oct 2026
+- [Instruction adherence in config files](https://arxiv.org/pdf/2605.10039), arXiv, May 2026
+- [Do coding agents follow AGENTS.md?](https://arxiv.org/pdf/2611.04367), Nara Inst. of Science and Technology and others, Nov 2026
+- [Evaluating AGENTS.md](https://arxiv.org/html/2602.11988), ETH Zurich, ICLR 2026 event, v3 Sep 2026
+- [ContextCov](https://arxiv.org/html/2603.00822), arXiv, v2 May 2026
+- [The working set of a coding agent](https://arxiv.org/html/2608.16630), arXiv, Aug 2026
+- [Do coding agents reuse existing code?](https://arxiv.org/pdf/2609.35357), Peking Univ. and others, Sep 2026
+- [Needle in the Repo](https://arxiv.org/html/2603.27745), arXiv, Mar 2026
+- [Census of AGENTS.md and CLAUDE.md](https://arxiv.org/pdf/2610.31715), P. Zarzycki, Oct 2026
+- [Smells in agent config files](https://arxiv.org/html/2606.15828), UFMG, v5 Jul 2026
+- [Compliance with AI contribution rules](https://arxiv.org/html/2607.26819), Peking Univ., Jul 2026
+- [Coding style inconsistencies in LLMs](https://arxiv.org/html/2407.00456), 2024
+- [Review themes on agent PRs](https://arxiv.org/html/2601.19287), UC Irvine, MSR 2026
+- [Why are agentic PRs merged or rejected?](https://arxiv.org/html/2605.22534), Waseda and others, May 2026
+- [Rejected agent fixes](https://arxiv.org/html/2606.13468), Jun 2026
+- [What to cut?](https://arxiv.org/html/2602.17091), Nara Inst., MSR 2026
+- [Code cleanliness and agents](https://arxiv.org/html/2605.20049), Sonar, May 2026
+- [Do code LLMs understand design patterns?](https://arxiv.org/html/2501.04835), Jan 2025
+- [Converging naming styles](https://arxiv.org/html/2609.19864), Sep 2026
+- [What developers want from agents](https://arxiv.org/html/2512.23844), Dec 2025
+- [Harness engineering for users](https://martinfowler.com/articles/harness-engineering.html), Birgitta Böckeler, Thoughtworks, Apr 2026
+- [Using linters to direct agents](https://www.factory.ai/using-linters-to-direct-agents), Factory
+- [Claude Code memory](https://code.claude.com/docs/en/memory), Anthropic, read Dec 2026
+- [Learning natural coding conventions](https://arxiv.org/pdf/1402.4182), Allamanis and others, FSE 2014
+- [Software Engineering at Google, ch. 8](https://abseil.io/resources/swe-book/html/ch08.html), Google
+- [Same book, ch. 22](https://abseil.io/resources/swe-book/html/ch22.html), Google
+- [Same book, ch. 15](https://abseil.io/resources/swe-book/html/ch15.html), Google
+- [Review standard](https://google.github.io/eng-practices/review/reviewer/standard.html), Google
+- [PEP 8](https://peps.python.org/pep-0008/), Python
+- [Python guide](https://google.github.io/styleguide/pyguide.html), Google, 40,005 stars
+- [TypeScript guide](https://google.github.io/styleguide/tsguide.html), Google, 40,005 stars
+- [Go review comments](https://go.dev/wiki/CodeReviewComments), Go team
+- [Effective Go](https://go.dev/doc/effective_go), Go team
+- [package names](https://go.dev/blog/package-names), Go team
+- [Rust API naming](https://rust-lang.github.io/api-guidelines/naming.html), Rust team
+- [C# identifier names](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/identifier-names), Microsoft
+- [Kotlin conventions](https://kotlinlang.org/docs/coding-conventions.html), JetBrains
+- [Django coding style](https://docs.djangoproject.com/en/dev/internals/contributing/writing-code/coding-style/), Django
+- [Ignoring commits in blame](https://docs.github.com/en/repositories/working-with-files/using-files/viewing-and-understanding-files), GitHub
+- [Patterns against simpler solutions](https://ps.ipd.kit.edu/english/176_778.php), Prechelt and others, IEEE TSE 2001
+- [Design Patterns 15 years later](https://www.informit.com/articles/article.aspx?p=1404056), Gamma, Helm, Johnson, Oct 2009
+- [How to use design patterns](https://www.artima.com/articles/how-to-use-design-patterns), Erich Gamma, May 2005
+- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines), Microsoft
+- [Testing with EF Core](https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy), Microsoft
+- [The wrong abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction), Sandi Metz, Jan 2016
+- [Rule of three](https://blog.codinghorror.com/rule-of-three/), Jeff Atwood, Jul 2013
+- [Goodbye, clean code](https://overreacted.io/goodbye-clean-code/), Dan Abramov, Jan 2020
+- [Go proverbs](https://go-proverbs.github.io/), Rob Pike
+- [Criteria for modules](https://cse.sc.edu/~mgv/csce330f24/ParnasCriteria.pdf), D. L. Parnas, CACM 1972
+- [Vertical slice architecture](https://www.jimmybogard.com/vertical-slice-architecture/), Jimmy Bogard, Apr 2018
+- [Next.js project structure](https://nextjs.org/docs/app/getting-started/project-structure), Vercel
+- [Legacy seam](https://martinfowler.com/bliki/LegacySeam.html), Martin Fowler
+- [Finding unreachable functions](https://go.dev/blog/deadcode), Go team, Dec 2023
+- [knip](https://knip.dev/features/production-mode), 12,934 stars
+- [handling issues](https://knip.dev/guides/handling-issues), 12,934 stars
+- [vulture](https://github.com/jendrikseipp/vulture), 5,072 stars
+- [Periphery](https://github.com/peripheryapp/periphery), 6,172 stars
+- [rustc](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html), language teams, Microsoft, Astral
+- [.NET IDE0051](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/style-rules/ide0051), language teams, Microsoft, Astral
+- [ruff F401](https://docs.astral.sh/ruff/rules/unused-import/), language teams, Microsoft, Astral
+- [golangci-lint FAQ](https://golangci-lint.run/docs/welcome/faq/), 19,627 stars
+- [ESLint suppressions](https://eslint.org/docs/latest/use/suppressions), ESLint, 27,832 stars
+- [Automating dead code cleanup](https://engineering.fb.com/2023/10/24/developer-tools/automating-dead-code-cleanup/), Meta, Oct 2023
+- [AI-generated smells](https://arxiv.org/html/2605.02741), May 2026
+
+## Database
+
+- [postgresql.org/docs/current/sql-altertable.html](https://www.postgresql.org/docs/current/sql-altertable.html), PostgreSQL 19 manual
+- [postgresql.org/docs/current/sql-createindex.html](https://www.postgresql.org/docs/current/sql-createindex.html), PostgreSQL 19 manual
+- [postgresql.org/docs/current/ddl-rowsecurity.html](https://www.postgresql.org/docs/current/ddl-rowsecurity.html), PostgreSQL 19 manual
+- [postgresql.org/docs/current/ddl-partitioning.html](https://www.postgresql.org/docs/current/ddl-partitioning.html), PostgreSQL 19 manual
+- [postgresql.org/docs/current/ddl-constraints.html](https://www.postgresql.org/docs/current/ddl-constraints.html), PostgreSQL 19 manual
+- [postgresql.org/docs/current/storage-hot.html](https://www.postgresql.org/docs/current/storage-hot.html), PostgreSQL 19 manual
+- [postgresql.org/docs/release/18.0](https://www.postgresql.org/docs/release/18.0/), PostgreSQL, 2025 and 2026
+- [mongodb.com/docs/manual/core/index-ttl](https://www.mongodb.com/docs/manual/core/index-ttl/), MongoDB manual
+- [mongodb.com/docs/manual/core/schema-validation/specify-valid](https://www.mongodb.com/docs/manual/core/schema-validation/specify-validation-level/), MongoDB 9.0 manual
+- [mongodb.com/docs/manual/tutorial/equality-sort-range-guideli](https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-guideline/), MongoDB manual
+- [mongodb.com/docs/manual/core/transactions-production-conside](https://www.mongodb.com/docs/manual/core/transactions-production-consideration/), MongoDB manual
+- [dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations](https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html), MySQL 8.4 manual (read through a page reader)
+- [gocardless.com/blog/zero-downtime-postgres-migrations-the-ha](https://gocardless.com/blog/zero-downtime-postgres-migrations-the-hard-parts/), GoCardless, edited June 2024
+- [postgres.ai/blog/20210923-zero-downtime-postgres-schema-migr](https://postgres.ai/blog/20210923-zero-downtime-postgres-schema-migrations-lock-timeout-and-retries), PostgresAI, Sept 2021
+- [datadoghq.com/blog/engineering/unwinding-shared-database](https://www.datadoghq.com/blog/engineering/unwinding-shared-database/), Datadog, June 2025
+- [github.blog/engineering/infrastructure/partitioning-githubs-](https://github.blog/engineering/infrastructure/partitioning-githubs-relational-databases-scale/), GitHub, Sept 2021
+- [openai.com/index/scaling-postgresql](https://openai.com/index/scaling-postgresql/), OpenAI, Jan 2026
+- [notion.com/blog/sharding-postgres-at-notion](https://www.notion.com/blog/sharding-postgres-at-notion), Notion, Oct 2021
+- [docs.gitlab.com/development/database/avoiding_downtime_in_mi](https://docs.gitlab.com/development/database/avoiding_downtime_in_migrations/), GitLab, live handbook
+- [docs.gitlab.com/development/database/database_dictionary](https://docs.gitlab.com/development/database/database_dictionary/), GitLab, live handbook
+- [docs.gitlab.com/development/database/large_tables_limitation](https://docs.gitlab.com/development/database/large_tables_limitations/), GitLab, live handbook
+- [docs.gitlab.com/development/database_review](https://docs.gitlab.com/development/database_review/), GitLab, live handbook
+- [github.com/ankane/strong_migrations](https://github.com/ankane/strong_migrations), Andrew Kane, active Dec 2026
+- [github.com/sbdchd/squawk](https://github.com/sbdchd/squawk), active Dec 2026
+- [github.com/xataio/pgroll](https://github.com/xataio/pgroll), Xata, active Dec 2026
+- [docs.gitlab.com/development/database/polymorphic_association](https://docs.gitlab.com/development/database/polymorphic_associations/), GitLab, live handbook
+- [docs.gitlab.com/development/data_retention_policies](https://docs.gitlab.com/development/data_retention_policies/), GitLab, live handbook
+- [gdpr-info.eu/art-17-gdpr](https://gdpr-info.eu/art-17-gdpr/), EU law text
+- [brandur.org/soft-deletion](https://brandur.org/soft-deletion), Brandur Leach, ex Heroku and Stripe, July 2022
+- [news.ycombinator.com/item?id=32156009](https://news.ycombinator.com/item?id=32156009), Hacker News thread, July 2022
+- [bailis.org/papers/feral-sigmod2015.pdf](http://www.bailis.org/papers/feral-sigmod2015.pdf), Bailis and others, SIGMOD 2015
+- [ipads.se.sjtu.edu.cn/_media/publications/concerto-sigmod22.p](https://ipads.se.sjtu.edu.cn/_media/publications/concerto-sigmod22.pdf), Tang and others, SIGMOD 2022
+- [arxiv.org/abs/2612.11756](https://arxiv.org/abs/2612.11756), NL2FullStack, Dec 2026, preprint
+- [arxiv.org/abs/2611.17044](https://arxiv.org/abs/2611.17044), SchemaBridge, Nov 2026, preprint
+- [mongodb.com/docs/atlas/build-multi-tenant-arch](https://www.mongodb.com/docs/atlas/build-multi-tenant-arch/), MongoDB
+- [learn.microsoft.com/en-us/azure/architecture/guide/multitena](https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/approaches/storage-data), Microsoft
+- [mongodb.com/docs/manual/core/sharding-choose-a-shard-key](https://www.mongodb.com/docs/manual/core/sharding-choose-a-shard-key/), MongoDB manual
+- [docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-general-nosql-design.html), AWS
+- [discord.com/blog/how-discord-stores-trillions-of-messages](https://discord.com/blog/how-discord-stores-trillions-of-messages), Discord, 2023
+- [github.com/pgvector/pgvector](https://github.com/pgvector/pgvector), active Dec 2026
+- [debezium.io/blog/2019/02/19/reliable-microservices-data-exch](https://debezium.io/blog/2019/02/19/reliable-microservices-data-exchange-with-the-outbox-pattern/), Debezium, Red Hat, Feb 2019
+- [confluent.io/blog/using-logs-to-build-a-solid-data-infrastru](https://www.confluent.io/blog/using-logs-to-build-a-solid-data-infrastructure-or-why-dual-writes-are-a-bad-idea/), Martin Kleppmann, May 2015
+- [xata.io/blog/is-postgres-really-enough-in-2026](https://xata.io/blog/is-postgres-really-enough-in-2026), Xata, Feb 2026; sells PostgreSQL
+- [mongoosejs.com/docs/guide.html](https://mongoosejs.com/docs/guide.html), Mongoose, Prisma
+- [prisma.io/docs/orm/v7/prisma-migrate/workflows/customizing-m](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/customizing-migrations), Mongoose, Prisma
+- [pgbouncer.org/features.html](https://www.pgbouncer.org/features.html), PgBouncer
+- [securitylabs.datadoghq.com/articles/mcp-vulnerability-case-s](https://securitylabs.datadoghq.com/articles/mcp-vulnerability-case-study-SQL-injection-in-the-postgresql-mcp-server/), Datadog Security Labs, Aug 2025
+- [theregister.com/software/2026/04/27/cursor-opus-agent-snuffs](https://www.theregister.com/software/2026/04/27/cursor-opus-agent-snuffs-out-startups-production-database/5224442), The Register, April 2026
+- [github.com/supabase/agent-skills](https://github.com/supabase/agent-skills), Supabase, active Dec 2026
+- [redis.io/docs/latest/develop/reference/eviction](https://redis.io/docs/latest/develop/reference/eviction/), Redis
+- [shopify.engineering/mysql-database-shard-balancing-terabyte-](https://shopify.engineering/mysql-database-shard-balancing-terabyte-scale), Shopify, date not noted
+
+## Security and packages
+
+- [Package hallucinations](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen), Spracklen et al., USENIX Security, Aug 2025
+- [The Range Shrinks, the Threat Remains](https://arxiv.org/abs/2605.17062), Churilov, preprint, v4 Nov 2026
+- [Dependency decision-making](https://arxiv.org/html/2601.00205v2), Singla, Çakar, Amusuo, Davis, Jan 2026
+- [Correct Code, Vulnerable Dependencies](https://arxiv.org/abs/2605.06279), Wang et al., May 2026
+- [Fake GitHub stars](https://arxiv.org/html/2412.13459v2), He et al., ICSE 2026
+- [BaxBench](https://arxiv.org/abs/2502.11844), Vero et al., May 2025
+- [The Attacker Moves Second](https://arxiv.org/abs/2510.09023), Nasr, Carlini, Tramèr et al., Oct 2025
+- [Design patterns against prompt injection](https://arxiv.org/html/2506.08837), Beurer-Kellner et al., Jun 2025
+- [Red teaming 100 AI products](https://arxiv.org/abs/2501.07238), Microsoft, Jan 2025
+- [xz timeline](https://research.swtch.com/xz-timeline), Russ Cox, 2024
+- [polyfill.io](https://sansec.io/research/polyfill-supply-chain-attack), Sansec, Jun 2024
+- [Ultralytics](https://blog.pypi.org/posts/2024-12-11-ultralytics-attack-analysis/), PyPI, Dec 2024
+- [tj-actions](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-tj-actionschanged-files-cve-2025-30066-and-reviewdogaction), CISA, Mar 2025
+- [Nx s1ngularity](https://nx.dev/blog/s1ngularity-postmortem), Nx, Aug 2025
+- [chalk and debug](https://www.wiz.io/blog/widespread-npm-supply-chain-attack-breaking-down-impact-scope-across-debug-chalk), Wiz, Sep 2025
+- [Shai-Hulud](https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem), CISA, Sep 2025
+- [react-codeshift](https://www.aikido.dev/blog/agent-skills-spreading-hallucinated-npx-commands), Aikido, Jan 2026
+- [Trivy advisory](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23), Aqua, Mar 2026
+- [LiteLLM, March](https://docs.litellm.ai/blog/security-update-march-2026), LiteLLM, Mar 2026
+- [axios post mortem](https://github.com/axios/axios/issues/10636), axios team, Mar 2026
+- [TanStack postmortem](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem), TanStack, May 2026
+- [Mastra](https://rhisac.org/threat-intelligence/144-mastra-npm-packages-compromised-through-maintainer-phishing-attack/), RH-ISAC, Jun 2026
+- [LiteLLM, October: attack chain](https://docs.litellm.ai/blog/security-incident-oct-21-2026-attack-chain), LiteLLM, Oct 2026
+- [LiteLLM 1.107.0 analysis](https://www.stepsecurity.io/blog/litellm-1-107-0-compromised-pypi-backdoored-wheels-credential-stealer), StepSecurity, Oct 2026
+- [Microsoft agent-framework](https://www.helpnetsecurity.com/2026/11/19/microsoft-agent-framework-package-pypi-compromised/), Help Net Security, Nov 2026
+- [AdalFlow](https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack), StepSecurity, Dec 2026
+- [Mitigation guidance](https://cloud.google.com/blog/topics/threat-intelligence/mitigation-guidance-for-supply-chain-compromise), Google Threat Intelligence, Jul 2026
+- [We should all be using dependency cooldowns](https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns), William Woodruff, Nov 2025
+- [Package managers need to cool down](https://nesbitt.io/2026/03/04/package-managers-need-to-cool-down.html), Andrew Nesbitt, Mar 2026, updated
+- [Cooldowns are a symptom](https://www.sonatype.com/blog/software-dependency-cooldowns-are-a-symptom-not-a-strategy), Sonatype, Jun 2026
+- [Dependency cooldown](https://socket.dev/glossary/dependency-cooldown), Socket, 2026
+- [Hacker News thread](https://news.ycombinator.com/item?id=46005111), Nov 2025
+- [Download pumping](https://tenable.com/blog/how-cyberattackers-inflate-malicious-package-npm-download-counts), Tenable, May 2026
+- [npm v12 defaults](https://blog.github.com/changelog/2026-07-08-npm-install-time-security-and-gat-bypass2fa-deprecation/), GitHub, Jul 2026
+- [Limits of npm v12](https://checkmarx.com/zero-post/npm-v12-lifecycle-script-limits-a-real-malicious-package-risk-reduction-or-just-moving-risk-around.md), Checkmarx, 2026
+- [Scorecard](https://github.com/ossf/scorecard), OpenSSF, 5,984 stars
+- [Guide for evaluating open source](https://best.openssf.org/Concise-Guide-for-Evaluating-Open-Source-Software), OpenSSF, Mar 2025
+- [deps.dev API](https://docs.deps.dev/api/v3/), Google
+- [OSV API](https://google.github.io/osv.dev/api/), Google
+- [npm provenance](https://docs.npmjs.com/generating-provenance-statements), npm
+- [PyPI attestations](https://docs.pypi.org/attestations/security-model/), PyPI
+- [Integrity API](https://docs.pypi.org/api/integrity/), PyPI
+- [OWASP A03:2025](https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/), OWASP, 2025
+- [Empirical evaluation checklist](https://www.sigplan.org/Resources/EmpiricalEvaluation/), ACM SIGPLAN
+- [Agents and the supply chain](https://socket.dev/blog/ai-agents-supply-chain-attack-surface), Write-up of a talk by Feross Aboukhadijeh, Aug 2026
+- [Threat Modeling Manifesto](https://www.threatmodelingmanifesto.org/), Shostack and 14 others
+- [Threat modelling](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html), OWASP, repo 34.7k stars
+- [Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), OWASP
+- [Secrets](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html), OWASP
+- [AI agent security](https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html), OWASP
+- [Abuse cases](https://cheatsheetseries.owasp.org/cheatsheets/Abuse_Case_Cheat_Sheet.html), OWASP, archived
+- [LINDDUN GO](https://linddun.org/go/), LINDDUN team
+- [NIST SP 800-115](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-115.pdf), NIST, Sep 2008
+- [Cyber Verification Program](https://anthropic.com/news/cyber-verification-program), Anthropic, Oct 2026, updated Nov
+- [Real-time cyber safeguards](https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude), Anthropic
+- [Usage policy](https://www.anthropic.com/legal/aup), Anthropic, effective 8 Dec 2026
+- [Agents Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/), Meta, Oct 2025
+- [Lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/), Simon Willison, Jun 2025
+- [Claude Code sandboxing](https://www.anthropic.com/engineering/claude-code-sandboxing), Anthropic, Oct 2025
+- [Glasswing update](https://anthropic.com/research/glasswing-initial-update), Anthropic, May 2026
+- [security-audit skill](https://github.com/cloudflare/security-audit-skill), Cloudflare, 91.5k stars
+- [claude-code-security-review](https://github.com/anthropics/claude-code-security-review), Anthropic, 7.6k stars
+- [Security skills for agents](https://semgrep.dev/blog/2026/security-skills-ai-agents), Semgrep, Apr 2026
+- [Agents repeat old mistakes](https://www.helpnetsecurity.com/2026/03/13/claude-code-openai-codex-google-gemini-ai-coding-agent-security/), Study by DryRun, Mar 2026
+- [Agents and broken access control](https://snyk.io/blog/ai-coding-agents-broken-access-control/), Snyk, Oct 2026
+
+## Simplicity, frontend, operations
+
+- [Don't Over-Engineer It](https://arxiv.org/pdf/2612.04613), Amazon, Dec 2026, AAAI-27 workshop
+- [How Much Do Coding Agents Over-Edit](https://arxiv.org/pdf/2611.34875), Microsoft, Nov 2026
+- [Refine After Generation (RECAP)](https://arxiv.org/pdf/2608.13292), City Univ. Hong Kong and others, Aug 2026
+- [When Models Edit Too Much](https://arxiv.org/pdf/2609.04061), Nat. Univ. Singapore, Sep/Oct 2026
+- [SlopCodeBench](https://arxiv.org/html/2603.24755), Univ. Wisconsin-Madison, MIT and others, May 2026
+- [More Code, Less Reuse](https://arxiv.org/html/2601.21276v1), MSR 2026
+- [FixedBench](https://eth-sri.github.io/blog/fixedcode), ETH Zurich, Mar 2026
+- [SWE-bench patches that maintainers would not merge](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/), METR, Mar 2026
+- [TRIM](https://arxiv.org/pdf/2607.18161), Columbia, Google, Jul 2026
+- [Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html), Google (repo 23,262 stars, archived)
+- [Small batches](https://dora.dev/capabilities/working-in-small-batches/), DORA, Dec 2025
+- [Shape Up: decide when to stop](https://basecamp.com/shapeup/3.5-chapter-14), 37signals
+- [Simple Testing Can Prevent Most Critical Failures](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-yuan.pdf), OSDI 2014
+- [ponytail](https://github.com/DietrichGebert/ponytail), D. Gebert, Oct 2026, 223,079 stars
+- [benchmark](https://github.com/DietrichGebert/ponytail/blob/main/benchmarks/results/2026-10-07-agentic.md), D. Gebert, Oct 2026, 223,079 stars
+- [Can Vibe Coding Produce Accessible Websites](https://arxiv.org/pdf/2611.29822), UC Irvine, Nov 2026
+- [PACE: form components by LLMs](https://faculty.washington.edu/wobbrock/pubs/assets-26.04.pdf), Univ. Washington, Microsoft, ASSETS 2026
+- [WebAIM Million](https://webaim.org/projects/million/), WebAIM, 2026
+- [Automated coverage report](https://www.deque.com/automated-accessibility-coverage-report/), Deque (axe-core 8,107 stars)
+- [New in WCAG 2.2](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/), W3C
+- [ARIA: read me first](https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/), W3C
+- [Validation pattern](https://design-system.service.gov.uk/patterns/validation/), GOV.UK (1,495 stars)
+- [Checkout form fields](https://baymard.com/blog/checkout-flow-average-form-fields), Baymard, Jun 2024
+- [Response time limits](https://www.nngroup.com/articles/response-times-3-important-limits/), Nielsen Norman Group
+- [Skeleton screens](https://www.nngroup.com/articles/skeleton-screens/), NN/g, 2023, reviewed Sep 2026
+- [Empty states](https://www.nngroup.com/articles/empty-state-interface-design/), NN/g, 2021
+- [Web Vitals](https://web.dev/articles/vitals), Google, Oct 2024
+- [Performance Inequality Gap 2026](https://infrequently.org/2025/11/performance-inequality-gap-2026/), Alex Russell, Nov 2025
+- [You might not need an effect](https://react.dev/learn/you-might-not-need-an-effect), React team
+- [Offline-first](https://developer.android.com/topic/architecture/data-layer/offline-first), Google Android
+- [Prevent drift in your design system](https://www.figma.com/blog/how-to-prevent-drift-in-your-design-system/), Figma, Dec 2026
+- [Your AI coding agent lacks context](https://leaddev.com/ai/your-ai-coding-agent-lacks-context), LeadDev, Nov 2026
+- [frontend-design skill](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md), Anthropic, 213,969 stars
+- [Web interface guidelines](https://github.com/vercel-labs/web-interface-guidelines), Vercel, 1,575 stars
+- [DESIGN.md](https://github.com/google-labs-code/design.md), Google Labs, 30,424 stars, "alpha"
+- [Reliable product launches](https://sre.google/sre-book/reliable-product-launches/), Google SRE book
+- [Monitoring](https://sre.google/sre-book/monitoring-distributed-systems/), Google SRE book
+- [Embracing risk](https://sre.google/sre-book/embracing-risk/), Google SRE book
+- [Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/), Google SRE workbook
+- [Health checks](https://builder.aws.com/content/3Ev53O39izHCtWLzp4XU6t8PC1O/implementing-health-checks), Amazon
+- [Probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/), Kubernetes (CNCF)
+- [Distributed cron](https://sre.google/sre-book/distributed-periodic-scheduling/), Google SRE book
+- [Database outage of 31 January](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/), GitLab, 2017
+- [Outage of 18 November 2025](https://blog.cloudflare.com/18-november-2025-outage/), Cloudflare
+- [Incident of 12 June 2025](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW), Google Cloud
+- [Feature toggles](https://martinfowler.com/articles/feature-toggles.html), P. Hodgson, 2017
+- [Flag best practices](https://posthog.com/docs/feature-flags/best-practices), PostHog, 41,864 stars
+- [Logs](https://opentelemetry.io/docs/concepts/signals/logs/), OpenTelemetry (CNCF)
+- [Canonical log lines](https://stripe.com/blog/canonical-log-lines), Stripe, 2019
+- [Logging cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html), OWASP
+- [Can LLMs generate observability-aware code](https://arxiv.org/abs/2607.05785), Microsoft co-authors, Jul 2026
+- [Do AI coding agents log like humans](https://arxiv.org/html/2604.09409v1), Queen's University, Apr 2026
+- [Why observability is expensive](https://www.honeycomb.io/blog/why-does-observability-feel-so-expensive-because-it-is), Honeycomb, Jan 2026
+- [Production checklist](https://vercel.com/docs/production-checklist), Vercel, Dec 2026
+- [What each role does](https://www.gov.uk/service-manual/the-team/what-each-role-does-in-service-team), UK government
+- [Definition of done](https://docs.gitlab.com/development/definition_of_done/), GitLab
+- [TeamBench](https://arxiv.org/html/2605.07073v1), MIT, Google, May 2026
+- [GDPR Article 35](https://gdpr-info.eu/art-35-gdpr/), EU law
+- [Internationalization quick tips](https://www.w3.org/International/quicktips/index.en.html), W3C
+- [text size](https://www.w3.org/International/articles/article-text-size), W3C
+
+## Product manager
+
+- [How the Core Web Vitals thresholds were set](https://web.dev/articles/defining-core-web-vitals-thresholds), Google, 2020, updated 2025
+- [RAIL](https://web.dev/articles/rail), Google, undated
+- [SRE book: service level objectives](https://sre.google/sre-book/service-level-objectives/), Google, 2017
+- [The 20% guideline](https://learn.microsoft.com/en-us/archive/blogs/edglas/make-your-performance-work-count-the-20-guideline), Ed Glas, Microsoft, 2009, on Steve Seow's book
+- [Guide to performance budgets](https://speedcurve.com/blog/performance-budgets-guide/), Tammy Everts, SpeedCurve, 2021
+- [Start performance budgeting](https://addyosmani.com/blog/performance-budgets/), Addy Osmani, 2018
+- [Set goals with OKRs](https://rework.withgoogle.com/en/guides/set-goals-with-okrs), Google, undated
+- [Web Almanac 2025, performance](https://almanac.httparchive.org/en/2025/performance), HTTP Archive, Jan 2026, data July 2025
+- [The Tail at Scale, summary](https://blog.acolyer.org/2015/01/15/the-tail-at-scale/), Adrian Colyer on Dean and Barroso (CACM 2013)
+- [Speed Matters](https://research.google/blog/speed-matters/), Jake Brutlag, Google, 2009
+- [Seven Rules of Thumb](https://trimstray.github.io/assets/pdfs/2014experimentersRulesOfThumb.pdf), Kohavi and others, KDD 2014
+- [Threads iOS performance](https://engineering.fb.com/2024/12/18/ios/how-we-think-about-threads-ios-performance/), Meta, Dec 2024
+- [Vodafone](https://web.dev/case-studies/vodafone), Google, 2021
+- [Rakuten 24](https://web.dev/case-studies/rakuten), Google, undated
+- [FollowFeed](https://www.linkedin.com/blog/engineering/feed/followfeed-linkedin-s-feed-made-faster-and-smarter), LinkedIn, Mar 2016
+- [Wellhub autocomplete](https://www.infoq.com/articles/multi-region-architecture), InfoQ, Oct 2024
+- [Uber Eats search](https://www.uber.com/en-US/blog/uber-eats-search-pipeline/), Uber, Sep 2026
+- [GitHub code search](https://blog.github.com/engineering/architecture-optimization/the-technology-behind-githubs-new-code-search/), GitHub, Feb 2023
+- [Threads send latency](https://engineering.fb.com/2021/03/22/networking-traffic/cutting-threads-send-latency-in-half/), Meta, Mar 2021
+- [Reddit on Android](https://android-developers.googleblog.com/2024/12/reddit-improved-app-startup-speed-using-baseline-profiles-r8.html), Google, Dec 2024
+- [Upload speeds](https://www.backblaze.com/blog/2023-performance-improvements/), Backblaze, Nov 2023
+- [Performance at exabyte scale](https://www.backblaze.com/blog/analyzing-performance-at-exabyte-scale/), Backblaze, undated
+- [Dropbox upload speed](https://dropbox.tech/infrastructure/boosting-dropbox-upload-speed), Dropbox, May 2021
+- [Benchmarking crimes](https://gernot-heiser.org/benchmarking-crimes.html), Gernot Heiser, UNSW, living page
+- [Fair Benchmarking Considered Difficult](http://pedroholanda.org/assets/papers/benchmarking.pdf), CWI, DBTest 2018
+- [Specs do not reduce defects](https://drops.dagstuhl.de/storage/00lipics/lipics-vol394-esem2026/LIPIcs.ESEM.2026.84/LIPIcs.ESEM.2026.84.pdf), Brenn Hill, ESEM 2026
+- [SDD as prescribed and practiced](https://arxiv.org/abs/2608.25202), Agarwal and others, Aug to Nov 2026
+- [A gated spec workflow](https://arxiv.org/pdf/2611.05094), Abdo and Brom, Nov 2026
+- [Spec-driven test generation](https://research.google/pubs/grounding-ai-agents-in-contracts-an-empirical-evaluation-of-spec-driven-test-generation/), Google, 2026
+- [Asking What Matters](https://arxiv.org/pdf/2604.14624), CMU, Apr 2026
+- [The Specification Gap](https://arxiv.org/abs/2603.24284), C. Chacón Sartori, Mar 2026
+- [SLR-Eval](https://arxiv.org/abs/2605.30314), Hamblin and others, revised Nov 2026
+- [Spec2Repo](https://arxiv.org/abs/2612.13254), Dec 2026
+- [TestSuiteBench](https://arxiv.org/abs/2610.13065), Egashira and others, Oct 2026
+- [Overeager coding agents](https://arxiv.org/html/2605.18583), Qu and others, May 2026
+- [Three SDD tools compared](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html), Birgitta Böckeler, Thoughtworks, Oct 2025
+- [Spec Kit through its paces](https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html), Colin Eberhardt, Scott Logic, Nov 2025
+- [its clarify step](https://github.com/github/spec-kit/blob/main/templates/commands/clarify.md), GitHub, about 157,700 stars
+- [OpenSpec](https://github.com/Fission-AI/OpenSpec), about 78,100 stars
+- [mattpocock/skills](https://github.com/mattpocock/skills), Matt Pocock, about 363,000 stars
+- [prototype skill](https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/prototype/SKILL.md), Matt Pocock, about 363,000 stars
+- [Claude Code best practices](https://code.claude.com/docs/en/best-practices.md), Anthropic, live page
+- [How Claude Code is built](https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built), Gergely Orosz, Sep 2025
+- [Shape Up: write the pitch](https://basecamp.com/shapeup/1.5-chapter-06), Basecamp
+- [How to write a PR/FAQ](https://docs.superhuman.com/@colin-bryar/working-backwards-how-write-an-amazon-pr-faq), Colin Bryar, ex-Amazon
+
+## AI engineer
+
+- [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), Anthropic, Dec 2024
+- [Writing tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents), Anthropic, Sep 2025
+- [Three harness patterns](https://claude.com/resources/articles/harnessing-claudes-intelligence), Anthropic, Apr 2026
+- [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), Anthropic, live page
+- [Prompting Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2), Anthropic, live page
+- [Prompting Sonnet 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5), Anthropic, live pages
+- [5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6), Anthropic, live pages
+- [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), Anthropic, live page
+- [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), Anthropic, live page
+- [API errors and retries](https://platform.claude.com/docs/en/api/errors), Anthropic, live page
+- [Contextual retrieval](https://www.anthropic.com/news/contextual-retrieval), Anthropic, Sep 2024
+- [Demystifying evals for agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents), Anthropic, Jan 2026
+- [How six teams evaluate new models](https://claude.com/blog/how-teams-evaluate-new-models), Anthropic with customers, Dec 2026
+- [Prompt engineering](https://developers.openai.com/api/docs/guides/prompt-engineering), OpenAI, live page
+- [Using GPT-6.3](https://developers.openai.com/api/docs/guides/prompt-guidance), OpenAI, live page
+- [Latency optimization](https://developers.openai.com/api/docs/guides/latency-optimization), OpenAI, live page
+- [Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching), OpenAI, live page
+- [Deployment checklist](https://developers.openai.com/api/docs/guides/deployment-checklist), OpenAI, live page
+- [Practical guide to agents](https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/), OpenAI, undated page
+- [Prompt design strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies), Google, live page
+- [Context caching](https://ai.google.dev/gemini-api/docs/caching), Google, live page
+- [Cost-efficient coding agents](https://github.blog/engineering/how-we-make-ai-coding-more-cost-efficient-without-sacrificing-task-quality/), GitHub, 2 Sep 2026
+- [Context handling and model routing](https://github.blog/ai-and-ml/github-copilot/getting-more-from-each-token-how-copilot-improves-context-handling-and-model-routing/), GitHub, 17 Jun 2026
+- [Token efficiency in VS Code](https://code.visualstudio.com/blogs/2026/06/17/improving-token-efficiency-in-github-copilot), Microsoft, 17 Jun 2026
+- [We removed 80% of our agent's tools](https://vercel.com/blog/we-removed-80-percent-of-our-agents-tools), Vercel, Dec 2025
+- [Context engineering lessons](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus), Manus, Jul 2025
+- [Don't build multi-agents](https://cognition.ai/blog/dont-build-multi-agents), Cognition, Jun 2025
+- [12-factor agents](https://github.com/humanlayer/12-factor-agents), HumanLayer, 2025
+- [Building a GenAI platform](https://huyenchip.com/2024/07/25/genai-platform.html), Chip Huyen, Jul 2024
+- [LLM evals FAQ](https://hamel.dev/blog/posts/evals-faq/), Hamel Husain and Shreya Shankar, live page
+- [Prompt injection design patterns](https://simonwillison.net/2025/Jun/13/prompt-injection-design-patterns/), Simon Willison, Jun 2025
+- [Context rot](https://research.trychroma.com/context-rot), Chroma, Jul 2025
+- [Timeouts, retries, jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/), Amazon
+- [Avoiding fallback](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/), Amazon
+- [Handling overload](https://sre.google/sre-book/handling-overload/), Google SRE book
+- [Measuring Agents in Production](https://arxiv.org/abs/2512.04123), ICML 2026 oral
+- [Lost in Multi-Turn Conversation](https://arxiv.org/abs/2505.06120), arXiv
+- [Lost in the Middle](https://arxiv.org/abs/2307.03172), TACL
+- [How Many Instructions at Once](https://arxiv.org/abs/2507.11538), arXiv
+- [Don't Break the Cache](https://arxiv.org/abs/2601.06007), arXiv
+- [Token Budgets](https://arxiv.org/abs/2606.04056), arXiv
+- [Let Me Speak Freely](https://arxiv.org/abs/2408.02442), arXiv
+- [Sufficient Context](https://arxiv.org/abs/2411.06037), ICLR 2025
+- [Google's summary](https://research.google/blog/deeper-insights-into-retrieval-augmented-generation-the-role-of-sufficient-context/), ICLR 2025
+- [BetterBench](https://arxiv.org/abs/2411.12990), NeurIPS 2024 spotlight; arXiv
+- [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825), NeurIPS 2024 spotlight; arXiv
+- [HealthBench](https://arxiv.org/abs/2505.08775), arXiv
+- [GDPval](https://arxiv.org/abs/2510.04374), arXiv
+- [ExpertLongBench](https://arxiv.org/abs/2506.01241), arXiv
+- [OpenTelemetry GenAI conventions](https://github.com/open-telemetry/semantic-conventions-genai), CNCF, v0.1.0 on 21 Nov 2026
+- [setup](https://langfuse.com/self-hosting), Vendors, live pages
+- [size](https://langfuse.com/self-hosting/deployment/docker-compose), Vendors, live pages
+- [licence](https://github.com/langfuse/langfuse/blob/main/LICENSE), Vendors, live pages
+- [masking](https://langfuse.com/docs/observability/features/masking), Vendors, live pages
+- [design](https://arize.com/docs/phoenix/self-hosting/architecture), Vendors, live pages
+- [licence](https://github.com/Arize-ai/phoenix/blob/main/LICENSE), Vendors, live pages
+- [design](https://www.comet.com/docs/opik/self-host/architecture), Vendors, live pages
+- [MLflow](https://mlflow.org/docs/latest/genai/tracing/), Vendors, live pages
+- [llm](https://llm.datasette.io/en/stable/logging.html), Vendors, live pages
+- [October 2026 report](https://www.mend.io/?p=26750)
+
+## Calls to a language model
+
+- [Schema rules](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules), Anthropic, live
+- [Troubleshooting](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting), Anthropic, live
+- [Claude 5.5 and earlier](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models), Anthropic, live
+- [SDK helpers](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/sdk-helpers), Anthropic, live
+- [Strict tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use), Anthropic, live
+- [Streaming](https://platform.claude.com/docs/en/build-with-claude/streaming), Anthropic, live
+- [Streaming refusals](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/handle-streaming-refusals), Anthropic, live
+- [Stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons), Anthropic, live
+- [Refusals and fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback), Anthropic, live
+- [categories](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories), Anthropic, live
+- [Handle errors](https://platform.claude.com/docs/en/api/handle-errors), Anthropic, live
+- [Effort](https://platform.claude.com/docs/en/build-with-claude/effort), Anthropic, live
+- [Thinking configuration](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration), Anthropic, live
+- [API versions](https://platform.claude.com/docs/en/api/versioning), Anthropic, version 21 Oct 2026
+- [Batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing), Anthropic, live
+- [Resumable Messages](https://platform.claude.com/docs/en/build-with-claude/resumption), Anthropic, beta header 8 Oct 2026
+- [Sonnet 5.6 migration](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide), Anthropic, live
+- [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), OpenAI, live
+- [Function calling](https://developers.openai.com/api/docs/guides/function-calling), OpenAI, live
+- [Streaming responses](https://developers.openai.com/api/docs/guides/streaming-responses), OpenAI, live
+- [Background mode](https://developers.openai.com/api/docs/guides/background), OpenAI, live
+- [Reasoning models](https://developers.openai.com/api/docs/guides/reasoning), OpenAI, live
+- [Rate limits](https://developers.openai.com/api/docs/guides/rate-limits), OpenAI, live
+- [Production best practices](https://developers.openai.com/api/docs/guides/production-best-practices), OpenAI, live
+- [Safety best practices](https://developers.openai.com/api/docs/guides/safety-best-practices), OpenAI, live
+- [Structured outputs](https://aistudio.google.com/docs/structured-output), Google, live (docs moved to this address)
+- [Thinking](https://aistudio.google.com/docs/thinking), Google, live
+- [Prompt strategies](https://aistudio.google.com/docs/prompting-strategies), Google, live
+- [API keys](https://aistudio.google.com/docs/api-key), Google, live
+- [Pydantic: JSON](https://pydantic.dev/docs/validation/latest/concepts/json/), Pydantic, live
+- [repo](https://github.com/pydantic/pydantic), Pydantic, live
+- [Pydantic AI: output](https://pydantic.dev/docs/ai/core-concepts/output/), Pydantic, live
+- [Zod: JSON Schema](https://zod.dev/json-schema), Zod, live
+- [repo](https://github.com/colinhacks/zod), Zod, live
+- [re-asking](https://python.useinstructor.com/concepts/reask_validation/), 567 Labs, live
+- [field checks](https://python.useinstructor.com/learning/patterns/field_validation/), 567 Labs, live
+- [repo](https://github.com/567-labs/instructor), 567 Labs, live
+- [AI SDK: structured data](https://ai-sdk.dev/docs/ai-sdk-core/generating-structured-data), Vercel, live
+- [repo](https://github.com/vercel/ai), Vercel, live
+- [AI SDK: stopping streams](https://ai-sdk.dev/docs/advanced/stopping-streams), Vercel, live
+- [AI SDK: resume](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot-resume-streams), Vercel, live
+- [AI SDK: saving messages](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot-message-persistence), Vercel, live
+- [AI SDK: testing](https://ai-sdk.dev/docs/ai-sdk-core/testing), Vercel, live
+- [Idempotent requests](https://docs.stripe.com/api/idempotent_requests), Stripe, live
+- [nginx proxy module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html), nginx, live
+- [Load balancer settings](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html), AWS, live
+- [Error 524](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/), Cloudflare, live
+- [Server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html), WHATWG standard
+- [Using server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events), MDN, 3 Sep 2026
+- [LLM10 Unbounded consumption](https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/), OWASP, 2025
+- [LLM05 Improper output handling](https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/), OWASP, 2025
+- [Let Me Speak Freely](https://arxiv.org/html/2408.02442v3), Tam et al., arXiv, Oct 2024
+- [JSONSchemaBench](https://arxiv.org/html/2501.10868v3), Geng et al., arXiv, Feb 2025
+- [Say What You Mean](https://blog.dottxt.ai/say-what-you-mean.html), Will Kurt, .txt (sells this technique)
+- [The Constraint Tax](https://arxiv.org/abs/2605.26128), J. Ray, arXiv, May 2026
+- [Structured Output Benchmark](https://arxiv.org/html/2604.25359), Singh et al., one author at JigsawStack, arXiv, Apr 2026
+- [When JSON Is Not Enough](https://www.alphaxiv.org/abs/2607.18261.md), Yin Li, Birmingham, preprint, May 2026
+- [Schema-Key Wording](https://aclanthology.org/2026.aacl-long.116.pdf), Yifan Le, AACL, Nov 2026
+- [LLMStructBench](https://arxiv.org/html/2602.14743v1), Tenckhoff et al., HTW Berlin, arXiv, Feb 2026
+- [Response latency](https://arxiv.org/html/2604.06183), Tan et al., CHI, Apr 2026
+- [Worth the Wait?](https://arxiv.org/html/2611.33050), Chen, Zhu, Zheng, arXiv, Nov 2026
+- [SLOT](https://aclanthology.org/2025.emnlp-industry.32/), AWS, EMNLP industry track, Nov 2025
+- [Structured outputs create false confidence](https://boundaryml.com/blog/structured-outputs-create-false-confidence)
+- [repo](https://github.com/BoundaryML/baml)
+- [OpenAI structured outputs](https://simonwillison.net/2024/Aug/6/openai-structured-outputs), Simon Willison, Aug 2024
+
+## Hill climb
+
+- [Automating eval design and hillclimbing with Claude](https://claude.dev/blog/automating-eval-design-and-hillclimbing/)
+- [claude-api skill: hillclimb](https://raw.githubusercontent.com/anthropics/skills/main/skills/claude-api/shared/evals/eval-hillclimb.md)
+- [build-eval](https://raw.githubusercontent.com/anthropics/skills/main/skills/claude-api/shared/evals/build-eval.md)
+- [eval-audit](https://raw.githubusercontent.com/anthropics/skills/main/skills/claude-api/shared/evals/eval-audit.md)
+- [run from a script](https://code.claude.com/docs/en/headless)
+- [CLI flags](https://code.claude.com/docs/en/cli-reference)
+- [clean setup](https://code.claude.com/docs/en/debug-your-config.md)
+- [Claude Code plugin evals](https://code.claude.com/docs/en/plugin-evals)
+- [Adding Error Bars to Evals](https://arxiv.org/html/2411.00640)
+- [A statistical approach to model evals](https://www.anthropic.com/research/statistical-approach-to-model-evals)
+- [Define success and build evals](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests)
+- [Prompt Optimization Is a Coin Flip](https://arxiv.org/html/2604.14585v1)
+- [Reflective optimization of a deep-research agent](https://arxiv.org/pdf/2610.12601)
+- [Optimizing GEPA for production](https://decagon.ai/blog/optimizing-gepa-for-production)
+- [Dash relevance judge with DSPy](https://dropbox.tech/machine-learning/optimizing-dropbox-dash-relevance-judge-with-dspy)
+- [ProTeGi](https://arxiv.org/html/2305.03495)
+- [90x cheaper enterprise agents](https://www.databricks.com/blog/building-state-art-enterprise-agents-90x-cheaper-automated-prompt-optimization)
+- [GEPA and SkillOpt on local reasoning models](https://arxiv.org/pdf/2610.26020)
+- [p1: Better Prompt Optimization with Fewer Prompts](https://arxiv.org/pdf/2604.08801)
+- [GEPA-Curator](https://github.com/gepa-ai/gepa/blob/main/docs/docs/blog/posts/2026-12-08-gepa-curator/index.md)
+- [evals-skills](https://github.com/ai-evals-course/evals-skills)
+- [Automating error analysis](https://hamel.dev/notes/llm/ai-product-engineering/evals-error-analysis.html)
+- [An LLM-as-Judge Won't Save the Product](https://eugeneyan.com/writing/eval-process/)
+- [Who Validates the Validators?](https://arxiv.org/abs/2404.12272)
+- [How to Correctly Report LLM-as-a-Judge Evaluations](https://arxiv.org/html/2511.21140v3)
+- [Judging LLM-as-a-Judge](https://arxiv.org/abs/2306.05685)
+- [CheckEval](https://arxiv.org/abs/2403.18771)
+- [Agreement Without Alignment](https://arxiv.org/pdf/2610.13303)
+- [(Why) Is My Prompt Getting Worse?](https://arxiv.org/html/2311.11123v2)
+- [The reusable holdout](https://research.google/blog/the-reusable-holdout-preserving-validity-in-adaptive-data-analysis/)
+- [GEPA paper](https://arxiv.org/html/2507.19457v2)
+- [gepa-ai/gepa](https://github.com/gepa-ai/gepa)
+- [OPRO](https://arxiv.org/html/2309.03409v3)
+- [APE](https://arxiv.org/abs/2211.01910)
+- [Promptbreeder](https://arxiv.org/html/2309.16797)
+- [MIPRO](https://arxiv.org/html/2406.11695)
+- [TextGrad](https://arxiv.org/abs/2406.07496)
+- [repo](https://github.com/zou-group/textgrad)
+- [SkillOpt](https://arxiv.org/html/2605.23904)
+- [karpathy/autoresearch](https://github.com/karpathy/autoresearch)
+- [prompt optimizer](https://developers.openai.com/api/docs/guides/prompt-optimizer)
+- [deprecations](https://developers.openai.com/api/docs/deprecations)
+- [data-driven optimizer](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/prompts/data-driven-optimizer)
+- [promptfoo](https://github.com/promptfoo/promptfoo)
+- [HealthBench](https://arxiv.org/html/2505.08775v1)
+- [WritingBench](https://arxiv.org/abs/2503.05244)
+- [Art or Artifice?](https://arxiv.org/abs/2309.14556)
+
+## ML engineer
+
+- [Rules of Machine Learning](https://developers.google.com/machine-learning/guides/rules-of-ml), Google, no date shown
+- [The ML Test Score](https://storage.googleapis.com/gweb-research2023-media/pubtools/4156.pdf), Breck and others, Google, IEEE Big Data 2017
+- [Hidden Technical Debt in ML Systems](https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html), Sculley and others, NeurIPS 2015
+- [Leakage and the reproducibility crisis](https://reproducible.cs.princeton.edu/), Kapoor and Narayanan, Princeton, table of May 2024
+- [Operationalizing ML](https://arxiv.org/abs/2209.09125), Shankar and others, 2022
+- [150 successful ML models](https://blog.acolyer.org/2019/10/07/150-successful-machine-learning-models/), Bernardi and others, Booking.com, KDD 2019
+- [copy of the paper](https://blog.kevinhu.me/2021/04/25/25-Paper-Reading-Booking.com-Experiences/bernardi2019.pdf), Bernardi and others, Booking.com, KDD 2019
+- [Raising the bar on ML deployment safety](https://www.uber.com/us/en/blog/raising-the-bar-on-ml-model-deployment-safety/), Uber, 30 October 2025
+- [Guidelines for high-quality ML solutions](https://docs.cloud.google.com/architecture/guidelines-for-developing-high-quality-ml-solutions), Google Cloud, no date shown
+- [First rule of ML](https://eugeneyan.com/writing/first-rule-of-ml/), Eugene Yan, September 2021
+- [How to test ML code](https://eugeneyan.com/writing/testing-ml/), Eugene Yan, September 2020
+- [Why ML projects fail to reach production](https://www.infoq.com/presentations/ml-pitfalls), Wenjie Zi, Grammarly, QCon, January 2025
+- [mle-workflow skill](https://github.com/affaan-m/ECC/blob/main/skills/mle-workflow/SKILL.md), ECC, 332k stars, file last changed July 2026
+- [Common pitfalls](https://scikit-learn.org/stable/common_pitfalls.html), scikit-learn 1.10 (68.8k stars)
+- [Cross-validation](https://scikit-learn.org/stable/modules/cross_validation.html), scikit-learn 1.10
+- [Probability calibration](https://scikit-learn.org/stable/modules/calibration.html), scikit-learn 1.10
+- [Decision threshold](https://scikit-learn.org/stable/modules/classification_threshold.html), scikit-learn 1.10
+- [Over-fitting in model selection](https://www.jmlr.org/papers/volume11/cawley10a/cawley10a.pdf), Cawley and Talbot, JMLR 2010
+- [Modern techniques are data hungry](https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:10.1186/1471-2288-14-137&resultType=core&format=json), van der Ploeg and others, 2014
+- [Sample size for evaluation](https://doi.org/10.1136/bmj-2023-074821), Riley and others, BMJ 2024
+- [Pervasive label errors](https://arxiv.org/abs/2103.14749), Northcutt and others, NeurIPS 2021
+- [To SMOTE or not](https://arxiv.org/abs/2201.08528), Elor and Averbuch-Elor, 2022
+- [Harm of imbalance corrections](https://arxiv.org/abs/2202.09101), van den Goorbergh and others, 2022
+- [Calibration of neural networks](https://arxiv.org/abs/1706.04599), Guo and others, ICML 2017
+- [Hidden stratification](https://arxiv.org/abs/1909.12475), Oakden-Rayner and others, 2019
+- [Underspecification](https://arxiv.org/abs/2011.03395), D'Amour and others, Google, 2020
+- [CheckList](https://arxiv.org/abs/2005.04118), Ribeiro and others, ACL 2020
+- [Failing Loudly](https://arxiv.org/abs/1810.11953), Rabanser and others, NeurIPS 2019
+- [Model persistence](https://scikit-learn.org/stable/model_persistence.html), scikit-learn 1.10
+- [Why trees still win on tables](https://arxiv.org/abs/2207.08815), Grinsztajn and others, 2022
+- [TabArena](https://arxiv.org/html/2506.16791v4), Erickson and others, NeurIPS 2025
+- [TabReD](https://arxiv.org/abs/2406.19380), Rubachev and others, 2024
+- [TabPFN-3 report](https://arxiv.org/abs/2605.13986), Prior Labs, May 2026
+- [TabPFN repo](https://github.com/PriorLabs/TabPFN), Prior Labs, 8.7k stars
+- [M5 accuracy competition](https://statmodeling.stat.columbia.edu/wp-content/uploads/2021/10/M5_accuracy_competition.pdf), Makridakis and others
+- [Chronos-2](https://arxiv.org/html/2510.15821), Amazon, October 2025
+- [Are we really making progress?](https://arxiv.org/abs/1907.06902), Ferrari Dacrema and others, RecSys 2019
+- [Neural vs matrix factorization](https://arxiv.org/abs/2005.09683), Rendle and others, 2020
+- [Battle of the Backbones](https://arxiv.org/abs/2310.19909), Goldblum and others, NeurIPS 2023
+- [Tuning Playbook](https://github.com/google-research/tuning_playbook), Google researchers, 30.5k stars
+- [Recipe for training neural nets](https://karpathy.github.io/2019/04/25/recipe/), Andrej Karpathy, April 2019
+- [Careful with causal reading of SHAP](https://shap.readthedocs.io/en/latest/example_notebooks/overviews/Be%20careful%20when%20interpreting%20predictive%20models%20in%20search%20of%20causal%20insights.html), Microsoft authors, with the maker of SHAP
+- [SHAP repo](https://github.com/shap/shap), 26.0k stars
+- [Problems with Shapley values](https://arxiv.org/abs/2002.11097), Kumar and others, ICML 2020
+- [The disagreement problem](https://arxiv.org/abs/2202.01602), Krishna and others, TMLR 2024
+- [Stop explaining black boxes](https://arxiv.org/abs/1811.10154), Cynthia Rudin, 2019
+- [InterpretML](https://github.com/interpretml/interpret), Microsoft, 7.0k stars
+- [Permutation importance](https://scikit-learn.org/stable/modules/permutation_importance.html), scikit-learn
+- [Fairness in ML](https://fairlearn.org/main/user_guide/fairness_in_machine_learning.html), Fairlearn, 2.3k stars
+- [EU AI Act overview](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai), European Commission
+- [Fine-tuned encoders vs prompts](https://arxiv.org/html/2602.06370), Valdes Gonzalez, February 2026
+- [Best of both worlds](https://arxiv.org/abs/2610.24260), Walmart, October 2026
+- [Right-sizing models](https://www.salesforce.com/news/stories/cutting-inference-spend-by-right-sizing-models/), Salesforce, July 2026
+- [SetFit](https://huggingface.co/blog/setfit), Hugging Face, September 2022
+- [Distilling step by step](https://arxiv.org/abs/2305.02301), Hsieh and others, ACL Findings 2023
+- [ModernBERT](https://arxiv.org/abs/2412.13663), Warner and others, December 2024
+- [LLM labels in analysis](https://arxiv.org/abs/2306.04746), Egami and others, NeurIPS 2023
+- [Training on Claude outputs](https://support.claude.com/en/articles/12326764-can-i-use-my-outputs-to-train-an-ai-model), Anthropic
+- [OpenAI usage policies](https://openai.com/policies/usage-policies/), OpenAI, in force 20 November 2026
+- [Silent failures in agentic data science](https://arxiv.org/abs/2610.14115), CWI Amsterdam, October 2026, revised December
+- [Chasing the public score](https://arxiv.org/abs/2604.20200), UC Santa Cruz and others, April 2026
+- [RewardHackingAgents](https://arxiv.org/abs/2603.11337), University of Waterloo, March 2026
