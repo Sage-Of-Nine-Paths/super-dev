@@ -2,7 +2,7 @@
 
 MongoDB accepts any shape unless you tell it otherwise. So the rules that a SQL table gives for free must be written down here.
 
-Everything marked "tried" was run on MongoDB 9.0.9.
+Everything marked "tried" was run on MongoDB 9.0.9. The rest comes from the manual.
 
 ## One document, or two collections?
 
@@ -26,9 +26,11 @@ Design from the reads. List the screens and jobs that need this data, then:
 
 - Add a `$jsonSchema` validator: required fields, types, allowed values, and `maxItems` for lists.
 - `createCollection` does not change a collection that exists (error 48). Use `collMod`. It replaces the whole validator, so read the old one first and send both parts. If the app sets this up when it starts, it will also run on the live database at the next release. Say so in the plan.
-- On a collection that has data: count the bad ones first with `find({ $nor: [ <validator> ] })`. Then start with `validationLevel: "moderate"`. Tried: a new bad document is refused, an old bad one can still be changed.
+- On a collection that has data: count the bad ones first with `find({ $nor: [ <validator> ] })`. Then start with `validationLevel: "moderate"`. Tried: a new bad document is refused, an old bad one can still be changed. So `moderate` and `strict` do not prove that the old ones are good. From 9.0 on, when all are clean, the level `constraint` checks every document and then guarantees it.
 - A unique index works between documents, not inside one list. Tried: the same value went twice into one list. Use `uniqueItems: true` in the validator, and a condition in the update, such as `ids: { $ne: id }`. A list that may not grow past a number in the same document: `$expr: { $lte: [{ $size: "$ids" }, "$seats"] }`. Tried: both refused with error 121.
 - "Only one per user" needs a **unique index**. Tried without it: two requests that first looked and then inserted stored two documents. With it, the second got error 11000. Catch that error, and do not send its number as the HTTP status.
+- Before you build a unique index on data that exists, count the doubles. The build finds them only at its end.
+- **Documents that delete themselves (TTL index):** one without the date, or with the date as text, stays for ever, without an error. Require a real date in the validator. It can run late, so if an expired one must not be seen, filter by date too. A new TTL index on old data starts a huge delete: clear in batches first.
 - A unique index treats a missing field as `null`. Tried: one missing and one `null` already clash. If the field is optional, add `partialFilterExpression: { field: { $type: "string" } }`.
 - Money is whole cents, or `Decimal128`. Not a plain number with a point. Tried: 0.1 added ten times gives 0.9999999999999999.
 - Dates are `Date`, not text.
@@ -43,7 +45,7 @@ Design from the reads. List the screens and jobs that need this data, then:
 
 ## Queries
 
-- **Index order: equal, sort, range.** Tried with 50,000 documents and a limit of 10: without an index it read 50,000 documents, with `{ customer: 1, at: -1 }` it read 10.
+- **Index order: equal, sort, range.** If the range leaves very few documents, range before sort can be better. Try both. Tried with 50,000 documents and a limit of 10: without an index it read 50,000 documents, with `{ customer: 1, at: -1 }` it read 10.
 - Check with `.explain("executionStats")`: `totalDocsExamined` should be close to `nReturned`. `COLLSCAN` means it read everything.
 - In an aggregation, put `$match` first, and `$limit` right after `$sort`. `$project` at the end is enough.
 - `$lookup` needs an index on `foreignField`. Without one it can read the whole other collection for each document. Tried with 1,000 into 2,000: 322 ms without, 10 ms with.
@@ -58,7 +60,7 @@ Design from the reads. List the screens and jobs that need this data, then:
 - One document changes as a whole or not at all. So put what must change together in one document.
 - Put the condition in the update: `updateOne({ _id, stock: { $gt: 0 } }, { $inc: { stock: -1 } })`. `modifiedCount` is 0 when sold out.
 - Do not load, change and save the whole document. It wipes out what somebody else saved in between.
-- Several documents that must change together: a transaction. It needs a replica set. Keep it short, and give every operation the `session`. Tried: an operation without it stayed when the rest was undone.
+- Several documents that must change together: a transaction. It needs a replica set. Keep it short, and give every operation the `session`. Do not build an index at a busy time: the build and open transactions wait for each other. Tried: an operation without it stayed when the rest was undone.
 - **A transaction alone does not protect a limit over many documents.** Tried with 40 refunds of 100 at once on a payment of 1,000: 4,000 went back. Two transactions that only add new documents do not see each other. Write to the parent first, such as `$inc` on a counter in the payment. Then one of them must wait and try again: 1,000 went back. Use `withTransaction`, which tries again by itself. Often simpler: keep the total in the parent, and change it with a condition.
 
 ## Connections

@@ -1,6 +1,6 @@
 # SQL
 
-Everything marked "tried" was run on PostgreSQL 18.7, with real parallel connections. MySQL was not run.
+Everything marked "tried" was run on PostgreSQL 18.7, with real parallel connections. MySQL was not run. The rest comes from the manuals.
 
 Defaults for a repo that has no style yet. Otherwise the repo wins.
 
@@ -24,6 +24,7 @@ Defaults for a repo that has no style yet. Otherwise the repo wins.
 - PostgreSQL does not index a foreign key by itself. MySQL does.
 - With 200,000 rows, page 3,800 by `OFFSET` took 23 ms and by "after this id" 0.2 ms.
 - Column order: the ones compared with `=`, then the sort, then ranges.
+- An index on a column that changes all the time, such as `last_seen_at`, makes each change cost more.
 - `(a, b)` also serves a filter on `a`. A second index on `a` alone only slows writes.
 - A function on the column, `lower(email)`, needs an index on that same expression.
 - Rows that are mostly skipped, such as deleted ones: an index with `WHERE deleted_at IS NULL` in PostgreSQL and SQLite.
@@ -41,8 +42,12 @@ Defaults for a repo that has no style yet. Otherwise the repo wins.
 ## Migrations on a big table
 
 - PostgreSQL: `CREATE INDEX CONCURRENTLY`, outside a transaction. Add a check or foreign key as `NOT VALID`, then `VALIDATE` it. Set `lock_timeout`, so a waiting migration does not stop everyone. Tried: while a migration waited for one long transaction, a plain read waited too, for as long as that lasted. With `lock_timeout` the migration gave up and the read took 1 ms.
-- MySQL: ask for `ALGORITHM=INSTANT` or `INPLACE, LOCK=NONE`. It then refuses instead of quietly locking.
-- A required column: add it as optional, fill it, then make it required.
+- A `CREATE INDEX CONCURRENTLY` that fails leaves an `INVALID` index. It slows writes, and a unique one can still refuse rows. Look for it after the migration (`pg_index.indisvalid`), drop it and build again.
+- **A foreign key also locks the parent table.** So a new, empty child table can stop writes on a busy parent. Name the parent in the plan, and set `lock_timeout` here too.
+- Give up quickly and try again, instead of one long wait for a lock.
+- **A required column:** add it as optional and fill it. Then, on a large PostgreSQL table: from version 18, add the not-null constraint as `NOT VALID`, then `VALIDATE` it. Before 18: `CHECK (c IS NOT NULL) NOT VALID`, `VALIDATE`, `SET NOT NULL`, then drop the check. `SET NOT NULL` alone reads the whole table while everybody waits.
+- A `CHECK` looks at its own row only. A rule over several rows needs a unique index, a lock or a condition.
+- MySQL: ask for `ALGORITHM=INSTANT` or `INPLACE, LOCK=NONE`. It then refuses instead of quietly locking. `INSTANT` works only a limited number of times per table (64 in 8.4). A foreign key in place needs `foreign_key_checks` off, else the table is copied. A `VARCHAR` that grows past 255 bytes needs a copy.
 
 ## Connections
 

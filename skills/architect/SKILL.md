@@ -63,7 +63,7 @@ A few calls at the same time are fine. A few in a row are not.
 **What to avoid:**
 - an endpoint for one field, or one per button
 - one endpoint with many switches that does everything
-- a new endpoint that is a copy of an old one with one field more. Extend the old one: a new optional field breaks nobody.
+- a new endpoint that is a copy of an old one with one field more. Extend the old one: a new optional field is safe if leaving it out works exactly as before. A new limit, default or error for the old callers is not.
 - polling, when the change can come with the answer of the action
 - work in the request that the user does not wait for, such as sending an email. Put it in the queue that the repo has.
 
