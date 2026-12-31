@@ -63,3 +63,5 @@ Each takes 10 seconds to 2 minutes. Run timing tests on a quiet computer.
 **Replays.** One agent followed the guide on the shop and filed three screen bugs. Each showed up 2 of 2 times, and each video ended on the screenshot.
 
 **Weak networks, 2026-12-30.** One Sonnet agent with only the guide chose all five cases for buying, and slow 4G, slow 3G and unstable for browsing. It found the double order after a lost answer (replayed 3 of 3 times), the endless "Paying…", and the empty list without a message.
+
+**Data expert.** A small shop with nine planted database mistakes, one Sonnet agent per run. First run: 7 of 9, and it never read the Supabase pages. After the guide made that step firm, a fresh agent read them and found 7 of 9: it caught the price in a float, and did not report the lost rows of the way back. That step is firmer now and was not run again. The counter row that all orders update needs two connections, and PGlite has one.

@@ -62,6 +62,13 @@ known = set(re.search(r"\{(.+?)\}", "".join(subprocess.run([sys.executable, "-B"
 named = {c for t in guides.values() for c in re.findall(r"(?:`|^ *)ut ([a-z-]+)", t, re.M)}
 assert named and named <= known, sorted(named - known)
 assert set(recall.KEYS) <= set(re.findall(r"\w+", re.search(r"^Columns: .*", guides["experts.md"], re.M).group())), "a column without an expert"
+import live  # noqa: E402
+front, pinned = open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8").read(), json.load(open(os.path.join(os.path.dirname(UT), "tools.json")))["skills"]
+for f in os.listdir(os.path.join(REF, "experts")):
+    assert "references/experts/" + f in front and f[:-3] in live.BY_EXPERT, "an expert that nobody sends: " + f
+assert {n for t in guides.values() for n in re.findall(r"`ut skill ([a-z-]+)", t)} <= set(pinned), "a guide names a skill that cannot be fetched"
+assert all(re.fullmatch("[0-9a-f]{40}", s["commit"]) and s["by"] and s["license"] for s in pinned.values()), "a skill that can change under us"
+assert live.area_of({"expert": "data", "kind": "performance"}) == "database"
 
 
 def ut(*a, data=None, ok=True, cwd=None):

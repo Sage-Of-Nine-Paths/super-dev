@@ -1576,7 +1576,8 @@ def cmd_skill(a):
             git("fetch", "-q", "--depth", "1", "--filter=blob:none", s["repo"], s["commit"], cwd=tmp)
             git("config", "remote.origin.url", s["repo"], cwd=tmp)
             git("config", "remote.origin.promisor", "true", cwd=tmp)
-            git("checkout", "-q", s["commit"], "--", *s["paths"], cwd=tmp)
+            git("sparse-checkout", "set", "--no-cone", *["/" + p for p in s["paths"]], cwd=tmp)
+            git("checkout", "-q", s["commit"], cwd=tmp)  # with the paths given here instead, git asks for the files one by one
             shutil.rmtree(os.path.join(tmp, ".git"))
             os.rename(tmp, home)
         finally:

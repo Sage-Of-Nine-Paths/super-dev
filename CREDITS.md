@@ -72,4 +72,5 @@ The eight workflow skills build on [pstack](https://github.com/cursor/plugins/tr
 | [Paul Bakaus](https://github.com/pbakaus) | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) |
 | [specular-org](https://github.com/specular-org) | [specular-org/Specular](https://github.com/specular-org/Specular) |
 | [umputun](https://github.com/umputun) | [umputun/ralphex](https://github.com/umputun/ralphex) |
+| [Supabase](https://github.com/supabase) | [Postgres best practices](https://github.com/supabase/agent-skills), as shipped in [openai/plugins](https://github.com/openai/plugins) |
 | [Vercel](https://github.com/vercel-labs) | [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) |

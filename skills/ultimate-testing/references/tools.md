@@ -23,7 +23,7 @@
 | Dead code | `knip`, `vulture` |
 | Which code holds memory | `memlab`, `memray` |
 
-`ut skill NAME` fetches an expert skill at a fixed commit: `security-audit` (Cloudflare), `security-review` (Anthropic), `web-interface-guidelines` (Vercel), `impeccable` (Paul Bakaus). Read them as advice. Do not run their scripts.
+`ut skill NAME` fetches an expert skill at a fixed commit: `security-audit` (Cloudflare), `security-review` (Anthropic), `web-interface-guidelines` (Vercel), `impeccable` (Paul Bakaus), `postgres` (Supabase, from OpenAI's plugins). Read them as advice. Do not run their scripts.
 
 ## Why pins matter
 

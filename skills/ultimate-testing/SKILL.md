@@ -107,6 +107,7 @@ Start them in one message, up to the number `ut init` printed. `ut pace` gives a
 |---|---|
 | [flows](references/experts/flows.md) | broken paths, odd orders, races, chat turns |
 | [performance](references/experts/performance.md) | slow tails, limits, API and database calls |
+| [data](references/experts/data.md) | tables that do not fit, do not grow, or let wrong data in. Migrations that cannot go live or back |
 | [network](references/experts/network.md) | slow 4G and 3G, lost connections, double payments. Picks tests by what the feature does |
 | [memory](references/experts/memory.md) | leaks, threads, garbage collection |
 | [security](references/experts/security.md) | attack paths, secrets, bad dependencies |
@@ -118,7 +119,7 @@ Start them in one message, up to the number `ut init` printed. `ut pace` gives a
 | integration, in [queue](references/queue.md) | the feature breaking the rest of the app. Needs the user's yes |
 | [product](references/experts/product.md) | if the numbers are good, next to the best companies. Works alone and last |
 
-Add `promises` for money, data, access or parsing. Add `performance` and `memory` for servers and hot paths. Add `network` for every feature that people use over the internet, and always for money, forms, uploads and chat. Add `security` for input, login, money or private data.
+Add `data` when a table, migration, model or query changes. Add `promises` for money, data, access or parsing. Add `performance` and `memory` for servers and hot paths. Add `network` for every feature that people use over the internet, and always for money, forms, uploads and chat. Add `security` for input, login, money or private data.
 
 ## Verify it yourself
 

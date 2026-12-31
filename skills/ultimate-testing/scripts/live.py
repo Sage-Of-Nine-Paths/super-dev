@@ -9,7 +9,7 @@ AREAS = [("flows", "Main flows"), ("functions", "Functions"), ("integration", "F
          ("security", "Security"), ("screens", "Screens"), ("code", "Code health"), ("prompts", "AI prompts"), ("ci", "CI")]
 LAYERS = ["smoke", "isolated", "integration", "e2e", "review", "ci"]
 ASK = {"integration": "Run the integration tests now?", "ci": "Run the CI tests on this machine now?"}
-BY_EXPERT = {"flows": "flows", "promises": "functions", "performance": "speed", "network": "network", "memory": "memory", "security": "security",
+BY_EXPERT = {"flows": "flows", "promises": "functions", "data": "database", "performance": "speed", "network": "network", "memory": "memory", "security": "security",
              "ui": "screens", "production": "code", "cleaner": "code", "ai": "prompts", "integration": "integration", "product": "speed"}
 BY_KIND = {"flow": "flows", "security": "security", "performance": "speed", "memory": "memory", "prompt": "prompts", "ux": "screens"}
 OVER = ("pass", "fail", "flaky", "skipped")
@@ -608,7 +608,7 @@ def cmd_replay(a):
 # ---------- dashboard
 
 def area_of(f):
-    return "network" if f["expert"] == "network" else BY_KIND.get(f["kind"]) or BY_EXPERT.get(f["expert"]) or "code"
+    return BY_EXPERT[f["expert"]] if f["expert"] in ("network", "data") else BY_KIND.get(f["kind"]) or BY_EXPERT.get(f["expert"]) or "code"
 
 
 def metric_area(m):
