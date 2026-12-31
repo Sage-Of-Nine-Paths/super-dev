@@ -420,6 +420,8 @@ def write_test(flow, name, ts=True):
             line = "await %s.%s;" % (finds(t, weak), "click()" if "click" in s else "hover()" if "hover" in s else "%s(%s)" % ("fill" if "fill" in s else "selectOption", typed(s["value"])))
         else:
             u.die("unknown step " + json.dumps(s))
+        if s.get("answer") not in (None, False):  # Playwright presses Cancel when nobody answers a pop-up
+            body.append("  page.once('dialog', (d) => d.accept(%s));" % ("" if s["answer"] is True else typed(str(s["answer"]))))
         body += ["  await test.step(%s, async () => {" % js(s["name"]), "    " + line, "  });"] if s.get("name") else ["  " + line]
     to = urlsplit(flow["url"])
     start = (to.path or "/") + ("?" + to.query if to.query else "")

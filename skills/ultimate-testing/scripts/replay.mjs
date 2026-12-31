@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync, execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { launch, driver, local } from './lib.mjs';
+import { launch, driver, reply, local } from './lib.mjs';
 const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, times: { type: 'string', default: '2' }, cwd: { type: 'string' }, 'allow-host': { type: 'string' } } });
 const spec = JSON.parse(fs.readFileSync(positionals[0], 'utf8')), flow = spec.flow, bug = flow.bug, times = Math.max(2, +o.times); flow.steps ||= []; // a bug that shows when the page opens needs no steps
 if (!flow.app && !local(flow.url) && o['allow-host'] !== new URL(flow.url).hostname) { console.error('refused: not a local target. Get the user\'s OK, then pass --allow-host'); process.exit(2); }
@@ -31,7 +31,7 @@ async function attempt(film) {
   const ctx = await browser.newContext({ viewport: size, reducedMotion: 'reduce', ...(film && { recordVideo: { dir: o.out, size: { width: width + width % 2, height: height + height % 2 } } }) });
   if (film) await ctx.addInitScript(overlay);
   const page = await ctx.newPage(), { find, act, settle } = driver(page, ctx, flow.url, { allow: o['allow-host'] }), show = (f, ...a) => film && page.evaluate(([f, a]) => window.__utShow?.[f](...a), [f, a]).catch(() => {});
-  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  page.on('dialog', (d) => reply(page, d));
   let status = 200; page.on('response', (x) => { if (x.request().isNavigationRequest() && x.frame() === page.mainFrame()) status = x.status(); });
   const t0 = Date.now(), r = { seen: false, failed_step: 'open the page', steps: [] }, stamp = (name) => r.steps.push({ name, at: +((Date.now() - t0) / 1000).toFixed(1) });
   try {

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { launch, driver, drop, local, NET } from './lib.mjs';
+import { launch, driver, reply, drop, local, NET } from './lib.mjs';
 import { DEV } from './page.mjs';
 const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, cases: { type: 'string' }, seed: { type: 'string', default: '1' }, storage: { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'allow-host': { type: 'string' } } });
 const stop = (m) => { console.error(m); process.exit(2); }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -35,7 +35,7 @@ const isApi = (r) => ['xhr', 'fetch'].includes(r.resourceType()), writes = (r) =
 /** A fresh browser profile on the flow, with what the page asked for and what it shows. */
 async function visit({ wait = 8000, block = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, storageState: o.storage, serviceWorkers: block ? 'block' : 'allow' }), page = await ctx.newPage(), d = driver(page, ctx, flow.url, { allow: o['allow-host'] });
-  page.setDefaultTimeout(wait); page.setDefaultNavigationTimeout(90000); page.on('dialog', (x) => { said.push(x.message()); x.dismiss().catch(() => {}); });
+  page.setDefaultTimeout(wait); page.setDefaultNavigationTimeout(90000); page.on('dialog', (x) => { said.push(x.message()); reply(page, x); });
   const open = new Map(), sent = [], errors = [], said = []; let last = Date.now();
   page.on('request', (r) => { if (LIVE.has(r.resourceType())) return; const e = { r, id: idOf(r), at: Date.now(), idem: Object.entries(r.headers()).find(([k]) => /idempoten/i.test(k))?.[1] || r.postData() || '' }; sent.push(e); open.set(r, e); });
   for (const e of ['requestfinished', 'requestfailed']) page.on(e, (r) => { if (open.has(r)) { open.get(r).ok = e === 'requestfinished'; open.get(r).end = last = Date.now(); open.delete(r); } });

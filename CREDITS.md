@@ -50,9 +50,9 @@ The eight workflow skills build on [pstack](https://github.com/cursor/plugins/tr
 
 | Lab | Their work |
 |---|---|
-| [Anthropic](https://github.com/anthropics) | [anthropics/claude-code-playground](https://github.com/anthropics/claude-code-playground), [anthropics/rattle](https://github.com/anthropics/rattle), [anthropics/sandbox-runtime](https://github.com/anthropics/sandbox-runtime), [anthropics/single-agent-loop-kit](https://github.com/anthropics/single-agent-loop-kit), [anthropics/claude-code-security-review](https://github.com/anthropics/claude-code-security-review) |
+| [Anthropic](https://github.com/anthropics) | [anthropics/claude-code-playground](https://github.com/anthropics/claude-code-playground), [anthropics/rattle](https://github.com/anthropics/rattle), [anthropics/sandbox-runtime](https://github.com/anthropics/sandbox-runtime), [anthropics/single-agent-loop-kit](https://github.com/anthropics/single-agent-loop-kit), [anthropics/claude-code-security-review](https://github.com/anthropics/claude-code-security-review), [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official), [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) |
 | [Google and Google DeepMind](https://github.com/google-deepmind) | [google-deepmind/amplio](https://github.com/google-deepmind/amplio), [google-gemini/demolab](https://github.com/google-gemini/demolab), [google/anneal](https://github.com/google/anneal) |
-| [Microsoft and GitHub](https://github.com/microsoft) | [microsoft/FreeHand](https://github.com/microsoft/FreeHand) |
+| [Microsoft and GitHub](https://github.com/microsoft) | [microsoft/FreeHand](https://github.com/microsoft/FreeHand), [performance antipatterns](https://learn.microsoft.com/en-us/azure/architecture/antipatterns/) |
 | [OpenAI](https://github.com/openai) | [openai/mcpfs](https://github.com/openai/mcpfs), [openai/openai-codemod](https://github.com/openai/openai-codemod), [openai/skills](https://github.com/openai/skills), [openai/symphony](https://github.com/openai/symphony) |
 
 ## Tools

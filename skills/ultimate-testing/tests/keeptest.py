@@ -205,6 +205,8 @@ def live():
     def flow(path="/", last="Paid Ann{unique}"):
         return json.dumps({"url": urls["good"] + path, "steps": [{"name": "Name", "fill": {"label": "Name"}, "value": "Ann{unique}"}, {"name": "Pay", "click": {"role": "button", "name": "Pay now"}}, {"name": "Paid", "expect": {"text": last}}]})
 
+    ask = keep.write_test({"url": "http://localhost:1/", "steps": [{"click": "b", "answer": True}, {"click": "b", "answer": "it's old"}, {"click": "b", "answer": False}, {"expect": "p"}]}, "x")[0]
+    assert ask.count("page.once('dialog'") == 2 and "d.accept()" in ask and 'd.accept("it\'s old")' in ask, ask
     SPEC = keep.write_test(json.loads(flow()), "buy")[0]
 
     def new():

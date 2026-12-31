@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, execSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { launch, driver, local } from './lib.mjs';
+import { launch, driver, reply, local } from './lib.mjs';
 
 const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
   out: { type: 'string' }, with: { type: 'string' }, url: { type: 'string' }, reset: { type: 'string' },
@@ -64,7 +64,7 @@ async function play(engine) {
     const small = { viewport: { width: 390, height: 844 }, hasTouch: true }; // Playwright cannot fake a whole phone in Firefox
     const ctx = await browser.newContext(o.phone ? devices[PHONE[engine]] || small : { viewport: { width, height } });
     const page = await ctx.newPage(), { act, settle } = driver(page, ctx, base, { touch: o.phone });
-    page.on('dialog', (d) => d.dismiss().catch(() => {}));
+    page.on('dialog', (d) => reply(page, d));
     page.on('pageerror', (e) => r.errors.push(String(e).slice(0, 200)));
     let now = 'open the page';
     try {

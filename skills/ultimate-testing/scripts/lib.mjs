@@ -23,6 +23,8 @@ export async function drop(route, reached, hold = async () => {}) {
   if (reached) await route.fetch({ maxRedirects: 0 }).catch(() => {});
   await hold(); await route.abort(reached ? 'connectionreset' : 'internetdisconnected').catch(() => {});
 }
+/** The page asked something in a pop-up of the browser. The step says the answer: true, false or a text. Without one it is "Cancel", as nobody agreed. */
+export const reply = (page, d) => { const a = page.utAnswer; return (a === undefined || a === false ? d.dismiss() : d.accept(a === true ? undefined : String(a))).catch(() => {}); };
 export function driver(page, ctx, base, { touch = false, allow } = {}) {
   page.setDefaultTimeout(8000);
   // A test of a local app stays local: no step runs on another host, where it could type test logins into a real page.
@@ -37,7 +39,7 @@ export function driver(page, ctx, base, { touch = false, allow } = {}) {
   const ready = async (t) => { const el = find(t); await el.waitFor(); home(); return el; }; // the page can leave by itself while a step waits for its element
   let cdp, net = null; const line = async (offline) => { if (!cdp) { cdp = await ctx.newCDPSession(page); await cdp.send('Network.enable'); } await cdp.send('Network.emulateNetworkConditions', { offline, ...(net || { latency: 0, downloadThroughput: -1, uploadThroughput: -1 }) }); };
   async function act(s) {
-    home();
+    home(); page.utAnswer = s.answer;
     if (s.mock) { await page.unroute(s.mock).catch(() => {}); // fake a server answer: {"mock": "**/api/x", "status": 500, "json": {...}, "delay": 3000}
       if (!s.off) await page.route(s.mock, async (r) => { if (s.delay) await new Promise((k) => setTimeout(k, s.delay)); if (s.status || s.json !== undefined) await r.fulfill({ status: s.status || 200, json: s.json ?? {} }).catch(() => {}); else await r.continue().catch(() => {}); }); }
     else if (s.offline !== undefined) { if (net) await line(s.offline); await ctx.setOffline(s.offline); } // the slow line would win over "offline"

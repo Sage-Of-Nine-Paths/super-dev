@@ -11,7 +11,7 @@ Goal: see every screen a user sees, find what is broken, then what is cluttered.
      {"name": "coupon", "fill": {"label": "Coupon"}, "value": "SAVE10"},
      {"name": "applied", "expect": {"text": "10% off"}}]}
    ```
-   Steps: `goto`, `click`, `fill`, `press`, `hover`, `select`, `wait` (ms), `expect` (add `"gone": true` for hidden). Find things by `role`, `label`, `text`, `testid`, or a CSS string.
+   Steps: `goto`, `click`, `fill`, `press`, `hover`, `select`, `wait` (ms), `expect` (add `"gone": true` for hidden). A step that opens a pop-up of the browser needs an answer: `"answer": true` for OK, a text to type, or `false`. Without it the answer is Cancel. `popups` in the result shows what was asked, and `downloads` the files that the page saved. Find things by `role`, `label`, `text`, `testid`, or a CSS string.
 2. Record: `ut exec --name ui-cart -- node {SKILL}/scripts/browser.mjs flow.json --axe`. Repeat with `--phone`: phone size, real touch, slow processor, slow 4G. `--slow 3g` slows down only the network.
 3. It saves a picture each time the page paints, so short in-between states are kept. Read `contact-sheet.png` first. Open single frames only where something looks off. `frames.json` gives the time and step of each frame.
 4. The result lists console errors, failed requests, repeated API calls and accessibility problems. `slow_frames` names the script and line that froze the page. `react` shows which components ran without need, for each step.

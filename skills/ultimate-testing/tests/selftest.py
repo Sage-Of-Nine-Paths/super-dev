@@ -68,9 +68,8 @@ for f in os.listdir(os.path.join(REF, "experts")):
     assert "references/experts/" + f in front and f[:-3] in live.BY_EXPERT, "an expert that nobody sends: " + f
 assert {n for t in guides.values() for n in re.findall(r"`ut skill ([a-z-]+)", t)} <= set(pinned), "a guide names a skill that cannot be fetched"
 assert all(re.fullmatch("[0-9a-f]{40}", s["commit"]) and s["by"] and s["license"] for s in pinned.values()), "a skill that can change under us"
-beside = os.path.join(HERE, "..", "..", "database")  # missing when somebody copied this skill alone
-for d in [beside] if os.path.isdir(beside) else []:
-    for page in [os.path.join(d, "SKILL.md"), *(os.path.join(d, "references", x) for x in os.listdir(os.path.join(d, "references")))]:
+for d in (os.path.join(HERE, "..", "..", x) for x in ("database", "architect")):  # missing when somebody copied this skill alone
+    for page in [os.path.join(w, x) for w, _, names in os.walk(d) for x in names if x.endswith(".md")]:
         for link in re.findall(r"\]\((?!http)([^)#]+)", open(page, encoding="utf-8").read()):
             assert os.path.exists(os.path.join(os.path.dirname(page), link)), "%s links to nothing: %s" % (page, link)
 assert live.area_of({"expert": "data", "kind": "performance"}) == "database"

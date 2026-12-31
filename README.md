@@ -11,12 +11,12 @@ In Claude Code:
 /plugin install super-dev@super-dev
 ```
 
-Or copy the two main skills:
+Or copy the three main skills:
 
 ```bash
 git clone https://github.com/Sage-Of-Nine-Paths/super-dev
 mkdir -p ~/.claude/skills
-cp -r super-dev/skills/ultimate-testing super-dev/skills/database ~/.claude/skills/
+cp -r super-dev/skills/ultimate-testing super-dev/skills/database super-dev/skills/architect ~/.claude/skills/
 ```
 
 Then ask: "test the checkout flow with ultimate-testing".
@@ -39,6 +39,8 @@ Tests any app in any language with parallel expert agents.
 - **Teaches you from your own bugs**, with up to three short lessons and a question each.
 - **Tests in Firefox and WebKit too**, the engine of Safari, if you choose them. The default is Chromium.
 - **Checks your tables** when a change touches them: do they fit, do they hold 100 times more, do they keep wrong data out, and can the change go back?
+- **Checks your API design.** It counts the calls behind each click, and finds data that nobody uses. It also asks if a new tool or language is needed.
+- **Walks through the changed screens as different users**, made for your feature. Each says what they expect before they click. Your requirement decides who is right.
 - **Keeps away from your live database.** If a setting leads to one, nothing starts. With your yes it can read one, one small query at a time.
 - **Remembers bugs** and replays them later, so an old bug cannot come back quietly.
 
@@ -57,6 +59,14 @@ Helps the agent design tables and write queries, for SQL and MongoDB. It reads h
 - **Changes tables in safe steps**, with a way back. It never writes to a live database.
 
 The data expert of ultimate-testing then checks the work against the same rules.
+
+## architect
+
+Decides how a feature is built, before the code is written. It follows your repo and keeps things small.
+
+- **One call or more?** It starts from what people do on the screen. What belongs together comes together, and nothing that nobody uses.
+- **Your stack first.** A new language, service or database needs a short proposal, a second agent that argues against it, and your yes.
+- **A place for fixed data**: in the code, the database or file storage.
 
 ## The other skills
 

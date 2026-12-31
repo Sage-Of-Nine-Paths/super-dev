@@ -8,6 +8,9 @@ This skill is our own text and code. The ideas come from these people and teams.
 | [Jesse Vincent, Superpowers](https://github.com/obra/superpowers) | see a test fail first, evidence before claims, finish by cleaning up |
 | [Supabase, Postgres best practices](https://github.com/openai/plugins/tree/main/plugins/build-web-apps/skills/supabase-best-practices) (MIT), shipped by OpenAI | the PostgreSQL rules of the data expert. Fetched at a fixed commit, read only. |
 | [MongoDB, agent skills](https://github.com/mongodb/agent-skills) (Apache-2.0) | ideas for the MongoDB page of our `database` skill. Read only, nothing is installed. |
+| [Microsoft, performance antipatterns](https://learn.microsoft.com/en-us/azure/architecture/antipatterns/) | the two opposite mistakes of the architect: many small calls, and data that nobody uses |
+| [Anthropic, architecture critic](https://github.com/anthropics/claude-plugins-official) (Apache-2.0) and [system design](https://github.com/anthropics/knowledge-work-plugins) (Apache-2.0) | the question "do we need this?", one use is no reason for a layer. Read only. |
+| [Addy Osmani, agent-skills](https://github.com/addyosmani/agent-skills) (MIT) | add to an API, do not change it. One error shape. Read only. |
 | [Cloudflare, security-audit](https://github.com/cloudflare/security-audit-skill) (MIT) | the checker is never the finder, name attacker and damage, repeat runs. Fetched at a fixed commit. |
 | [Anthropic, security-review](https://github.com/anthropics/claude-code-security-review) (MIT) | attack categories, false-alarm filter. Fetched at a fixed commit. |
 | [Anthropic, prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) | the prompt checklist |

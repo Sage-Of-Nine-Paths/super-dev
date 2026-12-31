@@ -1,6 +1,6 @@
 ---
 name: ultimate-testing
-description: Tests any app, in any language, end to end with scripts and parallel expert agents. Traces each click or request through API, database and cache, and measures latency (p50 to p99.99), load limits, memory, leaks, garbage collection, page speed and single functions. For a fix or change it compares old and new code side by side, with the parts that rely on it, to show what got slower or broke. Also covers weak networks, API contracts, security, AI attacks, dead code, UI, other browsers and Android. Remembers old bugs and replays them. Finds the line or commit at fault, and films screen bugs. Fixes bugs on request, and writes and repairs Playwright tests. The main agent proves every finding, and says what was not measured. Runs at the machine's pace, with a live dashboard. Asks before integration and CI tests. Use when asked to test, benchmark, load test, trace, audit or find bugs in an app, feature or function, to check that a change broke nothing or added no latency, or to ask why something is slow or fails.
+description: Tests any app, in any language, with scripts and parallel expert agents. Traces each click or request through API, database and cache, and measures latency (p50 to p99.99), load limits, memory, leaks, garbage collection, page speed and single functions. For a fix or change it compares old and new code side by side, with the parts that rely on it, to show what got slower or broke. Also covers API design, simulated users, weak networks, API contracts, security, AI attacks, dead code, UI, other browsers and Android. Remembers old bugs and replays them. Finds the line or commit at fault, and films screen bugs. Fixes bugs on request, and writes and repairs Playwright tests. The main agent proves every finding, and says what was not measured. Has a live dashboard. Asks before integration and CI tests. Use when asked to test, benchmark, load test, trace, audit or find bugs in an app, feature or function, to check that a change broke nothing or added no latency, or to ask why something is slow or fails.
 ---
 
 # Ultimate testing
@@ -42,7 +42,7 @@ All routes begin with Start and end with Finish.
 
 1. `ut init --feature checkout --goal "A shopper can pay once, for the right amount." --mode standard`. For a web page, ask once if Firefox and Safari's engine should be tested too. See [browsers](references/browsers.md). The default is Chromium only.
 2. Read the README, manifests, entry points, routes, data layer and tests. Write or update two files in `.ultimate-testing/`:
-   - `map.md`, under 80 lines: parts, how they talk, start and test commands, outside services, trust boundaries. List each store, queue, cache, schedule, file, device and model, with the command that shows its state.
+   - `map.md`, under 80 lines: parts, how they talk, start and test commands, outside services, trust boundaries. List each store, queue, cache, schedule, file, device and model, with the command that shows its state. If there is a requirement or ticket, copy what it decides under `## Decided`, with its place.
    - `flows.json`: three to seven flows, most important first.
      ```json
      {"flows": [{"id": "checkout", "name": "Buyer pays for a cart", "priority": "P0",
@@ -108,6 +108,7 @@ Start them in one message, up to the number `ut init` printed. `ut pace` gives a
 | [flows](references/experts/flows.md) | broken paths, odd orders, races, chat turns |
 | [performance](references/experts/performance.md) | slow tails, limits, API and database calls |
 | [data](references/experts/data.md) | tables that do not fit, do not grow, or let wrong data in. Migrations that cannot go live or back |
+| [architect](references/experts/architect.md) | too many API calls, data nobody uses, tools and layers that the repo does not need |
 | [network](references/experts/network.md) | slow 4G and 3G, lost connections, double payments. Picks tests by what the feature does |
 | [memory](references/experts/memory.md) | leaks, threads, garbage collection |
 | [security](references/experts/security.md) | attack paths, secrets, bad dependencies |
@@ -116,10 +117,11 @@ Start them in one message, up to the number `ut init` printed. `ut pace` gives a
 | [cleaner](references/experts/cleaner.md) | dead and unfinished code, lint |
 | [ai](references/experts/ai.md) | prompt conflicts and benchmarks |
 | [ui](references/experts/ui.md) | every screen, clutter, accessibility |
+| [personas](references/experts/personas.md) | what each kind of user expects of the changed screens, next to what happens. You make them for the feature, and judge |
 | integration, in [queue](references/queue.md) | the feature breaking the rest of the app. Needs the user's yes |
 | [product](references/experts/product.md) | if the numbers are good, next to the best companies. Works alone and last |
 
-Add `data` when a table, migration, model or query changes. Add `promises` for money, data, access or parsing. Add `performance` and `memory` for servers and hot paths. Add `network` for every feature that people use over the internet, and always for money, forms, uploads and chat. Add `security` for input, login, money or private data.
+Add `data` when a table, migration, model or query changes. Add `architect` when an endpoint, a call to one, a package, a service or a language is new or changes. Add `personas` when people see or touch something that changes. Add `promises` for money, data, access or parsing. Add `performance` and `memory` for servers and hot paths. Add `network` for every feature that people use over the internet, and always for money, forms, uploads and chat. Add `security` for input, login, money or private data.
 
 ## Verify it yourself
 

@@ -12,7 +12,7 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { launch, driver, local, ut } from './lib.mjs';
+import { launch, driver, reply, local, ut } from './lib.mjs';
 import { listen, cls, median, DEV } from './page.mjs';
 const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
   out: { type: 'string' }, url: { type: 'string' }, repeat: { type: 'string' }, explore: { type: 'string' }, seed: { type: 'string', default: '1' }, name: { type: 'string' },
@@ -32,7 +32,7 @@ const [width, height] = o.viewport.split('x').map(Number);
 /** A fresh, empty browser profile with the probe in it. */
 async function visit(b, { react = false } = {}) {
   const ctx = await b.newContext({ ...(o.phone ? devices['Pixel 7'] : { viewport: { width, height } }), storageState: o.storage }), page = await ctx.newPage(), { got, cdp } = await listen(page, ctx, { react });
-  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  page.on('dialog', (d) => reply(page, d));
   const d = driver(page, ctx, base, { touch: o.phone, allow: o['allow-host'] });
   if (o.phone) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); // what Lighthouse uses for a phone
   if (o.slow || o.phone) await d.act({ slow: o.slow || '4g' });
@@ -41,12 +41,15 @@ async function visit(b, { react = false } = {}) {
 const { page, got, cdp, act, settle } = await visit(browser, { react: true });
 await cdp.send('Performance.enable'); await cdp.send('HeapProfiler.enable');
 
-let step = 'load'; const marks = [[0, 'load']], seenUrls = [], calls = [], problems = [], frames = [], t0 = Date.now(); let last = '';
+let step = 'load', action = 'load'; const marks = [[0, 'load']], seenUrls = [], calls = [], sent = new Map(), problems = [], asked = [], files = [], frames = [], t0 = Date.now(); let last = '';
 const at = () => Date.now() - t0;
-page.on('request', (r) => { seenUrls.push(r.url()); if (['xhr', 'fetch'].includes(r.resourceType())) calls.push({ step, at: at(), method: r.method(), url: r.url(), body: r.postData() ? crypto.createHash('sha1').update(r.postData()).digest('hex').slice(0, 8) : '' }); });
-page.on('response', (r) => { if (r.status() >= 400) problems.push({ step, type: 'http ' + r.status(), text: r.url() }); });
+page.on('request', (r) => { seenUrls.push(r.url()); if (['xhr', 'fetch'].includes(r.resourceType())) { const c = { step, action, at: at(), method: r.method(), url: r.url(), body: r.postData() ? crypto.createHash('sha1').update(r.postData()).digest('hex').slice(0, 8) : '' }; calls.push(c); sent.set(r, c); } });
+page.on('requestfinished', (r) => { const c = sent.get(r); if (!c) return; r.sizes().then((z) => { c.kb = Math.round(z.responseBodySize / 102.4) / 10; }).catch(() => {}); });
+page.on('response', (r) => { const c = sent.get(r.request()); if (c) c.end = at(); if (r.status() >= 400) problems.push({ step, type: 'http ' + r.status(), text: r.url() }); });
 page.on('console', (m) => { if (m.type() === 'error') problems.push({ step, type: 'console', text: m.text().slice(0, 300) }); });
 page.on('pageerror', (e) => problems.push({ step, type: 'exception', text: String(e).slice(0, 300) }));
+page.on('download', (d) => { const f = { step, name: d.suggestedFilename() }; files.push(f); d.failure().then((e) => { if (e) f.failed = e; }).catch(() => {}); });
+page.on('dialog', (d) => asked.push({ step, type: d.type(), text: d.message().slice(0, 300), answer: d.type() === 'alert' ? 'OK' : page.utAnswer ?? 'cancelled, since the step gives no "answer"' }));
 const leakMode = !!o.repeat, res = { url: base, ok: true };
 cdp.on('Page.screencastFrame', (f) => { // Chrome sends one frame per paint, so in-between states are kept
   cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
@@ -54,7 +57,7 @@ cdp.on('Page.screencastFrame', (f) => { // Chrome sends one frame per paint, so 
   const name = String(frames.length).padStart(5, '0') + '.jpg'; fs.writeFileSync(path.join(out, 'frames', name), Buffer.from(f.data, 'base64')); const ms = Math.round(f.metadata.timestamp * 1000 - t0); frames.push({ file: name, at: ms, step: marks.findLast(([t]) => t <= ms)?.[1] || 'load' });
 });
 const cast = (on) => cdp.send(on ? 'Page.startScreencast' : 'Page.stopScreencast', on ? { format: 'jpeg', quality: 55, maxWidth: 1000, everyNthFrame: 1 } : {});
-async function runFlow() { for (const [i, s] of flow.steps.entries()) { step = nameOf(s, i); marks.push([at(), step]); await act(s); await settle(); } }
+async function runFlow() { for (const [i, s] of flow.steps.entries()) { step = nameOf(s, i); if (!s.expect && !s.wait) action = step; marks.push([at(), step]); await act(s); await settle(); } }
 const nameOf = (s, i) => s.name || `${i + 1}:${Object.keys(s)[0]}`;
 /** Turn what one run sent into numbers. runMarks: [[clock ms, step]] */
 function digest(list, runMarks) {
@@ -167,8 +170,11 @@ if (!leakMode) await cast(false).catch(() => {});
 const wall = marks.map(([t, n]) => [t + t0, n]), dev = got.some((g) => g.t === 'react' && g.dev) || seenUrls.some((x) => DEV.some(([r]) => r.test(x)));
 res.react = react(got, wall);
 await page.screenshot({ path: path.join(out, 'final.png'), fullPage: true }).catch(() => {});
-const dup = {}; for (const c of calls) { const k = `${c.step} | ${c.method} ${c.url} ${c.body}`; dup[k] = (dup[k] || 0) + 1; }
-Object.assign(res, { api_calls: calls.length, repeated_calls_in_one_step: Object.fromEntries(Object.entries(dup).filter(([, n]) => n > 1)), problems: [...new Map(problems.map((p) => [p.type + p.text, p])).values()].slice(0, 40), frames: frames.length, out });
+/** Per action (a step that only waits is not one): how many calls, how much came back, and the most calls of which each began only after another was answered. */
+const byStep = {}; for (const c of calls) { const s = byStep[c.action] ||= { calls: 0, in_a_row: 0, kb: 0, list: [] }; c.nth = 1 + Math.max(0, ...s.list.filter((x) => x.end <= c.at).map((x) => x.nth)); s.list.push(c); s.calls++; s.kb = Math.round((s.kb + (c.kb || 0)) * 10) / 10; s.in_a_row = Math.max(s.in_a_row, c.nth); }
+for (const s of Object.values(byStep)) delete s.list;
+const dup = {}; for (const c of calls) { const k = `${c.action} | ${c.method} ${c.url} ${c.body}`; dup[k] = (dup[k] || 0) + 1; }
+Object.assign(res, { api_calls: calls.length, ...(calls.length && { calls_by_step: byStep }), ...(asked.length && { popups: asked.slice(0, 20) }), ...(files.length && { downloads: files.slice(0, 20) }), repeated_calls_in_one_step: Object.fromEntries(Object.entries(dup).filter(([, n]) => n > 1)), problems: [...new Map(problems.map((p) => [p.type + p.text, p])).values()].slice(0, 40), frames: frames.length, out });
 if (frames.length) { // one picture of up to 24 states, so an agent reads one image
   const pick = [...new Set(Array.from({ length: 24 }, (_, i) => Math.round(i * (frames.length - 1) / 23)))].map((i) => frames[i]);
   const esc = (s) => s.replace(/[<&]/g, (c) => ({ '<': '&lt;', '&': '&amp;' })[c]);

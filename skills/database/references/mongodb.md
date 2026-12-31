@@ -25,10 +25,12 @@ Design from the reads. List the screens and jobs that need this data, then:
 ## Rules
 
 - Add a `$jsonSchema` validator: required fields, types, allowed values, and `maxItems` for lists.
+- `createCollection` does not change a collection that exists (error 48). Use `collMod`. It replaces the whole validator, so read the old one first and send both parts. If the app sets this up when it starts, it will also run on the live database at the next release. Say so in the plan.
 - On a collection that has data: count the bad ones first with `find({ $nor: [ <validator> ] })`. Then start with `validationLevel: "moderate"`. Tried: a new bad document is refused, an old bad one can still be changed.
+- A unique index works between documents, not inside one list. Tried: the same value went twice into one list. Use `uniqueItems: true` in the validator, and a condition in the update, such as `ids: { $ne: id }`. A list that may not grow past a number in the same document: `$expr: { $lte: [{ $size: "$ids" }, "$seats"] }`. Tried: both refused with error 121.
 - "Only one per user" needs a **unique index**. Tried without it: two requests that first looked and then inserted stored two documents. With it, the second got error 11000. Catch that error, and do not send its number as the HTTP status.
-- A unique index treats a missing field as `null`. Tried: one missing and one `null` already clash. Use a partial index if the field is optional.
-- Money is whole cents, or `Decimal128`. Not a plain number with a point.
+- A unique index treats a missing field as `null`. Tried: one missing and one `null` already clash. If the field is optional, add `partialFilterExpression: { field: { $type: "string" } }`.
+- Money is whole cents, or `Decimal128`. Not a plain number with a point. Tried: 0.1 added ten times gives 0.9999999999999999.
 - Dates are `Date`, not text.
 - **Types must match.** Tried: a search for the number `5` does not find the text `"5"`, and gives no error. The same goes for an `ObjectId` and its text. So an id that points to another collection has exactly its type.
 
@@ -44,7 +46,7 @@ Design from the reads. List the screens and jobs that need this data, then:
 - **Index order: equal, sort, range.** Tried with 50,000 documents and a limit of 10: without an index it read 50,000 documents, with `{ customer: 1, at: -1 }` it read 10.
 - Check with `.explain("executionStats")`: `totalDocsExamined` should be close to `nReturned`. `COLLSCAN` means it read everything.
 - In an aggregation, put `$match` first, and `$limit` right after `$sort`. `$project` at the end is enough.
-- `$lookup` needs an index on `foreignField`. Without one it can read the whole other collection for each document.
+- `$lookup` needs an index on `foreignField`. Without one it can read the whole other collection for each document. Tried with 1,000 into 2,000: 322 ms without, 10 ms with.
 - Name the fields that you want. A document can be large.
 - Several documents by id: one `find({ _id: { $in: ids } })`. Many writes: one `bulkWrite`.
 - `/^smith/` can use an index. `/smith/i` cannot do so well: use a collation or a search index.
@@ -56,7 +58,8 @@ Design from the reads. List the screens and jobs that need this data, then:
 - One document changes as a whole or not at all. So put what must change together in one document.
 - Put the condition in the update: `updateOne({ _id, stock: { $gt: 0 } }, { $inc: { stock: -1 } })`. `modifiedCount` is 0 when sold out.
 - Do not load, change and save the whole document. It wipes out what somebody else saved in between.
-- Several documents that must change together: a transaction. It needs a replica set. Keep it short, and give every operation the `session`.
+- Several documents that must change together: a transaction. It needs a replica set. Keep it short, and give every operation the `session`. Tried: an operation without it stayed when the rest was undone.
+- **A transaction alone does not protect a limit over many documents.** Tried with 40 refunds of 100 at once on a payment of 1,000: 4,000 went back. Two transactions that only add new documents do not see each other. Write to the parent first, such as `$inc` on a counter in the payment. Then one of them must wait and try again: 1,000 went back. Use `withTransaction`, which tries again by itself. Often simpler: keep the total in the parent, and change it with a condition.
 
 ## Connections
 

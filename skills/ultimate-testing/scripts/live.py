@@ -10,7 +10,7 @@ AREAS = [("flows", "Main flows"), ("functions", "Functions"), ("integration", "F
 LAYERS = ["smoke", "isolated", "integration", "e2e", "review", "ci"]
 ASK = {"integration": "Run the integration tests now?", "ci": "Run the CI tests on this machine now?"}
 BY_EXPERT = {"flows": "flows", "promises": "functions", "data": "database", "performance": "speed", "network": "network", "memory": "memory", "security": "security",
-             "ui": "screens", "production": "code", "cleaner": "code", "ai": "prompts", "integration": "integration", "product": "speed"}
+             "ui": "screens", "personas": "screens", "production": "code", "architect": "code", "cleaner": "code", "ai": "prompts", "integration": "integration", "product": "speed"}
 BY_KIND = {"flow": "flows", "security": "security", "performance": "speed", "memory": "memory", "prompt": "prompts", "ux": "screens"}
 OVER = ("pass", "fail", "flaky", "skipped")
 
