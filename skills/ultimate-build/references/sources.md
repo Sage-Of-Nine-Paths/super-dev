@@ -700,3 +700,20 @@ This skill is our own text and code. We read these works, and the ideas come fro
 - [Silent failures in agentic data science](https://arxiv.org/abs/2610.14115), CWI Amsterdam, October 2026, revised December
 - [Chasing the public score](https://arxiv.org/abs/2604.20200), UC Santa Cruz and others, April 2026
 - [RewardHackingAgents](https://arxiv.org/abs/2603.11337), University of Waterloo, March 2026
+
+## UI and UX
+
+- [frontend-design skill](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md), Anthropic
+- [Delightful frontends](https://developers.openai.com/blog/designing-delightful-frontends-with-gpt-5-4) and [frontend prompt](https://developers.openai.com/api/docs/guides/frontend-prompt), OpenAI
+- [Impeccable](https://github.com/pbakaus/impeccable), 134,562 stars: app screens apart from landing pages, and 63 checks
+- [Taste Skill](https://github.com/Leonxlnx/taste-skill), 135,832 stars: signs in texts
+- [Harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps), Anthropic, March 2026: a separate judge that opens the page
+- [Design system benchmark](https://21st.dev/benchmarks/design-system), November 2026: which parts agents rebuild although they exist
+- [Prevent drift in your design system](https://www.figma.com/blog/how-to-prevent-drift-in-your-design-system/), Figma, December 2026
+- [Web interface guidelines](https://vercel.com/design/guidelines), Vercel
+- GOV.UK Design System: [spacing](https://design-system.service.gov.uk/styles/spacing/), [layout](https://design-system.service.gov.uk/styles/layout/), [buttons](https://design-system.service.gov.uk/components/button/), [tables](https://design-system.service.gov.uk/components/table/)
+- Nielsen Norman Group: [proximity](https://www.nngroup.com/articles/gestalt-proximity/), [visual hierarchy](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/), [empty states](https://www.nngroup.com/articles/empty-state-interface-design/), [data tables](https://www.nngroup.com/articles/data-tables/)
+- [Button usage](https://carbondesignsystem.com/components/button/usage/), IBM Carbon, and [buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), Apple
+- [Behind the design refresh](https://linear.app/now/behind-the-latest-design-refresh), Linear, March 2026
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), W3C
+- Lighthouse, Google: [settings](https://github.com/GoogleChrome/lighthouse/blob/main/core/config/default-config.js), [scoring](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring), [why runs differ](https://github.com/GoogleChrome/lighthouse/blob/main/docs/variability.md)

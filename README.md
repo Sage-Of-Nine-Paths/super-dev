@@ -25,7 +25,7 @@ Then ask: "build coupons with ultimate-build", or "test the checkout flow with u
 
 Builds a feature from idea to working code, in any repo and language.
 
-- **Wakes only the experts the feature needs**, and writes down why: product manager, architect, database, security, frontend, operations, AI, ML, and one who asks what can be left out.
+- **Wakes only the experts the feature needs**, and writes down why: product manager, architect, database, security, UI/UX designer, frontend, operations, AI, ML, and one who asks what can be left out.
 - **They design apart, then disagree with proof.** A suggestion goes only to the experts it touches. After two rounds the main agent decides. You decide what is hard to undo.
 - **Asks you a few questions once**, together, each with a suggestion.
 - **Writes code the way your repo does**: names, structure, classes or functions, patterns. It reads that from your code first.

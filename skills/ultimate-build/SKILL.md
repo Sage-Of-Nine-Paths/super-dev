@@ -1,6 +1,6 @@
 ---
 name: ultimate-build
-description: "Builds a feature from idea to working code. Wakes only the experts the feature needs (product manager, architect, database, security, frontend, operations, AI, ML, simplicity), lets them design, disagree and settle with proof, asks the user a few important questions once, then plans, builds, reviews and trims. Works in any repo and language, and keeps its notes outside the repo. Use for \"build this feature\", \"implement this\", \"plan and build\", \"add X to the app\", \"here is the PRD\", or to continue an earlier build. For testing code that exists, use ultimate-testing. For a design question alone, use architect or database."
+description: "Builds a feature from idea to working code. Wakes only the experts the feature needs (product manager, architect, database, security, UI/UX designer, frontend, operations, AI, ML, simplicity), lets them design, disagree and settle with proof, asks the user a few important questions once, then plans, builds, reviews and trims. Works in any repo and language, and keeps its notes outside the repo. Use for \"build this feature\", \"implement this\", \"plan and build\", \"add X to the app\", \"here is the PRD\", or to continue an earlier build. For testing code that exists, use ultimate-testing. For a design question alone, use architect or database."
 ---
 
 # Ultimate build
@@ -45,7 +45,7 @@ More agents do not make a clear feature better. We tried it on a small web app. 
 
 **Medium path:**
 1. Step 1 in short form. Then read "Before the build" in the page of each topic that it touches, and answer those lists yourself.
-2. Wake an expert only for risk, or where you see two good answers and the wrong one costs days. Give that expert the question, and no opinion of yours.
+2. A new screen wakes `ui`. Wake another expert only for risk, or where you see two good answers and the wrong one costs days. Give that expert the question, and no opinion of yours.
 3. Design, contract and plan fit on one page together: `design.md`, with the contract in `contract.md`. No `plan.md`. Where something is saved in more than one step, or an outside part is called, let a fresh agent look for gaps (step 7).
 4. Sort the worries (step 5), decisions (step 6), build (step 8), check (step 9), report (step 11). Of step 10 do `ub leads`, the cuts and the last reading yourself. Set these steps: views, decisions, build, check, tidy, report, finished.
 
@@ -57,7 +57,8 @@ More agents do not make a clear feature better. We tried it on a small web app. 
 | `architect` | new endpoint, module, library, service, job, or a change that others call. Also fills the [style card](references/conventions.md). |
 | `database` | anything new is stored, or a query changes |
 | `security` | new input, right, secret, private data, money, upload, outside call, or a model that reads strangers' text |
-| `frontend` | something visible changes. For a native app also [mobile](references/mobile.md). |
+| `ui` | a new screen, dialog or visible part. Always for these, also on medium. Copies the look of the app or the style the user gave, and keeps the rest clean |
+| `frontend` | something visible works in a new way: data, states, forms. For a native app also [mobile](references/mobile.md). |
 | `operations` | new outside call, job, queue, setting, paid service, data format, or risky release |
 | `ai` | a language model is called, or a prompt or tool text changes |
 | `ml` | something is trained, tuned, or predicted from data |
@@ -215,7 +216,7 @@ Start these at the same time. Nobody changes the repo. A check that has to run o
 - **The accepted pitches:** you measure them, the same way as the pitch says. Missing the floor is a problem. Missing the stretch goal is fine.
 - **`ub leads`** (unfinished code, names used once, copies, other naming style) and **the lint and type checks of the repo**, only on our files.
 
-**How many:** medium gets one fresh agent, who gets the pages of all topics it touches and tries to break the feature: wrong input, other user, twice, at once, half done, an outside part that fails or lies, old data, a lot of data. Large gets one per woken expert.
+**How many:** medium gets one fresh agent, who gets the pages of all topics it touches and tries to break the feature: wrong input, other user, twice, at once, half done, an outside part that fails or lies, old data, a lot of data. Large gets one per woken expert. **With a new screen, one more fresh agent gets only [ui](references/personas/ui.md)** and works with the running app and pictures.
 
 Save the state of every woken expert, or `ub set` will not go on: `ub done NAME,NAME answered|nothing|not-run --after`. One fresh agent for several topics counts for all of them. If security or database did not run on a large feature, stop and tell the user.
 
