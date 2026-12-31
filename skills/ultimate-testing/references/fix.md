@@ -9,6 +9,8 @@ Use this when the user says "fix it", "fix all serious bugs" or names a bug. Onl
 - **a cause and the right result:** `ut verdict ID verified --proof "..." --cause "..." --expected "..."`. The cause names the wrong line and why it is wrong. "It returns NaN" is the symptom.
 - **a steady replay** that shows it every time. See [replay](replay.md).
 
+Run `ut board --fixes`. If two fixes contradict each other, settle that first, as in [when fixes clash](experts.md#when-fixes-clash). Whoever writes the fix follows the decided one.
+
 Show the user the list. Ask which ones, and ask by name about those that touch a main flow. No replay is possible? Then say so, and offer the fix as a suggestion only.
 
 Flow checks and replay scripts must read the address from `UT_URL`, such as `${UT_URL:-http://localhost:3000}`. Otherwise they would test the old app, and `ut fix check` refuses them.

@@ -373,6 +373,22 @@ def cmd_recall(a):
 LOCAL = r"(?:localhost|127\.0\.0\.1|\[::1\]|(?:[\w-]+\.)+(?:localhost|test))"
 
 
+def main_fork():
+    """The commit where this branch left the main branch."""
+    for b in ("origin/HEAD", "origin/main", "origin/master", "main", "master"):
+        sha = u.git("merge-base", "HEAD", b, cwd=u.ROOT, check=False)
+        if re.fullmatch(r"[0-9a-f]{40,64}", sha):
+            return sha
+    return None
+
+
+def base_of(d):
+    """The commit before this change."""
+    run, fork = u.rjson(os.path.join(d, "run.json"), {}), main_fork()
+    start = run.get("commit") or "HEAD"
+    return run.get("base") or fork and u.git("merge-base", start, fork, cwd=u.ROOT, check=False) or start
+
+
 def changed_files(d):
     """Files that differ from the main branch, or changed since the run began, with uncommitted work."""
     if not u.IS_GIT:
@@ -380,11 +396,7 @@ def changed_files(d):
     ask = lambda *a: [x for x in u.git(*a, "-z", cwd=u.ROOT, check=False).decode(errors="replace").split("\0") if x]
     run = u.rjson(os.path.join(d, "run.json"), {})
     bases = {run.get("commit") or "HEAD", run.get("base") or run.get("commit") or "HEAD"}
-    for b in ("origin/HEAD", "origin/main", "origin/master", "main", "master"):
-        sha = u.git("merge-base", "HEAD", b, cwd=u.ROOT, check=False)
-        if re.fullmatch(r"[0-9a-f]{40,64}", sha):
-            bases.add(sha)
-            break
+    bases |= {main_fork()} - {None}
     out = set(ask("ls-files", "--others", "--exclude-standard"))
     for b in bases:
         out |= set(ask("diff", "--name-only", "--diff-filter=d", b))

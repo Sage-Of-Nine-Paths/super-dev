@@ -120,7 +120,7 @@ with tempfile.TemporaryDirectory() as repo:
     assert os.path.exists(tree + "/.ultimate-testing/checks/c.sh")
     open(tree + "/a.py", "a").write("z = 3\n")
     ut("gate", cwd=tree)  # commands from inside a worktree reach the same run
-    bad = {"expert": "e", "title": "T", "kind": "bug", "severity": "high", "claim": "c", "evidence": "e", "file": "a.py", "line": 99}
+    bad = {"expert": "e", "title": "T", "kind": "bug", "severity": "high", "claim": "c", "evidence": "e", "file": "a.py", "line": 99, "quote": "y = 2"}
     assert "outside" in ut("finding", data=json.dumps(bad), ok=False)
     for wrong in (dict(bad, line="x"), dict(bad, title=5), "text"):
         assert "REFUSED" in ut("finding", data=json.dumps(wrong), ok=False) and "Traceback" not in ut("finding", data=json.dumps(wrong), ok=False)
@@ -128,7 +128,11 @@ with tempfile.TemporaryDirectory() as repo:
     assert "ASK FIRST" in out
     fid = out[:8]
     ut("vote", fid, "refute", "--expert", "e", "--reason", "own", ok=False)
-    ut("vote", fid, "refute", "--expert", "f", "--reason", "r")
+    assert "copied from" in ut("finding", data=json.dumps(dict(bad, line=2, title="No quote", quote=None)), ok=False)
+    assert "copied from" in ut("finding", data=json.dumps(dict(bad, line=2, title="Made up", quote="delete_user(id)")), ok=False)
+    assert "vote unsure" in ut("vote", fid, "refute", "--expert", "f", "--reason", "r", ok=False)
+    assert "vote unsure" in ut("vote", fid, "refute", "--expert", "f", "--reason", "r", "--at", "a.py:1", "--quote", "if safe:", ok=False)
+    ut("vote", fid, "refute", "--expert", "f", "--reason", "r", "--at", "a.py:1", "--quote", "x = 1")
     assert "not checked" in ut("finish", ok=False), "a high finding goes to the main agent even when voted down"
     ut("verdict", fid, "verified", "--proof", "ran it with token=hunter2pass")
     ut("exec", "--name", "x", "--", "true", "--password=hunter2pass")
@@ -349,7 +353,7 @@ with tempfile.TemporaryDirectory() as repo:
     keep = open(repo + "/ages.py").read()
     put("ages.py", "x = 1\n"), ut("gate", "--label", "after", ok=False)
     log = ut("exec", "--name", "p", "--", "echo", "password=pw5secret").split("log ")[1].strip(" ]\n")
-    find = lambda line, **k: ut("finding", data=json.dumps(dict({"expert": "e", "title": "T", "kind": "bug", "severity": "high", "claim": "c", "evidence": "see " + log + ".", "file": "n", "line": line}, **k)))
+    find = lambda line, **k: ut("finding", data=json.dumps(dict({"expert": "e", "title": "T", "kind": "bug", "severity": "high", "claim": "c", "evidence": "see " + log + ".", "file": "n", "line": line, "quote": "0"}, **k)))
     put("n", "0\n" * 9)
     assert "ASK FIRST" in find(1, fix_files=["./ages.py"])
     assert "already" not in find(8) and "already" in find(8), "the same mistake in two places is two findings"
@@ -404,17 +408,48 @@ with tempfile.TemporaryDirectory() as repo:
     ut("covered", "files,flows", "all", "na", "--why", "a text file")
     assert "no result: t1" in ut("finish", ok=False)
     ut("step", "t1", "skipped", "--note", "x")
-    ut("finding", data=json.dumps({"title": "T", "claim": "c", "severity": "high", "kind": "bug", "file": "a.txt", "line": 1, "evidence": ["e"], "expert": "security-2", "fix": "f"}))
+    ut("finding", data=json.dumps({"title": "T", "claim": "c", "severity": "high", "kind": "bug", "file": "a.txt", "line": 1, "quote": "x", "evidence": ["e"], "expert": "security-2", "fix": "f"}))
     first = open(state + "current").read()
     bug = json.loads(open(state + "runs/" + first + "/findings.jsonl").readline())["id"]
     ut("vote", bug, "confirm", "--expert", "security", "--reason", "a.txt:1"), ut("step", "security-2-review", "pass")
-    ut("verdict", bug, "verified", "--proof", "p", "--cause", "c at a.txt:1", "--expected", "e"), ut("finish")
+    ut("verdict", bug, "verified", "--proof", "p", "--cause", "c at a.txt:1", "--expected", "e")
+    other = ut("finding", data=json.dumps({"title": "U", "claim": "c", "severity": "low", "kind": "bug", "file": "a.txt", "line": 1, "quote": "x", "evidence": ["e"], "expert": "flows", "fix": "the opposite of f"}))[:8]
+    ut("decide", bug, other, "--fix", "both", "--why", "w", "--by", "experts", ok=False)
+    ut("verdict", other, "verified", "--proof", "p")
+    out = ut("board", "--fixes")
+    assert "SAME PLACE as " + other in out and "SAME PLACE as " + bug in out and "the opposite of f" in out, out
+    ut("decide", bug, other, "--fix", "one fix for both", "--why", "it solves both", "--by", "experts")
+    assert "the opposite of f" not in ut("board", "--fixes")
+    ut("finish")
+    report = open(state + "runs/" + first + "/REPORT.md").read()
+    assert report.count("one fix for both") == 2 and "Decided by experts: it solves both" in report, report
     assert "1 never ran" in open(state + "runs/" + first + "/REPORT.md").read()
     ut("init", "--feature", "two", "--mode", "quick")
     assert "ut --run %s fix list" % first in ut("fix", "list") and bug in ut("--run", first, "fix", "list")
     tree = ut("worktree", "w").strip()
     ut("clean", "--purge")
     assert not os.path.exists(tree) and "prunable" not in subprocess.run(["git", "worktree", "list"], cwd=repo, capture_output=True, text=True).stdout, "the copies go before the folders that name them"
+    # ---------- a change: what it left behind, and the code together with main
+    git = lambda c: subprocess.run(["sh", "-ec", c], cwd=repo, check=True, capture_output=True, text=True, env=dict(os.environ, **{"GIT_%s_%s" % (a, b): "t@t.invalid" for a in ("AUTHOR", "COMMITTER") for b in ("NAME", "EMAIL")})).stdout
+    put = lambda p, s: open(repo + "/" + p, "w").write(s)
+    put("price.py", "def get_price(x):\n    total_cents = x\n    return {'price_now': total_cents, 'left': 1}\n    # running for a while\n"), put("view.txt", "row.left\n"), put("note.txt", "we keep running for a while\n"), put("shop.py", "import price\nprint(price.get_price(1))\n"), put("page.js", "show(data.price_now)\n"), put("list.txt", "price_now\n")
+    put("old_mail.py", "x = 1\n"), put("jobs.yml", "run: old_mail\n"), put("both.txt", "a\n")
+    git("git branch -M main; git add .; git commit -qm base; git checkout -qb mine")
+    ut("init", "--feature", "rename")
+    put("price.py", "def get_total(x):\n    amount = x\n    return {'total_now': amount}\n"), os.remove(repo + "/old_mail.py")
+    out = ut("leftovers")
+    assert "shop.py:2" in out and "page.js:1" in out and "jobs.yml:1" in out and "view.txt:1" in out and "note.txt" not in out, out
+    put("shop.py", "import price\nprint(price.get_total(1))\n"), put("page.js", "show(data.total_now)\n"), put("jobs.yml", "run: mail\n"), put("list.txt", "total_now\n"), os.remove(repo + "/view.txt")
+    assert "\n0 names to read" in "\n" + ut("leftovers"), "a finished rename leaves nothing"
+    assert "nothing to merge" in ut("worktree", "m0", "--merge", "main")
+    was = git("git add -A; git commit -qm mine; echo mine > both.txt; git stash -q; git checkout -q main; echo 'print(price.get_price(2))' >> late.py; git add .; git commit -qm late; git checkout -q mine; git stash pop -q; git status --porcelain; git rev-parse HEAD")
+    tree = ut("worktree", "m1", "--merge", "main").strip()
+    assert os.path.exists(tree + "/late.py") and "get_total" in open(tree + "/price.py").read() and open(tree + "/both.txt").read() == "mine\n"
+    assert not os.path.exists(repo + "/late.py") and was == git("git status --porcelain; git rev-parse HEAD"), "only the copy is merged"
+    git("git stash -q; git checkout -q main; echo theirs > both.txt; git commit -qam clash; git checkout -q mine; git stash pop -q")
+    out = ut("worktree", "m2", "--merge", "main", ok=False)
+    assert "MERGE CONFLICT" in out and "both.txt" in out and "m2" not in git("git worktree list"), out
+    ut("worktree", "m3", "--merge", "nobranch", ok=False)
     # ---------- the two small scripts of the other skills
     skills = os.path.join(HERE, "..", "..")
     for n in ("app/ui", "app/db"):

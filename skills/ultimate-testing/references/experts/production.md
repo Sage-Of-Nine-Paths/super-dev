@@ -31,3 +31,14 @@ The same ideas apply to Vue watchers, Svelte effects and Angular subscriptions.
 - **Limits:** lists with no page size, queues, logs or caches that only grow
 
 For each hit, state the trigger: which user action or event causes it, and what the user sees. No trigger, no finding. Reproduce it when that takes under a few minutes.
+
+## Forgotten places
+
+Someone renames a field in one file, and a page in another file still asks for the old one. To find such places, run `ut leftovers` for names that disappeared, and `ut neighbours FILES` for code that calls the changed files. Then open each result:
+
+- **Old name:** would this line fail, or quietly show nothing, now that the name is gone?
+- **Same name, new behavior:** a price now in cents, a list in another order, an empty result where there was an error. Can the caller handle it?
+- **Other entrances:** if a rule was added to one button or endpoint, try the other ones that do the same job.
+- **Promises:** when the title or the commit message says that all screens were updated, count them.
+
+File the finding at the forgotten line. In the claim, say which edit made it wrong.

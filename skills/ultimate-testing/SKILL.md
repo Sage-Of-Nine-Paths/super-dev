@@ -89,7 +89,9 @@ There is no old version, so record detailed first numbers.
 5. `ut replay ID` for each fixed bug: "Not reproduced" is the pass. "COULD NOT RUN" is not. Then `ut regress`.
 6. `ut compare --base COMMIT` runs old and new code in turns, for the changed parts and the neighbours. See [compare](references/compare.md). Claim "no slower" only when it says so. `ut trace-compare` shows calls that are new, missing or repeated more often. If a route or message changed, `ut contract` shows which callers break. See [API contract](references/contract.md).
 7. For each changed function, write an inputs file first, as [functions](references/functions.md) shows. `ut same FILE:NAME --base COMMIT --gen INPUTS` gives old and new code the same inputs and shows where answers differ. `ut function FILE:NAME --base COMMIT --gen INPUTS` compares time and memory. For pages, `ut page --changed --base COMMIT`.
-8. In standard and deep mode, send the experts to the changed files and their neighbours.
+8. **Forgotten places.** Run the project's own linter and type checker. Then `ut leftovers` lists names that the change removed and other places still use. In standard and deep mode the production expert reads those places. In quick mode you do.
+9. **Together with the main branch.** `git fetch`, then `ut worktree merged --merge origin/main`, with the project's own branch name. It makes a copy with both, and names the files if they conflict. When main has something new, run the project's checks and `ut gate --cwd COPY` there, with `UT_URL` set to an app started from the copy. If main changed the installed packages, add `--link none` and install them in the copy. Git sees only lines that clash, so two changes can merge cleanly and still break each other.
+10. In standard and deep mode, send the experts to the changed files and their neighbours.
 
 ## C. Find the cause
 
@@ -112,11 +114,11 @@ Start them in one message, up to the number `ut init` printed. `ut pace` gives a
 | [network](references/experts/network.md) | slow 4G and 3G, lost connections, double payments. Picks tests by what the feature does |
 | [memory](references/experts/memory.md) | leaks, threads, garbage collection |
 | [security](references/experts/security.md) | attack paths, secrets, bad dependencies |
-| [production](references/experts/production.md) | small mistakes that break live apps |
+| [production](references/experts/production.md) | small mistakes that break live apps, and places that a change forgot |
 | [promises](references/experts/promises.md) | functions that do not do what they say. Two agents |
 | [cleaner](references/experts/cleaner.md) | dead and unfinished code, lint |
 | [ai](references/experts/ai.md) | prompt conflicts and benchmarks |
-| [ui](references/experts/ui.md) | every screen, clutter, accessibility |
+| [ui](references/experts/ui.md) | every screen, clutter, accessibility, one fact shown differently on two screens |
 | [personas](references/experts/personas.md) | what each kind of user expects of the changed screens, next to what happens. You make them for the feature, and judge |
 | integration, in [queue](references/queue.md) | the feature breaking the rest of the app. Needs the user's yes |
 | [product](references/experts/product.md) | if the numbers are good, next to the best companies. Works alone and last |
@@ -129,8 +131,11 @@ Add `data` when a table, migration, model or query changes. Add `architect` when
 
 1. Open the code. Trace from a real entry point to the bad line.
 2. Look for what would make it false: a guard, a framework default, a caller that never passes that value.
-3. Reproduce it with `ut replay`. For a screen it makes a marked screenshot and a video. See [replay](references/replay.md).
-4. `ut verdict ID verified|rejected|duplicate --proof "what you ran, and what it showed" --cause "why, at which line" --expected "the right result"`. Write the proof after the run. A vote is never proof.
+3. Ask if the team chose this. Look at comments near the line, the history of the line, tests that expect it, and `## Decided` in `map.md`. If they did, reject it and name the place. If the choice still loses data or money, or opens a hole, keep it and ask the user. A missing sign is not a yes.
+4. Reproduce it with `ut replay`. For a screen it makes a marked screenshot and a video. See [replay](references/replay.md).
+5. `ut verdict ID verified|rejected|duplicate --proof "what you ran, and what it showed" --cause "why, at which line" --expected "the right result"`. Write the proof after the run. A vote is never proof.
+
+Then `ut board --fixes` shows the suggested fixes side by side. You are the judge when two contradict each other: settle it as in [when fixes clash](references/experts.md#when-fixes-clash), before the report and before any fix starts.
 
 ## Ask if the numbers are good
 

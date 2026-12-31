@@ -725,14 +725,55 @@ def routes_in(f):
     return out
 
 
+def repo_files():
+    if not u.IS_GIT:
+        u.die("needs a git repo")
+    return [f for f in sorted(set(u.git("ls-files", "-co", "--exclude-standard", "-z", cwd=u.ROOT).decode().split("\0")) - {""})
+            if os.path.isfile(os.path.join(u.ROOT, f)) and "node_modules/" not in f]
+
+
+WORD = re.compile(r"[^\W\d][\w-]*\w")
+COMPOUND = re.compile(r"[a-z\d][A-Z]|\w[_-]\w")
+
+
+def cmd_leftovers(a):
+    """Finds words that disappeared from the changed files but still appear elsewhere in the repo. Works for any language, text or settings."""
+    import recall
+    d = u.run_dir(a)
+    base = a.base or recall.base_of(d)
+    gone = {}
+    for f in u.git("diff", "--no-renames", "--name-only", "--diff-filter=DM", "-z", base, cwd=u.ROOT).decode().split("\0"):
+        if f:
+            was = u.git("show", "%s:%s" % (base, f), cwd=u.ROOT)
+            old = set(WORD.findall(was)) if "\0" not in was else set()
+            if not os.path.exists(os.path.join(u.ROOT, f)):
+                old.add(os.path.splitext(os.path.basename(f))[0])
+            for n in old - set(WORD.findall(read(f))):
+                gone.setdefault(n, f)
+    uses = {}
+    for f in repo_files() if gone else []:
+        text = read(f)
+        here = gone.keys() & set(WORD.findall(text)) if "\0" not in text else ()
+        for i, line in enumerate(text.split("\n"), 1) if here else ():
+            for n in here & set(WORD.findall(line)):
+                uses.setdefault(n, {}).setdefault(f, []).append((i, line.strip()[:120]))
+    chosen = lambda n: len(uses[n]) <= 20 if COMPOUND.search(n) else len(uses[n]) <= 5 and any(
+        re.search(r"[.\"'`/$@#]%s\b|\b%s[(:=.\[\"'`]" % (n, n), line) for x in uses[n].values() for _, line in x)
+    names = sorted(filter(chosen, uses), key=lambda n: (not COMPOUND.search(n), len(uses[n]), n))
+    for n in names[:40]:
+        spots = ["  %s:%d  %s" % (f, i, line) for f, x in uses[n].items() for i, line in x[:1]]
+        print("%s  (gone from %s)\n%s" % (n, gone[n], "\n".join(spots[:4])) + ("\n  and %d more files" % (len(spots) - 4) if len(spots) > 4 else ""))
+    print("%d names to read%s. %d words that are common in this repo were left out. Open each place: it can be another thing with the same name." % (
+        min(len(names), 40), " and %d more not shown" % (len(names) - 40) if len(names) > 40 else "", len(uses) - len(names)))
+
+
 def cmd_neighbours(a):
     """Who relies on these files: importers, shared tables, flows, routes, and what to add to `ut compare`."""
     start = [u.rel_to_repo(f) for f in a.files]
     for f in start:
         if not os.path.isfile(os.path.join(u.ROOT, f)):
             u.die("no such file: " + f)
-    known = sorted({f for f in u.git("ls-files", "-co", "--exclude-standard", "-z", cwd=u.ROOT).decode().split("\0") if f}) if u.IS_GIT else u.die("needs a git repo")
-    known = [f for f in known if os.path.isfile(os.path.join(u.ROOT, f)) and "node_modules/" not in f]
+    known = repo_files()
     far, blind = {}, []
     for ext, look in ((JS, js_uses), ((".py",), python_uses)):
         mine = [f for f in start if f.endswith(ext)]
@@ -804,4 +845,5 @@ def register(add):
         ("--link", {"action": "append", "help": "ignored file the app needs, such as .env.test"}), *server, *common)
     add("cost", cmd_cost, ("--probe", {"required": True, "choices": ["node", "python"]}), ("--measure", {"action": "append", "choices": ["cpu", "cover", "leak"]}),
         ("--start", {"required": True}), *server, *common)
+    add("leftovers", cmd_leftovers, ("--base", {"help": "commit with the old code. Default: where this change began"}))
     add("neighbours", cmd_neighbours, ("files", {"nargs": "+"}))

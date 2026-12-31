@@ -46,7 +46,34 @@ When all experts finish, message each one again:
 ```
 Run `ut board --todo {NAME}`. Try to disprove each finding in the code. Then vote:
 ut vote ID confirm|refute|unsure --expert {NAME} --reason "file:line and why"
+To refute, add the code that proves it wrong: --at FILE:LINE --quote "the code there". Or a run of yours: --ran NAME, from ut exec. With neither, vote unsure.
 Reply with the counts only.
 ```
 
 Two other votes per finding are enough. A tie comes to you. Critical and high findings always come to you, even when voted down.
+
+## When fixes clash
+
+Two bugs can both be real while their fixes contradict each other: one undoes the other, or both change the same behavior in different ways. `ut board --fixes` marks those that share a file or a flow. Read the rest too. Fixes that only sit in the same file do not clash.
+
+You are the judge. Settle as much as you can yourself:
+
+1. **Look for a fix that solves both bugs.** Read the code first. If the experts disagree about a fact, run something that shows it.
+2. **Round 1.** Send the same message to both experts:
+
+   ```
+   Findings {ID} and {ID} are both proven, but their fixes clash: {WHY}.
+   Proposed fix for both: {FIX}
+   Does it fully solve your finding? Does it break anything? Check the code. Answer "agree", or "disagree" with the exact case that still fails and the smallest change that would solve it.
+   ```
+3. **Round 2.** If one disagrees, change the proposal, or show with code or a run why the case cannot happen. Send both the new proposal and what the other one said.
+4. **Both agree:** `ut decide ID ID --fix "..." --why "..." --by experts`. It replaces both suggestions in the report. If an expert cannot be reached, decide from the code and use `--by "main agent"`.
+5. **Still no agreement after round 2:** stop, and ask the user. There is no round 3. Go on with work that does not depend on the answer.
+
+Ask the user in simple words, with no code terms:
+
+- the problem in one or two sentences, with an example of what a person using the app would see
+- two or three options. For each: what gets better, and what gets worse
+- which one you would pick, and why
+
+Then `ut decide ID ID --fix "..." --why "their words" --by user`. If the user is away, leave both suggestions in the report as an open question, and fix neither.

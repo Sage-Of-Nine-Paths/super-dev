@@ -72,7 +72,7 @@ write(".ultimate-testing/flows.json", json.dumps({"flows": [{"id": "home", "name
 ut("init", "--feature", "seats", "--goal", "The page shows the seats that are left")
 app(home, OLD)
 try:
-    out = ut("finding", data=json.dumps({"expert": "flows", "title": "One seat too few", "kind": "bug", "severity": "high", "file": "core.py", "line": 3,
+    out = ut("finding", data=json.dumps({"expert": "flows", "title": "One seat too few", "kind": "bug", "severity": "high", "file": "core.py", "line": 3, "quote": open(home + "/core.py").read().split("\n")[2],
                                         "claim": "The page shows 4 seats when 5 are left.", "evidence": ["ran it"], "fix": "Do not subtract one."}))
     bug = out.split()[0]
     ut("fix", "start", bug, code=2, has="not proven")

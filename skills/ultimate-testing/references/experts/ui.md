@@ -33,6 +33,7 @@ Add `{"goto": "/"}` after a mock to load the page again.
 
 - **Broken:** overlap, cut-off text, sideways scroll, flicker, jump on load, spinner that never ends, buttons that do nothing
 - **Rules:** `ut skill web-interface-guidelines` (Vercel). Check focus, forms, labels, touch size, long text and dark mode.
+- **Same fact, same value:** list each number, status, name and date that more than one screen shows. Note them all, do an action that changes them, and note them again. They must agree, also after a reload. If two differ on purpose, their labels must say why. File a mismatch as `bug` with both screens named.
 - **Keyboard:** finish the P0 flow without a mouse
 
 ## Improve

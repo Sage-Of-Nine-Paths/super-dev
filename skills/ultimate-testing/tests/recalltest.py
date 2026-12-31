@@ -84,6 +84,7 @@ def inside(expr):
 
 def bug(title, line=2, **k):
     f = dict({"expert": "flows", "title": title, "kind": "bug", "severity": "high", "file": "src/cart.js", "line": line, "claim": "the sum starts empty", "evidence": ["ran it"]}, **k)
+    f["quote"] = open(repo + "/" + f["file"]).read().split("\n")[f["line"] - 1]
     fid = ut("finding", data=json.dumps(f))[:8]
     ut("verdict", fid, "verified", "--proof", "ran it, saw NaN")
     return fid
@@ -107,7 +108,7 @@ with tempfile.TemporaryDirectory() as tmp:
     one = bug("Total shows NaN on empty cart", error="TypeError: Cannot read 'price' of undefined at 12", fix="Check the length first.")
     ut("replay", one, "--shows", "sh .ultimate-testing/checks/seen.sh")
     assert "1 new, 1 in all" in inside("recall.sync(d)") and "0 new, 1 in all" in inside("recall.sync(d)")
-    never = ut("finding", data=json.dumps({"expert": "flows", "title": "Pay page is slow with many orders", "kind": "performance", "severity": "low", "file": "src/pay.js", "line": 1, "claim": "it loops twice", "evidence": ["ran it"]}))[:8]
+    never = ut("finding", data=json.dumps({"expert": "flows", "title": "Pay page is slow with many orders", "kind": "performance", "severity": "low", "file": "src/pay.js", "line": 1, "quote": "export const pay = 1", "claim": "it loops twice", "evidence": ["ran it"]}))[:8]
     ut("replay", never, "--shows", "false", code=1)  # a wrong check: it never shows the bug, and the code has not changed
     assert "NOTE: no replay" in ut("verdict", never, "verified", "--proof", "timed it by hand") and "NOTE" not in ut("verdict", one, "verified", "--proof", "ran it")
     inside("recall.sync(d)")

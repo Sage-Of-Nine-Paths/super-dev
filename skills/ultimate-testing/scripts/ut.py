@@ -211,6 +211,14 @@ def cmd_worktree(a):
         die("under %.1f GB free: run this expert read-only in the main folder" % need)
     d = run_dir(a)
     path = os.path.join(HOME, "worktrees", os.path.basename(d), slug(a.name))
+    ref = getattr(a, "merge", None)
+    if ref:
+        git("rev-parse", "--verify", "-q", ref + "^{commit}", cwd=ROOT)
+        if git("rev-list", "--count", "HEAD.." + ref, cwd=ROOT) == "0":
+            print("nothing to merge: your code already has all of " + ref)
+            return
+        if os.path.exists(path):
+            die("a copy named %s exists. Give another name" % a.name)
     if os.path.exists(path):
         print(path)
         return
@@ -227,6 +235,8 @@ def cmd_worktree(a):
             dst = os.path.join(path, f)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy2(os.path.join(ROOT, f), dst)
+    if ref:
+        merge_into(path, ref)
     if os.path.isdir(os.path.join(HOME, "checks")):  # so `ut gate --cwd COPY` works there
         shutil.copytree(os.path.join(HOME, "checks"), os.path.join(path, ".ultimate-testing", "checks"))
     for m in re.findall(r"^160000 \S+ \d\t(.+)$", git("ls-files", "-s", cwd=path), re.M):
@@ -240,6 +250,18 @@ def cmd_worktree(a):
     append(os.path.join(d, "worktrees.jsonl"),
            {"name": slug(a.name), "path": path, "linked": linked, "tree": snapshot(path, linked)})
     print(path)
+
+
+def merge_into(path, ref):
+    """The user's work and `ref` together, in the copy only."""
+    own = ["-c", "user.name=ut", "-c", "user.email=ut@localhost", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + os.devnull]
+    git("add", "-A", cwd=path)
+    git(*own, "commit", "-q", "--allow-empty", "-m", "work in progress", cwd=path)
+    p = subprocess.run(["git", *own, "merge", "-q", "--no-edit", ref], cwd=path, capture_output=True, text=True)
+    if p.returncode:
+        clash = git("diff", "--name-only", "--diff-filter=U", cwd=path)
+        git("worktree", "remove", "--force", path, cwd=ROOT, check=False)
+        die("MERGE CONFLICT with %s in:\n  %s" % (ref, clash.replace("\n", "\n  ")) if clash else "git merge: " + (p.stderr or p.stdout).strip())
 
 
 def snapshot(path, linked):
@@ -1197,6 +1219,16 @@ def rel_to_repo(p):
     return os.path.relpath(os.path.join(ROOT, p), ROOT)
 
 
+def quoted(path, quote, line):
+    """(first, last) line of this code in the file, the place nearest to `line`. None when it is not there."""
+    want = ["".join(x.split()) for x in str(quote or "").splitlines() if x.strip()]
+    short = len(re.findall(r"\w", "".join(want))) < 3
+    with open(path, errors="replace") as f:
+        have = [(i, "".join(x.split())) for i, x in enumerate(f, 1) if x.strip()]
+    hits = [(have[i][0], have[i + len(want) - 1][0]) for i in range(len(have) - len(want) + 1) if want and all(w == h if short else w in h for w, (_, h) in zip(want, have[i:]))]
+    return min(hits, key=lambda h: max(h[0] - line, line - h[1], 0), default=None)
+
+
 def cmd_finding(a):
     """One JSON object, or a list, on stdin. Bad citations are refused."""
     d = run_dir(a)
@@ -1232,6 +1264,13 @@ def cmd_finding(a):
                 n = sum(1 for _ in open(full, "rb"))
                 if not str(f["line"]).isdigit() or not 1 <= int(f["line"]) <= n:
                     err.append("line %s is outside %s (%d lines)" % (f["line"], f["file"], n))
+                else:
+                    at = quoted(full, f.get("quote"), int(f["line"]))
+                    if not at:
+                        err.append("`quote` must be code copied from %s, and this is not in it: %r" % (f["file"], str(f.get("quote") or "")[:80]))
+                    elif not at[0] - 3 <= int(f["line"]) <= at[1] + 3:
+                        print("line %s corrected to %d, where the quoted code is" % (f["line"], at[0]))
+                        f["line"] = at[0]
         elif f.get("kind") not in ("flow", "ux", "performance", "memory"):
             err.append("this kind needs file and line")
         if err:
@@ -1240,7 +1279,7 @@ def cmd_finding(a):
             continue
         import recall
         f["evidence"] = [recall.hide(str(e)) for e in (f["evidence"] if isinstance(f["evidence"], list) else [f["evidence"]])]  # the report and result.json are built from this text
-        f.update({k: recall.hide(str(f[k])) for k in ("title", "claim", "fix", "error", "cause", "expected") if f.get(k)})
+        f.update({k: recall.hide(str(f[k])) for k in ("title", "claim", "quote", "fix", "error", "cause", "expected") if f.get(k)})
         key = "|".join([f["kind"], f.get("file") or "", re.sub(r"\W+", " ", f["title"].lower()).strip()])
         f["id"] = hashlib.sha256(key.encode()).hexdigest()[:8]
         seen = lines(path)
@@ -1276,6 +1315,12 @@ def cmd_vote(a):
         die("unknown finding " + a.id)
     if f["expert"] == a.expert:
         die("the finder cannot vote on its own finding")
+    if a.verdict == "refute" and not (a.ran and a.ran in {c["name"] for c in lines(os.path.join(d, "commands.jsonl"))}):
+        name, _, line = (a.at or "").rpartition(":")
+        full = os.path.join(ROOT, rel_to_repo(name)) if name else ""
+        if not os.path.isfile(full) or not line.isdigit() or not quoted(full, a.quote, int(line)):
+            die('to refute, show the code that proves it wrong: --at FILE:LINE --quote "the code there". Or a run: --ran NAME, from `ut exec --name NAME`. With neither, vote unsure')
+        a.reason += " (%s: %s)" % (a.at, a.quote)
     import recall
     append(os.path.join(d, "votes.jsonl"), {"id": a.id, "expert": a.expert, "verdict": a.verdict, "reason": recall.hide(a.reason)})
     print("saved")
@@ -1286,8 +1331,12 @@ def tally(d):
     for v in lines(os.path.join(d, "votes.jsonl")):
         votes.setdefault(v["id"], {})[v["expert"]] = v  # last vote per expert counts
     verdicts = {v["id"]: v for v in lines(os.path.join(d, "verdicts.jsonl"))}
+    decided = {i: x for x in lines(os.path.join(d, "decisions.jsonl")) for i in x["ids"]}
     out = []
     for f in lines(os.path.join(d, "findings.jsonl")):
+        f["decided"] = decided.get(f["id"])
+        if f["decided"]:
+            f["fix"] = f["decided"]["fix"]
         vs = list(votes.get(f["id"], {}).values())
         yes, no = (sum(v["verdict"] == k for v in vs) for k in ("confirm", "refute"))
         f["votes"] = vs
@@ -1299,9 +1348,34 @@ def tally(d):
     return sorted(out, key=lambda f: (SEV.index(f["severity"]), not f["ask_first"]))
 
 
-def cmd_board(a):
-    """Shared board. --todo EXPERT lists only what that expert still has to vote on."""
+def show_fixes(d):
+    fs = [f for f in tally(d) if f["verdict"] == "verified" and f.get("fix")]
+    spots = {f["id"]: {rel_to_repo(x) for x in f.get("fix_files") or [f.get("file")] if x} | {"flow " + x for x in f.get("flows") or []} for f in fs}
+    for f in fs:
+        print("%s %s (%s)\n   fix: %s%s" % (f["id"], f["title"], f["expert"], f["fix"], "\n   decided by %s: %s" % (f["decided"]["by"], f["decided"]["why"]) if f["decided"] else ""))
+        for o in fs:
+            same = spots[f["id"]] & spots[o["id"]]
+            if o is not f and same:
+                print("   SAME PLACE as %s: %s" % (o["id"], ", ".join(sorted(same))))
+    print("%d fixes. Read them all: two can clash without sharing a place." % len(fs))
+
+
+def cmd_decide(a):
+    """One fix in place of suggestions that contradict each other."""
     d = run_dir(a)
+    lost = set(a.ids) - {f["id"] for f in tally(d) if f["verdict"] == "verified"}
+    if lost:
+        die("not a proven finding: " + ", ".join(sorted(lost)))
+    import recall
+    append(os.path.join(d, "decisions.jsonl"), {"ids": a.ids, "fix": recall.hide(a.fix), "why": recall.hide(a.why), "by": a.by, "t": time.time()})
+    print("saved")
+
+
+def cmd_board(a):
+    """Shared board. --todo EXPERT lists only what that expert still has to vote on. --fixes puts the suggested fixes side by side."""
+    d = run_dir(a)
+    if a.fixes:
+        return show_fixes(d)
     for f in tally(d):
         if a.todo and (f["expert"] == a.todo or any(v["expert"] == a.todo for v in f["votes"])):
             continue
@@ -1310,6 +1384,8 @@ def cmd_board(a):
         print("%s [%s/%s] %s:%s %s (%s, %s)" % (f["id"], f["severity"], f["kind"], f.get("file") or "-", f.get("line") or "-",
                                                f["title"], f["expert"], f["verdict"] or f["consensus"]))
         print("   claim: %s\n   evidence: %s" % (f["claim"], "; ".join(f["evidence"])))
+        if f.get("quote"):
+            print("   code: " + f["quote"].replace("\n", "\n         "))
         for v in f["votes"]:
             print("   %s by %s: %s" % (v["verdict"], v["expert"], v["reason"]))
 
@@ -1440,6 +1516,8 @@ def cmd_finish(a):
             o.append("- **Fixed** in your code, not committed. The same replay no longer shows it. Change: `patches/fix-%s.patch`" % fixes[f["id"]]["key"])
         elif f.get("fix"):
             o.append("- Suggested fix: %s To have it done, say \"fix %s\"." % (f["fix"].rstrip(".") + ".", f["id"]))
+        if f["decided"]:
+            o.append("- Decided by %s: %s" % (f["decided"]["by"], f["decided"]["why"]))
         if f["affects"]:
             o.append("- Flows using this code: " + ", ".join("%s %s" % (x["priority"], x["id"]) for x in f["affects"]))
         if f["ask_first"] and fixes.get(f["id"], {}).get("state") != "fixed":
@@ -1625,7 +1703,7 @@ def main():
     add("doctor", cmd_doctor)
     add("tool", cmd_tool, ("name", {}), rest)
     add("skill", cmd_skill, ("name", {}))
-    add("worktree", cmd_worktree, ("name", {}), ("--link", {"action": "append"}))
+    add("worktree", cmd_worktree, ("name", {}), ("--link", {"action": "append"}), ("--merge", {"help": "also merge this branch into the copy, such as origin/main"}))
     add("port", cmd_port)
     probe = ("--probe", {"choices": ["node", "python"]})
     measure = ("--measure", {"action": "append", "choices": ["cpu", "cover", "leak"], "help": "extra data from the probe"})
@@ -1654,8 +1732,11 @@ def main():
         ("--serial", {"action": "store_true"}))
     add("impact", cmd_impact, ("files", {"nargs": "+"}))
     add("finding", cmd_finding)
-    add("board", cmd_board, ("--todo", {}), ("--pending", {"action": "store_true"}))
-    add("vote", cmd_vote, ("id", {}), ("verdict", {"choices": ["confirm", "refute", "unsure"]}), ("--expert", {"required": True}), ("--reason", {"required": True}))
+    add("board", cmd_board, ("--todo", {}), ("--pending", {"action": "store_true"}), ("--fixes", {"action": "store_true"}))
+    add("decide", cmd_decide, ("ids", {"nargs": "+"}), ("--fix", {"required": True}), ("--why", {"required": True}),
+        ("--by", {"required": True, "choices": ["experts", "main agent", "user"], "help": "who settled it"}))
+    add("vote", cmd_vote, ("id", {}), ("verdict", {"choices": ["confirm", "refute", "unsure"]}), ("--expert", {"required": True}), ("--reason", {"required": True}),
+        ("--at", {"help": "FILE:LINE of the code that refutes it"}), ("--quote", {"help": "that code, copied"}), ("--ran", {"help": "or the name of the run that refutes it"}))
     add("verdict", cmd_verdict, ("id", {}), ("status", {"choices": ["verified", "rejected", "duplicate"]}), ("--proof", {"required": True}),
         ("--cause", {"help": "why it happens, at the line that is wrong. `ut fix` and `ut learn` need it"}), ("--expected", {"help": "what should have happened"}))
     add("prompt", cmd_prompt, ("file", {}), ("--name", {"default": "prompt"}), ("--model", {}), ("--params", {"default": "{}"}),

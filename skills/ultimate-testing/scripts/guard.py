@@ -347,7 +347,7 @@ def tell(bad):
 
 
 # Commands that start nothing of the project. Every other command is checked, also one that is added later.
-QUIET = set("init doctor tool skill db finding vote verdict board covered finish clean stop status update dashboard plan choose step recall remember lessons bugs history metric port pace impact neighbours target learn "
+QUIET = set("init doctor tool skill db finding vote verdict decide board covered finish clean stop status update dashboard plan choose step recall remember lessons bugs history metric port pace impact neighbours leftovers target learn "
             "prompt help ci-file gclog probe hot cover worktree".split())
 
 
