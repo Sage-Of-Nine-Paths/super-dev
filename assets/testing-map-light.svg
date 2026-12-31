@@ -1,0 +1,97 @@
+<svg viewBox="14 4 1316 462" role="img" aria-label="Metro map. All runs start with goal, learn the app and old bugs. Five lines leave from there. New feature and fix or change join at the experts, find the cause joins at prove it, fix it for me and tests to keep join at the report." xmlns="http://www.w3.org/2000/svg" font-family="Figtree, -apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif">
+<path d="M400 250L582 68H1086L1130 112" fill="none" stroke="#0a5cff" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M400 250L491 159H1083L1130 112" fill="none" stroke="#e6261f" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M400 250L400 250H1130L1130 250" fill="none" stroke="#ffb400" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M400 250L491 341H1083L1130 388" fill="none" stroke="#00874b" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M400 250L582 432H1086L1130 388" fill="none" stroke="#8a3ffc" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="580" y="53" width="126" height="30" rx="15" fill="#0a5cff" stroke="none"/>
+<text x="643" y="73" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="800">New feature</text>
+<circle cx="762" cy="68" r="8" fill="#ffffff" stroke="#0a5cff" stroke-width="5"/>
+<text x="762" y="33" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Plan, main</text>
+<text x="762" y="50" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">flows first</text>
+<circle cx="892" cy="68" r="8" fill="#ffffff" stroke="#0a5cff" stroke-width="5"/>
+<text x="892" y="33" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Trace each</text>
+<text x="892" y="50" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">click</text>
+<circle cx="1022" cy="68" r="8" fill="#ffffff" stroke="#0a5cff" stroke-width="5"/>
+<text x="1022" y="33" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Measure speed,</text>
+<text x="1022" y="50" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">memory, limits</text>
+<rect x="580" y="144" width="126" height="30" rx="15" fill="#e6261f" stroke="none"/>
+<text x="643" y="164" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="800">Fix or change</text>
+<circle cx="762" cy="159" r="8" fill="#ffffff" stroke="#e6261f" stroke-width="5"/>
+<text x="762" y="124" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Find what</text>
+<text x="762" y="141" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">relies on it</text>
+<circle cx="857" cy="159" r="8" fill="#ffffff" stroke="#e6261f" stroke-width="5"/>
+<text x="857" y="124" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Test the</text>
+<text x="857" y="141" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">old code</text>
+<circle cx="952" cy="159" r="8" fill="#ffffff" stroke="#e6261f" stroke-width="5"/>
+<text x="952" y="124" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Make the</text>
+<text x="952" y="141" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">change</text>
+<circle cx="1047" cy="159" r="8" fill="#ffffff" stroke="#e6261f" stroke-width="5"/>
+<text x="1047" y="124" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Compare old</text>
+<text x="1047" y="141" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">and new</text>
+<rect x="580" y="235" width="126" height="30" rx="15" fill="#ffb400" stroke="none"/>
+<text x="643" y="255" text-anchor="middle" fill="#111418" font-size="15" font-weight="800">Find the cause</text>
+<circle cx="762" cy="250" r="8" fill="#ffffff" stroke="#ffb400" stroke-width="5"/>
+<text x="762" y="215" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Show it</text>
+<text x="762" y="232" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">every time</text>
+<circle cx="892" cy="250" r="8" fill="#ffffff" stroke="#ffb400" stroke-width="5"/>
+<text x="892" y="215" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Test three</text>
+<text x="892" y="232" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">causes</text>
+<circle cx="1022" cy="250" r="8" fill="#ffffff" stroke="#ffb400" stroke-width="5"/>
+<text x="1022" y="215" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Find the</text>
+<text x="1022" y="232" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">line</text>
+<rect x="580" y="326" width="126" height="30" rx="15" fill="#00874b" stroke="none"/>
+<text x="643" y="346" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="800">Fix it for me</text>
+<circle cx="762" cy="341" r="8" fill="#ffffff" stroke="#00874b" stroke-width="5"/>
+<text x="762" y="306" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">You pick</text>
+<text x="762" y="323" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">the bugs</text>
+<circle cx="857" cy="341" r="8" fill="#ffffff" stroke="#00874b" stroke-width="5"/>
+<text x="857" y="306" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Fix in</text>
+<text x="857" y="323" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">a copy</text>
+<circle cx="952" cy="341" r="8" fill="#ffffff" stroke="#00874b" stroke-width="5"/>
+<text x="952" y="306" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Check old</text>
+<text x="952" y="323" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">and new</text>
+<circle cx="1047" cy="341" r="8" fill="#ffffff" stroke="#00874b" stroke-width="5"/>
+<text x="1047" y="306" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Second agent</text>
+<text x="1047" y="323" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">reviews</text>
+<rect x="580" y="417" width="126" height="30" rx="15" fill="#8a3ffc" stroke="none"/>
+<text x="643" y="437" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="800">Tests to keep</text>
+<circle cx="762" cy="432" r="8" fill="#ffffff" stroke="#8a3ffc" stroke-width="5"/>
+<text x="762" y="397" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Write the</text>
+<text x="762" y="414" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">browser test</text>
+<circle cx="892" cy="432" r="8" fill="#ffffff" stroke="#8a3ffc" stroke-width="5"/>
+<text x="892" y="397" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">You say</text>
+<text x="892" y="414" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">yes</text>
+<circle cx="1022" cy="432" r="8" fill="#ffffff" stroke="#8a3ffc" stroke-width="5"/>
+<text x="1022" y="397" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">Break the app:</text>
+<text x="1022" y="414" text-anchor="middle" fill="#111418" font-size="15" font-weight="600">test must fail</text>
+<path d="M34 250H400" fill="none" stroke="#111418" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1130 112V388" fill="none" stroke="#111418" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="40" cy="250" r="11" fill="#ffffff" stroke="#111418" stroke-width="5"/>
+<text x="28" y="222" fill="#111418" font-size="15" font-weight="800">Set the goal</text>
+<text x="28" y="284" fill="#555c64" font-size="14.5" font-weight="400">what the feature</text>
+<text x="28" y="301" fill="#555c64" font-size="14.5" font-weight="400">must do</text>
+<circle cx="164" cy="250" r="11" fill="#ffffff" stroke="#111418" stroke-width="5"/>
+<text x="152" y="222" fill="#111418" font-size="15" font-weight="800">Learn the app</text>
+<text x="152" y="284" fill="#555c64" font-size="14.5" font-weight="400">its parts, and 3</text>
+<text x="152" y="301" fill="#555c64" font-size="14.5" font-weight="400">to 7 main flows</text>
+<circle cx="288" cy="250" r="11" fill="#ffffff" stroke="#111418" stroke-width="5"/>
+<text x="276" y="222" fill="#111418" font-size="15" font-weight="800">Recall old bugs</text>
+<text x="276" y="284" fill="#555c64" font-size="14.5" font-weight="400">that touch the</text>
+<text x="276" y="301" fill="#555c64" font-size="14.5" font-weight="400">same files</text>
+<circle cx="1130" cy="112" r="12" fill="#ffffff" stroke="#111418" stroke-width="5"/>
+<text x="1158" y="112" fill="#111418" font-size="16" font-weight="800">Experts look</text>
+<text x="1158" y="130" fill="#555c64" font-size="14.5" font-weight="400">the ones that fit</text>
+<circle cx="1130" cy="181" r="12" fill="#ffffff" stroke="#111418" stroke-width="5"/>
+<text x="1158" y="181" fill="#111418" font-size="16" font-weight="800">Experts vote</text>
+<text x="1158" y="199" fill="#555c64" font-size="14.5" font-weight="400">on each finding</text>
+<circle cx="1130" cy="250" r="12" fill="#ffffff" stroke="#111418" stroke-width="5"/>
+<text x="1158" y="250" fill="#111418" font-size="16" font-weight="800">Prove it</text>
+<text x="1158" y="268" fill="#555c64" font-size="14.5" font-weight="400">the main agent repeats it</text>
+<circle cx="1130" cy="319" r="12" fill="#ffffff" stroke="#111418" stroke-width="5"/>
+<text x="1158" y="319" fill="#111418" font-size="16" font-weight="800">Compare</text>
+<text x="1158" y="337" fill="#555c64" font-size="14.5" font-weight="400">with strong companies</text>
+<circle cx="1130" cy="388" r="12" fill="#ffffff" stroke="#111418" stroke-width="5"/>
+<text x="1158" y="388" fill="#111418" font-size="16" font-weight="800">Report</text>
+<text x="1158" y="406" fill="#555c64" font-size="14.5" font-weight="400">and clean up</text>
+</svg>

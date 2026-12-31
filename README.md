@@ -25,6 +25,13 @@ Then ask: "test the checkout flow with ultimate-testing".
 
 Tests any app in any language with parallel expert agents.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/testing-map-dark.svg">
+  <img src="assets/testing-map-light.svg" alt="Map of a test run. Every run sets the goal, learns the app and recalls old bugs. Then five lines: new feature, fix or change, find the cause, fix it for me, and tests to keep. They join at the experts, at the proof, or at the report.">
+</picture>
+
+Pick a line by what you want. Quick mode skips the experts. It is made for one small change.
+
 - **Follows each click** through the API, database and Redis, and shows what changed in the data.
 - **Works with any database, queue, file or device.** Ready scripts are shortcuts. For anything else, the agent writes one command that reads the state, and the skill proves that it sees changes.
 - **Runs old and new code side by side**, then says "slower", "no worse" or "cannot tell".
