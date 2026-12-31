@@ -30,8 +30,8 @@ After each step: `ub set --step NEXT`. The steps are understand, views, design, 
 | Size | When | Who |
 |---|---|---|
 | **small** | text, color, or a change that follows a pattern the repo has and is easy to undo | you build, one fresh agent reviews |
-| **medium** | the wish is clear: one screen, endpoint, table, job or model call | you build. At most 2 topic experts, plus one fresh agent that attacks the result |
-| **large** | several parts, a vague wish, or a new data model that others will build on. Also when the user asks for the full team | up to 4 topic experts at a time, and all steps |
+| **medium** | one feature, also with a vague wish: a screen, endpoint, table, job or model call | you build. At most 2 topic experts, plus one fresh agent that attacks the result |
+| **large** | several parts that could each be a feature, or a new data model that others will build on. Also when the user asks for the full team | up to 4 topic experts at a time, and all steps |
 
 More agents do not make a clear feature better. We built ten such features three ways: one agent with a plan, the same with a plan reader, and up to 8 agents with experts. Hidden tests found one mistake, two, and one. Experts paid off where two good rules pulled in different directions, such as "never mail twice" against "never lose a mail".
 
@@ -43,7 +43,7 @@ More agents do not make a clear feature better. We built ten such features three
 1. Step 1 in short form. Then read "Before the build" in the page of each topic that it touches, and answer those lists yourself.
 2. Wake an expert only for risk, or where you see two good answers and the wrong one costs days. Give that expert the question, and no opinion of yours.
 3. Design, contract and plan fit on one page together. Where something is saved in more than one step, or an outside part is called, let a fresh agent look for gaps (step 7).
-4. Decisions (step 6), build (step 8), check (step 9), report (step 11). Of step 10 do `ub leads` and the cuts yourself. Set these steps: views, decisions, build, check, tidy, report, finished.
+4. Sort the worries (step 5), decisions (step 6), build (step 8), check (step 9), report (step 11). Of step 10 do `ub leads`, the cuts and the last reading yourself. Set these steps: views, decisions, build, check, tidy, report, finished.
 
 ## The experts
 
@@ -154,6 +154,16 @@ More rounds do not make a better design. See [debate](references/debate.md) when
 
 Start `ponytail` with the task CUT. It returns the parts of the design that no sentence of the requirement needs. Take what is clear. Where you are not sure, the owner of the part says yes, or names the case that needs it. Never cut: checks of outside input, handling of errors that can really happen, rights, accessibility, protection against data loss, the test for the logic, and what the user asked for.
 
+**Then sort the worries.** Experts and gap readers name many things that could go wrong. You do this yourself, for medium features too, before the build and again for the findings of step 9:
+
+| The worry | Do |
+|---|---|
+| happens in normal use, or costs money, data or rights | build the protection, in the smallest form |
+| rare, and a person can put it right | one line in the report, no code |
+| the protection itself can block a correct use | leave it out, or let a person go on after a warning |
+
+A home-made filter, parser or lock for a rare case is almost always wrong. In our comparison the builds with this skill failed less, but were harder to read, because every worry had become code.
+
 ## 6. The user decides, once
 
 Collect what is hard to undo, or what only the user can know. **At most 4 questions, all together**, in simple words, for somebody who has not read the design. For each: what it is about in one sentence, 2 to 4 options, your advice with one reason from this repo, and what it costs to change later. Say that they may ask back first, and answer such questions before you go on.
@@ -214,6 +224,8 @@ Take the cuts of `ponytail`, the lint result and the leads, only for code of thi
 - Dead: remove it.
 - Could use existing code: replace it, if the owner agrees that it does the same.
 - The owner names a case that needs it: it stays.
+
+**Read the diff once more as the person who has to change it next year.** What needs a second look gets simpler: a shorter path, a better name, one function less. Nothing new comes in here.
 
 Then one full run of the tests written for this feature, and of the existing tests that cover the touched files. If a cut breaks one, put the code back.
 
