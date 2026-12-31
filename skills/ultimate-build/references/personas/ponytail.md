@@ -32,5 +32,3 @@ You propose. The owner of the part agrees, or names a concrete case, and then it
 ## Never cut
 
 Checks of input from outside. Handling of errors that can happen. Rights. Accessibility. Protection against data loss. One test for each piece of logic. What the user asked for. An empty `catch` is worse than long code.
-
-A change of a few lines gets one question from you, not a review.

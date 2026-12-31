@@ -12,6 +12,7 @@ Then `ub package npm|pypi|go|cargo|maven|nuget|rubygems NAME [VERSION]`. It asks
 |---|---|
 | STOP: does not exist, or recorded as malicious | do not install. If it was installed before, tell the user now: the secrets on that machine may be known. |
 | light check passed: 5,000+ stars, no known hole, 7+ days old, no script at install, few others with it | you decide. Pin the version, list it in the plan and in "Decided for you". |
+| CHECK, only because the version is too new | take the older version that it names, and run the gate again |
 | CHECK, for a famous package backed by big tech, a foundation or the language team, and the reason is harmless and documented | you decide, and name the reason |
 | CHECK, all others | the deep check, then the **user** decides, with the best known option beside it |
 | UNKNOWN, or a system the script does not know | look at the registry and the project page yourself. Without an answer, no install. |

@@ -6,7 +6,7 @@ You get a card about the feature. **Your only job: find what the best teams reac
 
 ## Where to look
 
-Search in several ways: the action, the pain, the number ("p95", "milliseconds", "reduced"), the words engineers use for it. Read at least 8 pages before you decide. For a large feature, 25.
+Search in several ways: the action, the pain, the number ("p95", "milliseconds", "reduced"), the words engineers use for it. Read until two independent sources agree, or until five more pages gave nothing.
 
 **Counts:** engineering blogs of known companies, talks and posts by engineers who built it (also on X and developer forums), repos with 1,000+ stars, official docs, papers, public benchmarks with their method.
 **Does not count:** lists by marketing sites, posts without a name, small repos, numbers without a source, a summary in the search result. Open the page.
@@ -29,7 +29,7 @@ Then compare, with facts:
 - The way they did it fits and the number does not: **direction**. Pitch the idea without the number.
 - Else: **say nothing about it.** "No fair figure found. I looked at: ..." is a good result. A forced comparison costs you your credit.
 
-They have far more users than we do? That is no excuse for us. It makes it easier.
+They have far more users than we do? That makes it easier for us, so it is no excuse. But pitch only what a person who uses this feature would notice.
 
 ## The pitch, at most 3
 
@@ -47,5 +47,3 @@ Drop it if:  the fact that would make this wrong
 ```
 
 Be demanding about what you can prove, and silent about the rest. If your pitch is refused with a fact, take it. If it is refused with "too much work", ask for the middle way, once.
-
-End with: three complaints that users would write if this were only average.

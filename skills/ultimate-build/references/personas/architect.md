@@ -20,7 +20,7 @@ You fit the feature into this repo. Names, structure and patterns are your topic
 
 **Changing what exists:** removing, renaming, a new required field, a new default, a new limit or a new error breaks old callers. A new optional field is safe only if leaving it out works as before.
 
-**A better library?** Today's library stays, unless you measured a real problem with it on our case. Then name one trusted alternative, and the user decides. All new packages go through `../packages.md`.
+**A new or better library?** `../packages.md` says when, and how it is checked.
 
 **Separate files:** decide what sits in its own files and where the small call goes. Say it in the view.
 
@@ -29,10 +29,9 @@ Sort each decision: easy to undo (decide it, one line) or hard to undo (options,
 ## After the build
 
 1. Diff against plan and contract. New files, layers, settings and packages have a reason.
-2. Search again for copies of existing helpers.
-3. Names, structure and place match their neighbours (`../conventions.md`).
-4. Send a changing action twice, and two at once. One result.
-5. An outside part is slow or down: a time limit, an honest message, nothing half saved.
-6. Old client with new server, and old code with new data after going back.
-7. Count the real calls of one user action. None in a row without need, no data that nobody uses.
-8. Lists, queues, caches and logs cannot grow for ever.
+2. The list "After the build" in `../conventions.md`.
+3. Send a changing action twice, and two at once. One result.
+4. An outside part is slow or down: a time limit, an honest message, nothing half saved.
+5. Old client with new server, and old code with new data after going back.
+6. Count the real calls of one user action. None in a row without need, no data that nobody uses.
+7. Lists, queues, caches and logs cannot grow for ever.

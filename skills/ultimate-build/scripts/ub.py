@@ -84,7 +84,7 @@ def append(p, rec):
 
 
 def slug(s):
-    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:50] or "x"
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:50] or "x" + hashlib.sha256(s.encode()).hexdigest()[:6]
 
 
 def tree():
@@ -95,9 +95,9 @@ def repo_home():
     remote = re.sub(r"^\w+://(?:[^/@]*@)?|^[^/@:]+@", "", git("remote", "get-url", "origin")).replace(":", "/")
     remote = re.sub(r"\.git/?$", "", remote).lower()
     common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
-    where = remote or os.path.realpath(common or os.getcwd())
-    name = os.path.basename(remote or re.sub(r"/\.git$", "", where))
-    return os.path.join(HOME, "%s-%s" % (slug(name), hashlib.sha256(where.encode()).hexdigest()[:6]))
+    local = os.path.realpath(common or os.getcwd())
+    by_remote, by_path = (os.path.join(HOME, "%s-%s" % (slug(os.path.basename(re.sub(r"/\.git$", "", x))), hashlib.sha256(x.encode()).hexdigest()[:6])) for x in (remote or local, local))
+    return by_path if os.path.isdir(by_path) and not os.path.isdir(by_remote) else by_remote
 
 
 def run_dir(a):
@@ -105,7 +105,7 @@ def run_dir(a):
     if a.run:
         d = os.path.join(home, slug(a.run))
         return d if os.path.exists(os.path.join(d, "run.json")) else die("no feature %s in %s" % (a.run, home))
-    here, branch, found = os.path.realpath(tree()), git("branch", "--show-current"), []
+    here, branch, found, early = os.path.realpath(tree()), git("branch", "--show-current"), [], []
     for name in sorted(os.listdir(home)) if os.path.isdir(home) else []:
         d = os.path.join(home, name)
         r = rjson(os.path.join(d, "run.json"))
@@ -113,8 +113,14 @@ def run_dir(a):
             continue
         if here.startswith(os.path.realpath(d) + os.sep):
             return d
-        if r["tree"] == here and r["branch"] == branch and r["step"] != "finished":
-            found.append(d)
+        if r["tree"] == here and r["step"] != "finished":
+            if r["branch"] == branch:
+                found.append(d)
+            elif r["main"] in (r["branch"], "origin/" + r["branch"], "origin/HEAD"):
+                early.append(d)
+    if not found and len(early) == 1:  # started on the main branch, before the feature had its own
+        change(early[0], branch=branch)
+        return early[0]
     if len(found) == 1:
         return found[0]
     die("%s Name it: ub --run FEATURE ..." % ("several features are open here: %s." % ", ".join(map(os.path.basename, found)) if found else "no open feature for this branch. Start with: ub start FEATURE. All are listed by: ub list."))
@@ -130,7 +136,8 @@ def change(d, **new):
             else:
                 r[k] = v
         r["saved"] = time.strftime("%Y-%m-%d %H:%M:%S")
-        save(p, json.dumps(clean(r), indent=2, sort_keys=True) + "\n")
+        r["personas"] = clean(r["personas"])
+        save(p, json.dumps(r, indent=2, sort_keys=True) + "\n")
 
 
 def main_branch(cwd=None):
@@ -141,6 +148,7 @@ def main_branch(cwd=None):
 
 
 def cmd_start(a):
+    """Open the notes of a new feature. Make the feature branch first."""
     d = os.path.join(repo_home(), slug(a.feature))
     if os.path.exists(os.path.join(d, "run.json")):
         die("%s exists. Continue it with: ub --run %s resume. Or choose another name" % (d, slug(a.feature)))
@@ -148,7 +156,7 @@ def cmd_start(a):
     main = main_branch()
     save(os.path.join(d, "run.json"), json.dumps({
         "feature": a.feature, "size": a.size, "step": STEPS[0], "tree": os.path.realpath(tree()), "branch": git("branch", "--show-current"), "base": git("rev-parse", "HEAD"),
-        "main": main, "main_at": git("rev-parse", main) if main else "", "pr": None, "personas": {}, "saved": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=2) + "\n")
+        "main": main, "main_at": git("rev-parse", main) if main else "", "theirs": git("ls-files", "-o", "--exclude-standard").split("\n"), "personas": {}, "saved": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=2) + "\n")
     dirty = git("status", "--porcelain")
     print(d + ("\nnote: the user has %d changed files that are not yours. Do not commit them." % len(dirty.split("\n")) if dirty else ""))
     known = os.path.join(repo_home(), "repo.md")
@@ -157,6 +165,7 @@ def cmd_start(a):
 
 
 def cmd_list(a):
+    """All features of this repo."""
     home = repo_home()
     for name in sorted(os.listdir(home)) if os.path.isdir(home) else []:
         r = rjson(os.path.join(home, name, "run.json"))
@@ -165,28 +174,36 @@ def cmd_list(a):
 
 
 def cmd_dir(a):
+    """The run folder of this feature."""
     print(run_dir(a))
 
 
 def cmd_set(a):
+    """Save the step you are on now, or a new size."""
     d = run_dir(a)
     if a.step and a.step != "finished" and STEPS.index(a.step) > STEPS.index("check"):
         lost = [n for n, p in rjson(os.path.join(d, "run.json"))["personas"].items() if p.get("woken") and not p.get("after")]
         if lost:
             die("no result after the build from: %s. Use: ub done NAME answered|nothing|not-run --after" % ", ".join(lost))
-    new = {k: v for k, v in (("step", a.step), ("size", a.size), ("pr", a.pr)) if v}
+    new = {k: v for k, v in (("step", a.step), ("size", a.size)) if v}
     if a.step:
         new["commit"] = git("rev-parse", "HEAD")
+    if os.path.realpath(tree()) == rjson(os.path.join(d, "run.json"))["tree"]:
+        new["branch"] = git("branch", "--show-current")
     change(d, **new)
     print("saved")
 
 
 def cmd_wake(a):
-    change(run_dir(a), personas={slug(a.name): {"woken": a.do == "wake", "why": a.why}})
+    """Log that an expert is needed (wake) or not (skip), and why."""
+    d = run_dir(a)
+    was = rjson(os.path.join(d, "run.json"))["personas"].get(slug(a.name), {})
+    change(d, personas={slug(a.name): {**was, "woken": a.do == "wake", "why": a.why}})
     print("saved")
 
 
 def cmd_done(a):
+    """Save that an expert answered, before the build or --after it."""
     d = run_dir(a)
     was = rjson(os.path.join(d, "run.json"))["personas"].get(slug(a.name)) or die("%s was not woken" % a.name)
     change(d, personas={slug(a.name): {**was, "after" if a.after else "before": a.state}})
@@ -197,6 +214,7 @@ FIELDS = {"decision": ("what", "why"), "source": ("link", "gives")}
 
 
 def cmd_note(a):
+    """Log a decision or a source. On stdin: {"what", "why", and if known "refused": [], "where", "if_wrong", "would_change_it", "replaces": "NAME-1"} or {"link", "gives"}"""
     d = run_dir(a)
     try:
         got = json.load(sys.stdin)
@@ -238,23 +256,30 @@ def contract(d):
     if os.path.exists(os.path.join(d, "contract.md")):
         with open(os.path.join(d, "contract.md")) as f:
             for line in f:
-                c = [x.strip() for x in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
-                if len(c) >= 4 and re.fullmatch(r"C\d+", c[0]):
-                    out[c[0]] = {"what": c[1], "who": {slug(x) for x in re.split(r"[,;]", c[2] + "," + c[3]) if x.strip()}}
+                c = [x.strip() for x in re.sub(r"^\||\|$", "", line.strip()).split("|")]
+                name = c[0].strip("*` ")
+                if len(c) >= 4 and re.fullmatch(r"C\d+", name):
+                    out[name] = {"what": " | ".join(c[1:-2]), "who": {slug(x) for x in re.split(r"[,;]", c[-2] + "," + c[-1]) if x.strip()}}
     return out
 
 
-def proof(text):
-    """None when the evidence is a web source, a finished run, or code that is really there."""
+def proof(text, d):
+    """None when the evidence is a web source, a finished run, a sentence of the requirement, or code that is really there."""
+    flat = lambda x: " ".join(x.split()).lower()
+    said = re.search(r"\brequirement:\s*\"(.{8,}?)\"", text, re.S)
+    if said and os.path.exists(os.path.join(d, "requirement.md")):
+        with open(os.path.join(d, "requirement.md")) as f:
+            if flat(said[1]) in flat(f.read()):
+                return None
     if re.search(r"https?://\S+\.\S+", text) or re.search(r"\bran:\s*\S.{8,}", text, re.S):
         return None
-    for path, line in re.findall(r"([^\s`'\"()]+):(\d+)", text):
-        p = os.path.join(tree(), path)
-        if os.path.isfile(p):
+    for path, line in re.findall(r"([^\s`'\"]+):(\d+)", text):
+        p = next((q for root in (tree(), d) for x in (path, path.lstrip("([")) if os.path.isfile(q := os.path.join(root, x))), None)
+        if p:
             with open(p, errors="replace") as f:
                 if 0 < int(line) <= sum(1 for _ in f):
                     return None
-    return "evidence must hold FILE:LINE that exists, a web address you opened, or `ran: COMMAND, and what it showed`. Without one, ask it as a question to the lead"
+    return "evidence must hold FILE:LINE that exists, a web address you opened, `ran: COMMAND, and what it showed`, or `requirement: \"its words\"`. Without one, ask it as a question to the lead"
 
 
 def board(d):
@@ -282,6 +307,7 @@ def s_round(s):
 
 
 def cmd_suggest(a):
+    """Send a suggestion to the experts it touches. On stdin: {"line": "C1", "claim", "evidence", "change": the smallest one, "cost": what happens if ignored, "to": ["NAME"] only for something outside the contract}"""
     d = run_dir(a)
     try:
         s = json.load(sys.stdin)
@@ -290,7 +316,7 @@ def cmd_suggest(a):
     lost = [k for k in ("claim", "evidence", "change", "cost") if not str(s.get(k) or "").strip()]
     if lost:
         die("a suggestion needs: %s (cost is what happens if nobody acts on it)" % ", ".join(lost))
-    bad = proof(str(s["evidence"]))
+    bad = proof(str(s["evidence"]), d)
     if bad:
         die(bad)
     me, known = slug(a.name), contract(d)
@@ -298,7 +324,7 @@ def cmd_suggest(a):
     if set(names) - set(known):
         die("not in contract.md: %s. It has: %s" % (", ".join(sorted(set(names) - set(known))), ", ".join(known) or "no lines"))
     awake = {n for n, p in rjson(os.path.join(d, "run.json"))["personas"].items() if p.get("woken")}
-    to = {n for x in names for n in known[x]["who"]} | {slug(x) for x in s.get("to") or []}
+    to = {n for x in names for n in known[x]["who"]} | {slug(x) for x in ([s["to"]] if isinstance(s.get("to"), str) else s.get("to") or [])}
     to = sorted((to & awake) - {me}) or ["lead"]
     with locked(d):
         sid = "S%d" % (len(board(d)) + 1)
@@ -307,6 +333,7 @@ def cmd_suggest(a):
 
 
 def cmd_inbox(a):
+    """Suggestions that wait for this expert."""
     me, d = slug(a.name), run_dir(a)
     known, mine = contract(d), [s for s in board(d).values() if me in waiting(s)]
     for s in mine:
@@ -317,6 +344,7 @@ def cmd_inbox(a):
 
 
 def cmd_answer(a):
+    """Answer a suggestion."""
     d, me = run_dir(a), slug(a.name)
     with locked(d):
         s = board(d).get(a.id) or die("unknown suggestion " + a.id)
@@ -327,6 +355,7 @@ def cmd_answer(a):
 
 
 def cmd_again(a):
+    """Open the second and last round, for a new fact."""
     d = run_dir(a)
     with locked(d):
         s = board(d).get(a.id) or die("unknown suggestion " + a.id)
@@ -340,6 +369,7 @@ def cmd_again(a):
 
 
 def cmd_rule(a):
+    """Settle a suggestion."""
     d = run_dir(a)
     with locked(d):
         s = board(d).get(a.id) or die("unknown suggestion " + a.id)
@@ -350,6 +380,7 @@ def cmd_rule(a):
 
 
 def cmd_board(a):
+    """All suggestions and where they stand."""
     d = run_dir(a)
     all_ = board(d)
     for s in all_.values():
@@ -363,11 +394,13 @@ def cmd_board(a):
 
 
 def cmd_resume(a):
+    """Where this feature stands. For a new session."""
     d = run_dir(a)
     r = rjson(os.path.join(d, "run.json"))
     print("%s\nfeature: %s, size %s, step: %s, saved %s" % (d, r["feature"], r["size"], r["step"], r["saved"]))
     if git("branch", "--show-current") != r["branch"] or os.path.realpath(tree()) != r["tree"]:
         print("WARNING: it belongs to branch %s in %s" % (r["branch"] or "-", r["tree"]))
+    print("state before the feature: %s" % (r["base"] or "empty repo"))
     at = r.get("commit") or r["base"]
     if at and git("rev-parse", "HEAD") != at:
         print("commits since the last saved step:\n  " + (git("log", "--oneline", "-20", at + "..HEAD").replace("\n", "\n  ") or "none, but HEAD is not where it was: %s" % at[:9]))
@@ -377,23 +410,27 @@ def cmd_resume(a):
         print("%s moved. Files that changed there and here: %s" % (r["main"], ", ".join(both) or "none"))
     for n, p in sorted(r["personas"].items()):
         print("%-14s %s  (%s)" % (n, "before: %s, after: %s" % (p.get("before") or "OPEN", p.get("after") or "-") if p["woken"] else "not woken", p["why"]))
-    for f in ("requirement.md", "design.md", "contract.md", "user-decisions.md", "plan.md"):
+    for f in ("requirement.md", "conventions.md", "design.md", "contract.md", "user-decisions.md", "plan.md"):
         print("%-20s %s" % (f, "there" if os.path.exists(os.path.join(d, f)) else "missing"))
+    print("views: " + (", ".join(n for n in sorted(r["personas"]) if os.path.exists(os.path.join(d, "agents", n, "view.md"))) or "none") + ", in agents/NAME/view.md")
     left = [s["id"] for s in board(d).values() if not s["ruling"]]
     print("suggestions without a ruling: " + (", ".join(left) or "none"))
 
 
 def cmd_copy(a):
+    """A copy of the repo for a builder, outside the repo. With --at, a copy of an older state: `base` is the state before the feature."""
     d = run_dir(a)
-    path = os.path.join(d, "copies", slug(a.name))
+    path, branch = os.path.join(d, "copies", slug(a.name)), "ub/%s/%s" % (os.path.basename(d), slug(a.name))
     if a.remove:
         dirty = os.path.isdir(path) and git("status", "--porcelain", cwd=path)
         if dirty and not a.force:
             die("%s has work that is not committed:\n%s\nCommit it there, or use --force to lose it" % (path, dirty))
         git("worktree", "remove", "--force", path, check=True)
-        print("removed. Its branch ub/%s/%s stays until it is merged" % (os.path.basename(d), slug(a.name)))
+        git("branch", "-d", branch)
+        print("removed" + (". Its branch %s stays, since it holds work that is not merged" % branch if git("rev-parse", "-q", "--verify", branch) else ""))
         return
-    git("worktree", "add", "-q", "-b", "ub/%s/%s" % (os.path.basename(d), slug(a.name)), path, a.at, check=True)
+    at = rjson(os.path.join(d, "run.json"))["base"] if a.at == "base" else a.at
+    git("worktree", "add", "-q", *(["--detach", path, at] if a.at else ["-b", branch, path]), check=True)
     print(path)
 
 
@@ -402,7 +439,7 @@ def cmd_copy(a):
 WORD = re.compile(r"[^\W\d]\w*")
 STYLES = (("snake_case", re.compile(r"[a-z][a-z0-9]*(_[a-z0-9]+)+")), ("UPPER_CASE", re.compile(r"[A-Z][A-Z0-9]*(_[A-Z0-9]+)+")),
           ("camelCase", re.compile(r"[a-z][a-z0-9]*([A-Z][a-z0-9]*)+")), ("PascalCase", re.compile(r"([A-Z][a-z0-9]+){2,}")))
-UNFINISHED = re.compile(r"\b(TODO|FIXME|XXX|HACK|TBD)\b|\b(not (yet )?implemented|unimplemented|placeholder|dummy|lorem ipsum|for now|stub(bed)?|coming soon|in a real (app|implementation))\b|NotImplemented", re.I)
+UNFINISHED = re.compile(r"\b(TODO|FIXME|XXX|HACK|TBD)\b|\b(not (yet )?implemented|unimplemented|placeholder(?!\s*=)|dummy|lorem ipsum|for now|stub(bed)?|coming soon|in a real (app|implementation))\b|NotImplemented", re.I)
 STRINGS = re.compile(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'")
 
 
@@ -411,10 +448,10 @@ def style(w):
     return next((n for n, rx in STYLES if rx.fullmatch(w)), None)
 
 
-def added(base):
+def added(base, theirs=()):
     """{file: [(line number, text)]} of what this feature added, with new files and uncommitted work."""
     out, f, n = {}, None, 0
-    for line in git("diff", "-U0", "--no-ext-diff", "--no-renames", base).split("\n"):
+    for line in git("diff", "-U0", "--no-ext-diff", "--no-renames", "--src-prefix=a/", "--dst-prefix=b/", base).split("\n"):
         if line.startswith("+++ "):
             f = line[6:].rstrip("\t") if line.startswith("+++ b/") else None
         elif line.startswith("@@"):
@@ -424,7 +461,7 @@ def added(base):
             n += 1
     for f in filter(None, git("ls-files", "-o", "--exclude-standard").split("\n")):
         text = read(f)
-        if text:
+        if text and f not in theirs:
             out[f] = list(enumerate(text.split("\n"), 1))
     return out
 
@@ -443,8 +480,8 @@ def cmd_leads(a):
     d = run_dir(a)
     os.chdir(tree())
     r = rjson(os.path.join(d, "run.json"))
-    base = a.base or r["base"] or die("needs a git repo with one commit")
-    new = {f: ls for f, ls in added(base).items() if not re.search(r"(^|/)(package-lock\.json|[^/]*\.lock|[^/]*-lock\.\w+|go\.sum|[^/]*\.(min\.\w+|svg|snap|csv|map))$", f)}
+    base = a.base or r["base"] or git("hash-object", "-t", "tree", "--stdin")  # nothing yet: the empty tree
+    new = {f: ls for f, ls in added(base, r.get("theirs", ())).items() if not re.search(r"(^|/)(package-lock\.json|[^/]*\.lock|[^/]*-lock\.\w+|go\.sum|[^/]*\.(min\.\w+|svg|snap|csv|map))$", f)}
     files = [f for f in git("ls-files", "-co", "--exclude-standard").split("\n") if f and "node_modules/" not in f]
     texts = {f: read(f) for f in files}
     count, styles, blocks = collections.Counter(), {}, {}
@@ -592,7 +629,7 @@ def cmd_package(a):
         print("STOP: " + x)
     for x in ask:
         print("CHECK: " + x)
-    print("result: " + ("STOP" if stop else "DEEP CHECK, and the user decides" if ask else "light check passed. List it in the plan, and pin the version"))
+    print("result: " + ("STOP" if stop else "CHECK. The table in references/packages.md says who decides" if ask else "light check passed. List it in the plan, and pin the version"))
     print("Stars and downloads can be bought. The name must come from the project's own page, and the repo's own library stays the default.")
     sys.exit(3 if stop else 0)
 
@@ -603,7 +640,7 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def add(name, fn, *args):
-        c = sub.add_parser(name, help=(fn.__doc__ or "").split("\n")[0])
+        c = sub.add_parser(name, help=fn.__doc__, description=fn.__doc__)
         for flag, kw in args:
             c.add_argument(flag, **kw)
         c.set_defaults(fn=fn)
@@ -612,7 +649,7 @@ def main():
     add("start", cmd_start, ("feature", {}), ("--size", {"choices": sizes, "required": True}))
     add("list", cmd_list)
     add("dir", cmd_dir)
-    add("set", cmd_set, ("--step", {"choices": STEPS + ["finished"]}), ("--size", {"choices": sizes}), ("--pr", {}))
+    add("set", cmd_set, ("--step", {"choices": STEPS + ["finished"]}), ("--size", {"choices": sizes}))
     add("wake", cmd_wake, ("name", {}), ("--why", need))
     add("skip", cmd_wake, ("name", {}), ("--why", need))
     add("done", cmd_done, ("name", {}), ("state", {"choices": ["answered", "nothing", "not-run"]}), ("--after", {"action": "store_true"}))
@@ -624,7 +661,7 @@ def main():
     add("rule", cmd_rule, ("id", {}), ("say", {"choices": ["accepted", "adapted", "refused"]}), ("--why", need), ("--by", {"choices": ["lead", "user"], "default": "lead"}))
     add("board", cmd_board, ("--open", {"action": "store_true"}))
     add("resume", cmd_resume)
-    add("copy", cmd_copy, ("name", {}), ("--at", {"default": "HEAD"}), ("--remove", {"action": "store_true"}), ("--force", {"action": "store_true"}))
+    add("copy", cmd_copy, ("name", {}), ("--at", {"help": "a commit, or `base`"}), ("--remove", {"action": "store_true"}), ("--force", {"action": "store_true"}))
     add("leads", cmd_leads, ("--base", {}))
     add("package", cmd_package, ("system", {"choices": sorted(OSV)}), ("name", {}), ("version", {"nargs": "?"}))
     a = p.parse_args()

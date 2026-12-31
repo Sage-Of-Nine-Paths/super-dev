@@ -18,11 +18,12 @@ Change one thing, test it on the same cases, keep it only if it is really better
 1. **Cases**, one JSON per line: `{"input": ..., "expected": ..., "group": ...}`. Near copies get the same group. Show the user the riskiest ones.
 2. **A small program** that reads the input, takes the prompt from `$PROMPT_FILE`, and calls the app through its real entrance. Tools that send, pay or delete are replaced.
 3. **The grade:** `exact`, or a program that gives a score from 0 to 1. Prove it first: known good answers pass; empty ones, "I don't know" and confident wrong ones fail. A model as judge gets one yes/no question at a time.
-4. `climb init DIR --cases FILE --run "..." --grade "..." --lock FILES --cap CALLS`. It splits into train (15), dev (20) and sealed (25), and locks cases and grade.
+4. `climb init DIR --cases FILE --run "..." --grade "..." --lock FILES --cap CALLS`. It splits into train (15), dev (20) and sealed (25), and locks cases and grade. Commands run in an empty folder, so use absolute paths in `--run` and `--grade`.
 5. **Price.** Make 5 calls, multiply, and ask the user once: "This tests up to 6 versions on 60 examples and costs at most X. It finds large gains, not small ones. Go ahead?"
 6. `climb compare DIR old old --on dev`. The same prompt twice shows how much is only luck. Is that larger than the gain you want? Stop.
 
 **Each round, at most 6:**
+- `climb compare DIR current current --on train` writes `train-results.json`.
 - A new agent gets the current prompt, `train-results.json` and the rejected ideas. It never sees dev or sealed. It names **one** cause and makes **one** change. It first tries to change or delete a line, then to add one. No text from the cases in the prompt.
 - `climb compare DIR current new --on dev`: KEEP needs 5 points or more, beyond the noise. REJECT goes on the list with the reason.
 - Three rejects in a row: sort the failures by cause. Try one different idea, or stop.

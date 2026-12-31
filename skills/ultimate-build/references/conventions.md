@@ -97,7 +97,7 @@ If the feature is optional, say whether its failure may stop the main flow.
 Run the checks after each step, not only at the end. The output of a program convinces more than an opinion.
 
 1. Format, lint and types pass, without new lines that switch a rule off.
-2. **New findings of the lint and unused-code tool, compared with the start.** Run them on a copy of the base commit too (`ub copy before --at BASE`). A list of changed lines alone misses an old function that lost its last caller.
+2. No new findings of the lint on our files. **On a large feature, if the repo has a tool for unused code:** run it here and on the state before (`ub copy before --at base`, then install there), and compare. Our files alone do not show an old function that lost its last caller.
 3. All new names against the card.
 4. Each new file beside its example: same way to get dependencies, raise errors, log and test.
 5. For each new function: the closest existing one, by meaning.

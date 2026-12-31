@@ -23,7 +23,7 @@ One shared place for the check is better than one per door.
 
 Check each door, not only the page. Check that each control is really connected. Look for secrets in code, logs, error texts and in what the browser gets.
 
-**Blue** is another agent. It writes a test that fails, fixes at the shared place, and looks for the same hole next door. **A third one closes it:** it repeats the first proof and one variation. Red does not fix, and who fixed does not close.
+You report, you do not fix. Name the shared place where the fix belongs, and one variation of your proof, so that somebody else can close it.
 
 **Stop at once and tell the lead** if something left the local copy, a real secret or real data appears, or you are not sure that a step is allowed. If the model refuses a step for safety reasons, do not reword it. Write "not tested, blocked", so that the user can give it to a professional tester.
 

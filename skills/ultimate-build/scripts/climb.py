@@ -93,7 +93,14 @@ def one(cfg, case, prompt):
             pass
         out.setdefault("ms", ms)
         if cfg["grade"] == "exact":
-            g = {"score": float(str(out["output"]).strip() == str(case.get("expected")).strip()), "got": str(out["output"]).strip(), "want": str(case.get("expected")).strip()}
+            got, want = out["output"], case.get("expected")
+            if not isinstance(want, str) and isinstance(got, str):
+                try:
+                    got = json.loads(got)
+                except ValueError:
+                    pass
+            text = lambda x: x.strip() if isinstance(x, str) else json.dumps(x, sort_keys=True)
+            g = {"score": float(text(got) == text(want)), "got": text(got), "want": text(want)}
         else:
             q = subprocess.run(cfg["grade"], shell=True, input=json.dumps({"case": case, "output": out["output"]}), capture_output=True, text=True, timeout=300, cwd=tmp)
             try:
@@ -126,12 +133,16 @@ def cmd_compare(a):
     if a.on == "sealed" and cfg["sealed_used"]:
         die("the sealed cases were used once. A second look would make them training data", 3)
     cases, sealed = load(a.dir, a.on + ".json"), load(a.dir, "sealed.json")
-    cost = len(cases) * cfg["runs"] * 2
-    keep = 0 if a.on == "sealed" else len(sealed) * cfg["runs"] * 2
+    cost = len(cases) * cfg["runs"] * 2 + 1
+    keep = 0 if a.on == "sealed" else len(sealed) * cfg["runs"] * 2 + 1
     if cfg["used"] + cost + keep > cfg["cap"]:
         die("budget: %d of %d calls used, this needs %d, and %d are kept for the final test" % (cfg["used"], cfg["cap"], cost, keep), 4)
-    cfg["used"] += cost
-    cfg["sealed_used"] = cfg["sealed_used"] or a.on == "sealed"
+    cfg["used"] += 1
+    store(a.dir, "config.json", cfg)
+    first = one(cfg, load(a.dir, "train.json")[0], a.new)
+    if "error" in first:
+        die("the first call failed, so no other was made: %s. Commands run in an empty folder: use absolute paths in --run and --grade" % first["error"], 5)
+    cfg["used"] += cost - 1
     store(a.dir, "config.json", cfg)
     jobs = [(c, side) for c in cases for side in (0, 1) for _ in range(cfg["runs"])]
     random.shuffle(jobs)
@@ -148,6 +159,9 @@ def cmd_compare(a):
     whole = [(x, y) for x, y in pairs if x is not None and y is not None]
     if len(whole) < 2 or len(bad) > 0.05 * cost:
         die("too many failed calls to compare. Fix the program first", 5)
+    if a.on == "sealed":
+        cfg["sealed_used"] = True
+        store(a.dir, "config.json", cfg)
     diff = [y - x for x, y in whole]
     d, se = statistics.mean(diff), statistics.stdev(diff) / math.sqrt(len(diff))
     span = (1.96 + 2.5 / (len(diff) - 1)) * se

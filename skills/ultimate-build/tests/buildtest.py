@@ -10,7 +10,7 @@ import threading
 HERE = os.path.dirname(os.path.realpath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
 tmp = os.path.realpath(tempfile.mkdtemp())
-repo, home = tmp + "/shop", tmp + "/runs"
+repo, home = tmp + "/home/bob/shop", tmp + "/runs"
 ENV = dict(os.environ, UB_HOME=home, GIT_CONFIG_GLOBAL=os.devnull, **{"GIT_%s_%s" % (a, b): "t@t.invalid" for a in ("AUTHOR", "COMMITTER") for b in ("NAME", "EMAIL")})
 
 
@@ -45,14 +45,31 @@ d = ub("start", "Add coupons!", "--size", "medium").split("\n")[0]
 assert d.startswith(home + "/shop-") and d.endswith("/add-coupons") and sh("git status --porcelain") == ""
 assert ub("dir").strip() == d and "exists" in ub("start", "add coupons", "--size", "small", code=2)
 sh("git remote add origin https://user:pw123456@host.test/Team/Shop.git")
-one = ub("list", cwd=repo)
-sh("git remote set-url origin git@host.test:team/shop.git")
-assert ub("list") == one, "the same remote in another form is the same repo"
+assert ub("dir").strip() == d, "a remote that comes later does not lose the run"
 sh("git remote remove origin")
+
+
+# the same remote in two forms is one repo, also from another clone
+sh("git clone -q %s %s/clone; cd %s/clone; git remote set-url origin https://user:pw123456@host.test/Team/Shop.git" % (repo, tmp, tmp))
+two = ub("start", "x1", "--size", "small", cwd=tmp + "/clone").split("\n")[0]
+sh("git remote set-url origin git@host.test:team/shop.git", cwd=tmp + "/clone")
+assert ub("--run", "x1", "dir", cwd=tmp + "/clone").strip() == two
+
+# started on the main branch, and other alphabets
+sh("git checkout -q main; git remote remove origin", cwd=tmp + "/clone")
+a1, a2 = (ub("start", n, "--size", "small", cwd=tmp + "/clone").split("\n")[0] for n in ("купон", "кошик"))
+assert a1 != a2
+ub("--run", os.path.basename(a2), "set", "--step", "finished", cwd=tmp + "/clone")
+sh("git checkout -qb later", cwd=tmp + "/clone")
+assert ub("dir", cwd=tmp + "/clone").strip() == a1
+sh("git checkout -qb later2", cwd=tmp + "/clone")
+assert "no open feature" in ub("dir", code=2, cwd=tmp + "/clone"), "after that it belongs to its branch"
 
 # personas, decisions, sources
 for n in ("database", "frontend", "ponytail"):
     ub("wake", n, "--why", "touches it")
+ub("done", "frontend", "nothing"), ub("wake", "frontend", "--why", "touches it")
+assert "before: nothing" in ub("resume")
 ub("skip", "ml", "--why", "nothing is trained")
 assert "needs: why" in ub("note", "database", data={"what": "own table"}, code=2)
 assert ub("note", "database", data={"what": "own table", "why": "easy to undo", "refused": ["column on orders"], "note": "password=hunter2pass"}).strip() == "database-1"
@@ -63,13 +80,21 @@ assert "unknown decision" in ub("note", "database", data={"what": "x", "why": "y
 
 # a suggestion goes only to those who use the line, needs proof, and ends after two rounds
 with open(d + "/contract.md", "w") as f:
-    f.write("| id | what | made by | used by |\n|---|---|---|---|\n| C1 | coupon table | database | api |\n| C2 | POST /coupons {code} | architect | frontend, database |\n")
+    f.write("| id | what | made by | used by |\n|---|---|---|---|\n| C1 | coupon table | database | api |\n| C2 | POST /coupons {code} | architect | frontend, database |\n| **C3** | state: open | used | database | frontend |\n| C4 | x | api ||\n")
+with open(d + "/requirement.md", "w") as f:
+    f.write("Out: no coupons\nfor guests today.\n")
+put("app/(shop)/[id]/page.tsx", "x\n")
+
 s = {"line": "C2", "claim": "no error for an old code", "evidence": "I feel it", "change": "add 410", "cost": "blank page"}
 assert "FILE:LINE" in ub("suggest", "frontend", data=s, code=2)
 assert "FILE:LINE" in ub("suggest", "frontend", data=dict(s, evidence="shop.py:9999"), code=2)
 assert "not in contract" in ub("suggest", "frontend", data=dict(s, evidence="shop.py:2", line="C9"), code=2)
 assert "S1 sent to: database" in ub("suggest", "frontend", data=dict(s, evidence="see shop.py:2"))
 assert "sent to: lead" in ub("suggest", "ponytail", data=dict(s, evidence="ran: pytest, one failed test", line=""))
+for n, (say, who) in enumerate((({"line": "C3", "evidence": "app/(shop)/[id]/page.tsx:1"}, "frontend"), ({"line": "C4", "evidence": "(requirement.md:2)"}, "lead"), ({"line": "", "to": "frontend", "evidence": 'requirement: "no coupons for guests"'}, "frontend")), 3):
+    assert "S%d sent to: %s\n" % (n, who) == ub("suggest", "database", data=dict(s, **say))
+    ub("rule", "S%d" % n, "refused", "--why", "x", "--by", "user")
+assert "FILE:LINE" in ub("suggest", "database", data=dict(s, evidence='requirement: "coupons for everybody"'), code=2)
 box = ub("inbox", "database")
 assert "S1 C2 (POST /coupons {code})" in box and "frontend" not in box and "0 to answer" in ub("inbox", "ponytail")
 assert "not answered yet" in ub("rule", "S1", "accepted", "--why", "w", code=2)
@@ -88,13 +113,18 @@ assert copy.startswith(d) and ub("dir", cwd=copy).strip() == d
 with open(copy + "/new.txt", "w") as f:
     f.write("x")
 assert "not committed" in ub("copy", "api", "--remove", code=2)
-ub("copy", "api", "--remove", "--force")
-assert not os.path.exists(copy)
+ub("copy", "api", "--remove", "--force"), ub("copy", "api"), ub("copy", "api", "--remove")
+old_state = ub("copy", "before", "--at", "base").strip()
+assert not os.path.exists(copy) and "ub/" not in sh("git branch") and os.path.exists(old_state + "/shop.py")
+ub("copy", "before", "--remove")
 
 # after the build: unfinished, used once, copied, other style
 put("coupon.py", "def apply_coupon(cart_items):\n    # TODO: check the date\n    maxValue = 3\n    return maxValue\n\n\ndef never_called_here(cart_items):\n    whole_sum = 0\n    for one_item in cart_items:\n        whole_sum += one_item.unit_price * one_item.item_count\n    return whole_sum\n")
 put("shop.py", old + "from coupon import apply_coupon\n")
+put("form.html", '<input placeholder="Email">\n')
+sh("git config diff.noprefix true")
 out = ub("leads")
+assert "UNFINISHED: 1\n" in out, out
 assert "coupon.py:2" in out and "coupon.py:7  never_called_here" in out and "apply_coupon\n" not in out and "same 4 lines as cart.py:2" in out and "maxValue is camelCase" in out, out
 
 # steps and resume
@@ -110,7 +140,11 @@ ub("set", "--step", "finished")
 assert "no open feature" in ub("dir", code=2) and ub("--run", "add coupons", "dir").strip() == d
 
 # a folder that is no git repo
-os.makedirs(tmp + "/plain")
+os.makedirs(tmp + "/plain"), os.makedirs(tmp + "/new")
+sh("git init -qb main; echo mine > notes.py", cwd=tmp + "/new")
+ub("start", "first", "--size", "small", cwd=tmp + "/new")
+sh("echo 'open_the_shop = 1' > app.py; git add app.py; git commit -qm one", cwd=tmp + "/new")
+assert "1 added lines in 1 files" in ub("leads", cwd=tmp + "/new"), "a repo without a commit, and a file that was there before"
 assert "/plain-" in ub("start", "first", "--size", "small", cwd=tmp + "/plain") and "step: understand" in ub("--run", "first", "resume", cwd=tmp + "/plain")
 
 
@@ -152,7 +186,7 @@ assert "light check passed" in ub("package", "npm", "good", **url) and "brings 1
 assert "STOP" in ub("package", "npm", "invented", code=3, **url) and "MALICIOUS" in ub("package", "npm", "evil", code=3, **url)
 assert "or take 1.0.0" in ub("package", "npm", "fresh", **url)
 out = ub("package", "npm", "small", **url)
-assert "40 stars" in out and "postinstall" in out and "user decides" in out
+assert "40 stars" in out and "postinstall" in out and "says who decides" in out
 assert "UNKNOWN" in ub("package", "npm", "good", code=4, UB_NET="http://127.0.0.1:9")
 
 # climb: a better prompt wins, the same one does not, sealed cases work once, locked files stay
@@ -165,7 +199,7 @@ for n, x in (("a", "bad"), ("b", "good")):
     with open(tmp + "/c/" + n, "w") as f:
         f.write(x)
 climb = lambda *a, code=0: ub(*a, code=code, cwd=tmp + "/c", script="climb.py")
-out = climb("init", "k", "--cases", "cases.jsonl", "--run", "%s %s/c/app.py" % (sys.executable, tmp), "--runs", "1", "--lock", "app.py", "--cap", "210")
+out = climb("init", "k", "--cases", "cases.jsonl", "--run", "%s %s/c/app.py" % (sys.executable, tmp), "--runs", "1", "--lock", "app.py", "--cap", "215")
 assert "train 15, dev 20, sealed 25" in out, out
 assert "KEEP" in climb("compare", "k", "a", "b", "--on", "dev", "--parallel", "8")
 out = climb("compare", "k", "a", "a", "--on", "dev", "--parallel", "8")
@@ -174,6 +208,13 @@ climb("compare", "k", "a", "b", "--on", "train", "--parallel", "8")
 assert "kept for the final test" in climb("compare", "k", "a", "b", "--on", "dev", code=0) + climb("compare", "k", "a", "b", "--on", "dev", code=4)
 out = climb("compare", "k", "a", "b", "--on", "sealed", "--parallel", "8")
 assert "GAIN PROVEN" in out and "used once" in climb("compare", "k", "a", "b", "--on", "sealed", code=3), out
+with open(tmp + "/c/obj.jsonl", "w") as f:
+    f.writelines(json.dumps({"input": {"b": True, "a": i}, "expected": {"a": i, "b": True}}) + "\n" for i in range(60))
+climb("init", "o", "--cases", "obj.jsonl", "--run", "%s -c 'import json,sys;print(json.dumps(json.load(sys.stdin)[\"input\"]))'" % sys.executable, "--runs", "1")
+assert "old: score 100.0%" in climb("compare", "o", "a", "b", "--on", "dev", "--parallel", "8"), "objects are compared by value"
+climb("init", "r", "--cases", "cases.jsonl", "--run", "%s app.py" % sys.executable, "--runs", "1")
+for _ in range(2):
+    assert "absolute paths" in climb("compare", "r", "a", "b", "--on", "sealed", code=5), "a failed start does not use up the sealed cases"
 with open(tmp + "/c/app.py", "a") as f:
     f.write("#\n")
 assert "changed since the start" in climb("compare", "k", "a", "b", "--on", "train", code=3)
