@@ -26,7 +26,7 @@ Do not propose anything from a level above.
 - **Way back:** how do we switch it off, and is the data still good afterwards?
 - **Limits:** what grows without end? What happens above each limit?
 - **Money:** what grows with use, about how much per 1,000 uses, and is there a spending limit?
-- **Logs:** use the logger and field names of the repo. One line that names the cause is better than ten that do not. Never passwords, tokens or private text.
+- **Logs and cost:** say which lines of `../logging.md` this feature needs, with the example of the repo.
 
 ## After the build
 

@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
@@ -33,6 +34,9 @@ def put(p, s):
 other = os.path.join(HERE, "..", "..", "ultimate-testing", "scripts", "hide.py")
 if os.path.exists(other):
     assert open(other).read() == open(os.path.join(SCRIPTS, "hide.py")).read(), "the two secret filters must stay the same"
+    for shared in ("telemetry.py", "prices.json"):
+        twin = os.path.join(os.path.dirname(other), shared)
+        assert not os.path.exists(twin) or open(twin).read() == open(os.path.join(SCRIPTS, shared)).read(), shared + " must stay the same in both skills"
 
 os.makedirs(repo)
 old = "".join("def get_item_%d(item_id):\n    row_data = load_row(item_id)\n    return row_data\n\n" % i for i in range(12))
@@ -135,7 +139,7 @@ ub("done", "ponytail", "not-run", "--after"), ub("set", "--step", "tidy")
 sh("git add .; git commit -qm mine; git checkout -q main; echo '#' >> shop.py; git commit -qam theirs; git checkout -q coupons")
 out = ub("resume")
 assert "mine" in out and "main moved" in out and "shop.py" in out and "after: not-run" in out and "plan.md              missing" in out, out
-ub("set", "--step", "finished")
+ub("set", "--step", "finished", CLAUDE_CODE_SESSION_ID="")
 assert "add-coupons is finished" in ub("dir", code=2) and ub("--run", "add coupons", "dir").strip() == d
 
 # a folder that is no git repo
@@ -187,6 +191,50 @@ assert "or take 1.0.0" in ub("package", "npm", "fresh", **url)
 out = ub("package", "npm", "small", **url)
 assert "40 stars" in out and "postinstall" in out and "says who decides" in out
 assert "UNKNOWN" in ub("package", "npm", "good", code=4, UB_NET="http://127.0.0.1:9")
+
+# telemetry: a pretend session with a lead, an expert, an agent of the expert, and a stranger
+def rec(kind, sec, content, mid=None, **usage):
+    m = {"content": content, **({"id": mid, "model": "claude-opus-5-6", "usage": usage} if mid else {})}
+    return {"type": kind, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t0 + sec)) + ".000Z", "message": m}
+
+
+def session(path, recs, **meta):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.writelines(json.dumps(x) + "\n" for x in recs)
+    if meta:
+        with open(path[:-6] + ".meta.json", "w") as f:
+            json.dump(meta, f)
+
+
+conf, T = tmp + "/claude", {"CLAUDE_CONFIG_DIR": tmp + "/claude", "CLAUDE_CODE_SESSION_ID": "sess-12345678"}
+sh("git checkout -qb slow"), sys.path.insert(0, SCRIPTS)
+out = ub("start", "slow page", "--size", "medium", **T)
+d2, mark, t0 = out.split("\n")[0], out.split("\n")[1], int(time.time())
+assert mark.startswith("t-")
+time.sleep(3)
+ub("set", "--step", "build", **T)
+ub("measure", "lighthouse performance", "71", "--when", "before", **T), ub("measure", "lighthouse performance", "93", **T)
+assert "result" in ub("found", "security", data={"what": "x", "weight": "small", "result": "maybe"}, code=2, **T)
+ub("found", "security", data=[{"what": "no limit", "weight": "must fix", "result": "fixed"}, {"what": "odd", "weight": "small", "result": "wrong"}], **T)
+use = {"input_tokens": 1000, "output_tokens": 1000, "cache_read_input_tokens": 100000, "cache_creation_input_tokens": 3000, "cache_creation": {"ephemeral_5m_input_tokens": 1000, "ephemeral_1h_input_tokens": 2000}}
+call = lambda i, **x: [{"type": "tool_use", "id": i, "name": "Agent", "input": x}]
+back = lambda i, text, bad=False: [{"type": "tool_result", "tool_use_id": i, "content": text, "is_error": bad}]
+S = conf + "/projects/p/sess-12345678"
+session(S + ".jsonl", [rec("assistant", -500, [], "old", **use), rec("user", 0, back("b0", mark)), rec("assistant", 1, call("a1"), "m1", output_tokens=1), rec("assistant", 1, call("a2"), "m1", **use), rec("user", 2, back("a1", "x", True))])
+session(S + "/subagents/agent-1.jsonl", [rec("user", 1, "You are the security expert. Read"), rec("assistant", 2, call("a3"), "m2", **use)], toolUseId="a1", description="look")
+session(S + "/subagents/agent-2.jsonl", [rec("user", 1, "Search"), rec("assistant", 2, [], "m3", **use)], toolUseId="a3", description="helper")
+session(S + "/subagents/agent-3.jsonl", [rec("user", 1, back("z", mark)), rec("assistant", 2, [], "m4", **use)], toolUseId="zz", description="stranger")
+out = ub("set", "--step", "finished", **T)
+with open(d2 + "/telemetry.json") as f:
+    t = json.load(f)
+one = (1000 * 4 + 1000 * 5 + 2000 * 8 + 100000 * 0.2 + 1000 * 20) / 1e6
+assert [(a["name"], a["role"]) for a in t["agents"]] == [("lead", "lead"), ("look", "security"), ("helper", "")] and t["agents_started"] == 2, t["agents"]
+assert abs(t["cost_usd"] - 3 * one) < 1e-4 and t["tokens"]["output"] == 3000 and t["agents"][0]["model_calls"] == 1 and t["agents"][0]["failed_tools"] == 1, t
+assert t["experts"]["security"] == {"findings": 2, "findings_fixed": 1, "findings_wrong": 1} and t["measures"]["lighthouse performance"] == {"unit": "", "before": 71.0, "after": 93.0}
+assert set(t["phases"]) == {"understand", "build"} and t["phases"]["understand"]["seconds"] >= 2 and t["commands"]["failed"] == 1 and not t["missing"], t
+assert "slow page" in out and "slow page" in ub("stats", "--all") and "Add coupons!" in ub("stats", "--all")
+assert "no session record" in ub("--run", "add coupons", "stats")
 
 # climb: a better prompt wins, the same one does not, sealed cases work once, locked files stay
 os.makedirs(tmp + "/c")

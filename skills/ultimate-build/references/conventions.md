@@ -38,7 +38,8 @@ Names:         file, type, function, constant, test, JSON field, column: style a
 Form:          class or function, for each role this feature needs
 Dependencies:  how a part gets its database, client, settings
 Errors:        what is raised or returned, and where it is caught
-Logs, imports, comments:   one line each
+Logs:          logger, level, prefix, ids and cost of the nearest feature. See logging.md
+Imports, comments:   one line each
 Use these:     need, helper, file:line
 Files:         new ones, and the one place that connects them
 Patterns:      the repo's own. New: none, or which and why

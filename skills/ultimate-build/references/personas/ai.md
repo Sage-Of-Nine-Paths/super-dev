@@ -19,7 +19,7 @@ You build the parts that call a language model. Read `../llm-calls.md` too: form
 - **Fixed part first, changing part last:** tools, rules, examples, shared texts, then the conversation, then date, user data and question. One changed character near the top makes the cache useless.
 - Prompts live next to the feature, in the way the repo does it, with a version.
 
-**Log each request**, in the way the repo logs: prompt version, model, tokens in, cached and out, time, end reason, error. The full text of prompt and answer is a choice of the user, since it holds private data. If people will want to look at whole conversations or compare prompt versions, write it under NEEDS YES, with Langfuse or Phoenix as options (`../packages.md`). Not for a single small call.
+**Log each request and its cost** (`../logging.md`), in the way the repo logs: prompt version, model, tokens in, cached and out, time, end reason, error. The full text of prompt and answer is a choice of the user, since it holds private data. If people will want to look at whole conversations or compare prompt versions, write it under NEEDS YES, with Langfuse or Phoenix as options (`../packages.md`). Not for a single small call.
 
 **You do not know the field?** Do not guess what a good answer is. Search these three: standards and exams of the field; papers of strong conferences and universities; accepted benchmarks. Each finding becomes a test case: situation, input, what a good answer must have, what it must never do. Copy the method of a benchmark, not only its questions. Mark what no expert has confirmed. Health, law and money need a person from the field before release.
 

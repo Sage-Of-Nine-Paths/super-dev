@@ -4,7 +4,6 @@ import argparse
 import collections
 import datetime
 import fcntl
-import hashlib
 import json
 import os
 import re
@@ -17,9 +16,10 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import telemetry  # noqa: E402
 from hide import clean  # noqa: E402
+from telemetry import repo_home, rows, slug  # noqa: E402
 
-HOME = os.path.expanduser(os.environ.get("UB_HOME") or "~/build-runs")
 STEPS = ["understand", "views", "design", "debate", "cut", "decisions", "plan", "build", "check", "tidy", "report"]
 ROUNDS = 2
 
@@ -52,18 +52,6 @@ def save(p, text):
     os.replace(tmp, p)
 
 
-def rows(p):
-    out = []
-    if os.path.exists(p):
-        with open(p) as f:
-            for line in f:
-                try:
-                    out.append(json.loads(line))
-                except ValueError:
-                    pass
-    return out
-
-
 class locked:
     """One writer at a time for a run folder."""
     def __init__(self, d):
@@ -83,24 +71,19 @@ def append(p, rec):
         f.write(json.dumps(clean(rec), sort_keys=True) + "\n")
 
 
-def slug(s):
-    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:50] or "x" + hashlib.sha256(s.encode()).hexdigest()[:6]
-
-
 def tree():
     return git("rev-parse", "--show-toplevel") or os.getcwd()
 
 
-def repo_home():
-    remote = re.sub(r"^\w+://(?:[^/@]*@)?|^[^/@:]+@", "", git("remote", "get-url", "origin")).replace(":", "/")
-    remote = re.sub(r"\.git/?$", "", remote).lower()
-    common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
-    local = os.path.realpath(common or os.getcwd())
-    by_remote, by_path = (os.path.join(HOME, "%s-%s" % (slug(os.path.basename(re.sub(r"/\.git$", "", x))), hashlib.sha256(x.encode()).hexdigest()[:6])) for x in (remote or local, local))
-    return by_path if os.path.isdir(by_path) and not os.path.isdir(by_remote) else by_remote
+RUN = []  # the run folder of this command, for its telemetry
 
 
 def run_dir(a):
+    RUN[:] = [find_run(a)]
+    return RUN[0]
+
+
+def find_run(a):
     home = repo_home()
     if a.run:
         d = os.path.join(home, slug(a.run))
@@ -160,7 +143,7 @@ def cmd_start(a):
         "feature": a.feature, "size": a.size, "step": STEPS[0], "tree": os.path.realpath(tree()), "branch": git("branch", "--show-current"), "base": git("rev-parse", "HEAD"),
         "main": main, "main_at": git("rev-parse", main) if main else "", "theirs": git("ls-files", "-o", "--exclude-standard").split("\n"), "personas": {}, "saved": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=2) + "\n")
     dirty = git("status", "--porcelain")
-    print(d + ("\nnote: the user has %d changed files that are not yours. Do not commit them." % len(dirty.split("\n")) if dirty else ""))
+    print("%s\n%s" % (d, telemetry.event(d, "start", step=STEPS[0], feature=a.feature, size=a.size, version=telemetry.version())) + ("\nnote: the user has %d changed files that are not yours. Do not commit them." % len(dirty.split("\n")) if dirty else ""))
     known = os.path.join(repo_home(), "repo.md")
     if os.path.exists(known):
         print("read first, and check what changed since: " + known)
@@ -193,7 +176,53 @@ def cmd_set(a):
     if os.path.realpath(tree()) == rjson(os.path.join(d, "run.json"))["tree"]:
         new["branch"] = git("branch", "--show-current")
     change(d, **new)
+    if not a.step:
+        print("saved")
+        return
+    base = rjson(os.path.join(d, "run.json"))["base"]
+    n = [x.split("\t") for x in git("diff", "--numstat", base).split("\n") if x and not x.startswith("-")] if base else []
+    more = {"commit": new["commit"], "added": sum(int(x[0]) for x in n), "removed": sum(int(x[1]) for x in n)}
+    print("saved " + telemetry.event(d, "finish" if a.step == "finished" else "step", step=a.step, **more))
+    if a.step == "finished":
+        show(d)
+
+
+def cmd_stats(a):
+    """Time, tokens and cost per phase and agent, measured values, and what became of the findings. --all compares all runs."""
+    if getattr(a, "all", False):
+        print(telemetry.compare())
+        return
+    show(run_dir(a))
+
+
+def show(d):
+    r = rjson(os.path.join(d, "run.json"))
+    said = [{"by": s["by"], "result": s["ruling"]["say"] if s["ruling"] else "open"} for s in board(d).values()]
+    t = telemetry.summary(d, {"name": r["feature"], "kind": "build", "size": r["size"]}, said)
+    print(telemetry.page(t) if t else "this run started before telemetry was there")
+    print("saved in %s/telemetry.md and telemetry.json" % d)
+
+
+def cmd_measure(a):
+    """Save a number that a tool gave: a Lighthouse score, tests passed, a time in ms. The same name for before and after."""
+    telemetry.measure(run_dir(a), a.name, a.value, a.unit, a.when)
     print("saved")
+
+
+def cmd_found(a):
+    """What became of an expert's findings after the build. On stdin: [{"what", "weight": "must fix", "should fix" or "small", "result": "fixed", "reported", "refused" or "wrong"}]"""
+    d = run_dir(a)
+    try:
+        got = json.load(sys.stdin)
+    except ValueError as e:
+        die("stdin must be JSON: %s" % e)
+    got = got if isinstance(got, list) else [got]
+    for x in got:
+        if x.get("result") not in telemetry.RESULTS or not x.get("what") or not x.get("weight"):
+            die("each finding needs what, weight, and result: " + ", ".join(telemetry.RESULTS))
+    for x in got:
+        telemetry.finding(d, a.name, x["weight"], x["result"], x["what"])
+    print("%d saved" % len(got))
 
 
 def cmd_wake(a):
@@ -669,12 +698,23 @@ def main():
     add("rule", cmd_rule, ("id", {}), ("say", {"choices": ["accepted", "adapted", "refused"]}), ("--why", need), ("--by", {"choices": ["lead", "user"], "default": "lead"}))
     add("board", cmd_board, ("--open", {"action": "store_true"}))
     add("resume", cmd_resume)
+    add("measure", cmd_measure, ("name", {}), ("value", {"type": float}), ("--unit", {"default": ""}), ("--when", {"choices": ["before", "after"], "default": "after"}))
+    add("found", cmd_found, ("name", {}))
+    add("stats", cmd_stats, ("--all", {"action": "store_true"}))
     add("copy", cmd_copy, ("name", {}), ("--at", {"help": "a commit, or `base`"}), ("--remove", {"action": "store_true"}), ("--force", {"action": "store_true"}))
     add("leads", cmd_leads, ("--base", {}))
     add("package", cmd_package, ("system", {"choices": sorted(OSV)}), ("name", {}), ("version", {"nargs": "?"}))
     a = p.parse_args()
     a.do = a.cmd
-    a.fn(a)
+    began, code = time.time(), 0
+    try:
+        a.fn(a)
+    except SystemExit as e:
+        code = e.code
+        raise
+    finally:
+        if RUN and a.cmd not in ("stats", "dir", "resume"):
+            telemetry.event(RUN[0], "command", name=a.cmd, ok=code != 2, ms=round((time.time() - began) * 1000))
 
 
 if __name__ == "__main__":

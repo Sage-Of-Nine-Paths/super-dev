@@ -25,6 +25,10 @@ You are the **lead**. You wake the experts, write the design, settle arguments a
 
 After each step: `ub set --step NEXT`. The steps are understand, views, design, debate, cut, decisions, plan, build, check, tidy, report, finished.
 
+**The run is recorded**, so that this skill can be judged later: time, tokens and cost per step and per agent, failed commands, the size of the change. That happens by itself, in the run folder, as long as you set each step when it begins. Two things only you know:
+- **A number that a tool gave**, such as a Lighthouse score, tests passed or a time: `ub measure "lighthouse performance" 93`, and before the build with `--when before`. Use one name for both.
+- **What became of each finding** after the build: `ub found NAME`, in step 9.
+
 ## Choose the size first
 
 | Size | When | Who |
@@ -37,7 +41,7 @@ More agents do not make a clear feature better. We tried it on a small web app. 
 
 **Risk beats size.** Login, rights, money, private data, deleting data: wake security, even for one line. A new package: run the [package gate](references/packages.md).
 
-**Small path:** make the feature branch, `ub start NAME --size small`, read two similar places in the repo, write the change and one check for its logic, run the checks of the repo on the touched files, look at it once in the running app, commit. One fresh agent gets the wish and the diff, with the page of the topic it touches, or `security` if it is risky. Report, then `ub set --step finished`. Skip the rest of this page. If it turns out bigger, use `ub set --size` and go on with step 1.
+**Small path:** make the feature branch, `ub start NAME --size small`, read two similar places in the repo, write the change and one check for its logic, run the checks of the repo on the touched files, look at it once in the running app, commit. One fresh agent gets the wish and the diff, with the page of the topic it touches, or `security` if it is risky. `ub found` for its findings. Report, then `ub set --step finished`. Skip the rest of this page. If it turns out bigger, use `ub set --size` and go on with step 1.
 
 **Medium path:**
 1. Step 1 in short form. Then read "Before the build" in the page of each topic that it touches, and answer those lists yourself.
@@ -183,7 +187,7 @@ Give requirement, contract and plan to a fresh agent: "Build this in your head. 
 
 ## 8. Build
 
-**One builder is the default**, you or one agent. It reads the plan, the contract, the style card, and for model calls [llm-calls](references/llm-calls.md).
+**One builder is the default**, you or one agent. It reads the plan, the contract, the style card, for model calls [llm-calls](references/llm-calls.md), and where something is saved, runs in the background or calls outside: [logs and cost](references/logging.md).
 
 Several builders (2 to 4) only if their parts share no file. Commit the shared types or interfaces first, then give each its own copy outside the repo: `ub copy PART`. Merge their branches one by one, run the tests on the merged code, then `ub copy PART --remove`.
 
@@ -215,7 +219,7 @@ Start these at the same time. Nobody changes the repo. A check that has to run o
 
 Save the state of every woken expert, or `ub set` will not go on: `ub done NAME,NAME answered|nothing|not-run --after`. One fresh agent for several topics counts for all of them. If security or database did not run on a large feature, stop and tell the user.
 
-Then you: merge doubles, prove each finding yourself by reading the code or running it, drop what you cannot prove, and fix the rest at the cause. A fix that changes behaviour is looked at once more by an agent that did not write it; the one who found it is fine. A finding that asks for more than the wish goes into the report. Build it only if the feature is unsafe or unusable without it. Remove the copies you made: `ub copy NAME --remove`, with `--force` if only test files are left in it.
+Then you: merge doubles, prove each finding yourself by reading the code or running it, drop what you cannot prove, and fix the rest at the cause. A fix that changes behaviour is looked at once more by an agent that did not write it; the one who found it is fine. Save each one with the name of the expert or agent who found it: `ub found NAME`, with `fixed`, `reported`, `refused` or `wrong`. An honest `wrong` helps more than a kind `refused`. A finding that asks for more than the wish goes into the report. Build it only if the feature is unsafe or unusable without it. Remove the copies you made: `ub copy NAME --remove`, with `--force` if only test files are left in it.
 
 ## 10. Tidy
 
@@ -239,6 +243,6 @@ Short and in simple words:
 - **what was not tested**
 - what each expert changed. If one changed nothing, say so.
 
-Update `repo.md`, one level above the run folder: how to run and test, patterns, traps, each with `file:line` and the commit you read it at. Then, as the last command, `ub set --step finished`.
+Update `repo.md`, one level above the run folder: how to run and test, patterns, traps, each with `file:line` and the commit you read it at. Then, as the last command, `ub set --step finished`. It prints the record of the run and saves it as `telemetry.md`. Give the user its first line: time, agents, tokens, cost. `ub stats --all` compares all runs.
 
 Offer the next step: `ultimate-testing`, with contract, examples and the "not tested" list. For a prompt that must get better, offer the [hill climb](references/hillclimb.md).
