@@ -1,6 +1,6 @@
 # super-dev
 
-Skills for coding agents that test, check and prove the code they write. They work in any codebase.
+Skills for coding agents that plan, build, test and prove the code they write. They work in any codebase.
 
 ## Install
 
@@ -11,15 +11,30 @@ In Claude Code:
 /plugin install super-dev@super-dev
 ```
 
-Or copy the three main skills:
+Or copy the four main skills:
 
 ```bash
 git clone https://github.com/Sage-Of-Nine-Paths/super-dev
 mkdir -p ~/.claude/skills
-cp -r super-dev/skills/ultimate-testing super-dev/skills/database super-dev/skills/architect ~/.claude/skills/
+cp -r super-dev/skills/ultimate-build super-dev/skills/ultimate-testing super-dev/skills/database super-dev/skills/architect ~/.claude/skills/
 ```
 
-Then ask: "test the checkout flow with ultimate-testing".
+Then ask: "build coupons with ultimate-build", or "test the checkout flow with ultimate-testing".
+
+## ultimate-build
+
+Builds a feature from idea to working code, in any repo and language.
+
+- **Wakes only the experts the feature needs**, and writes down why: product manager, architect, database, security, frontend, operations, AI, ML, and one who asks what can be left out.
+- **They design apart, then disagree with proof.** A suggestion goes only to the experts it touches. After two rounds the main agent decides. You decide what is hard to undo.
+- **Asks you a few questions once**, together, each with a suggestion.
+- **Writes code the way your repo does**: names, structure, classes or functions, patterns. It reads that from your code first.
+- **Checks every new package** before it is installed: does it exist, is it kept up, has it known holes, do you need it at all?
+- **Treats a model's answer as input.** It uses a fixed format, checks each answer, and compares prompts on examples that the prompt never saw.
+- **Reviews again after the build.** The experts check the result, then unused and unfinished code of the feature goes.
+- **Leaves your repo clean.** Notes stay in `~/build-runs`, a folder per feature. It commits only on the branch of the feature, and never pushes.
+
+It needs Python 3.9 or newer and git.
 
 ## ultimate-testing
 
