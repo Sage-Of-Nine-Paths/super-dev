@@ -136,7 +136,8 @@ try {
     let x = +o.seed >>> 0; const rnd = () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32);
     const skip = /delete|remove|pay|buy|purchase|send|publish|log ?out|sign ?out|unsubscribe|transfer/i, seen = new Map(), trail = [];
     for (let i = 0; i < +o.explore; i++) {
-      if (new URL(page.url()).origin !== new URL(base).origin) { await page.goto(base); }
+      if (new URL(page.url()).origin !== new URL(base).origin) { await page.goto(base); await settle(); }
+      if (local(base) && !local(page.url()) && o['allow-host'] !== new URL(page.url()).hostname) { problems.push({ step, type: 'left the app', text: `the app sends the browser to ${new URL(page.url()).host}, which is not this computer. Nothing was pressed there` }); break; }
       const els = await page.locator('button:visible, a[href]:visible, input:visible, select:visible, textarea:visible, [role=button]:visible, [role=tab]:visible').all();
       if (!els.length) { problems.push({ step, type: 'dead end', text: page.url() + ' has nothing to interact with' }); await page.goto(base); continue; }
       const el = els[Math.floor(rnd() * els.length)];

@@ -1,6 +1,6 @@
 ---
 name: architect
-description: "Decides how a feature is built before code is written, and fits it to the repo: which API calls exist, what each one returns, what goes together and what stays apart, where data lives, and whether a new library, language, service or database is needed. Use before you add or change an endpoint, a client call, a dependency, a service or a new kind of file. Keeps designs small. Triggers: \"design the API\", \"too many API calls\", \"one endpoint or two\", \"which library\", \"tech stack\", \"where should this live\", \"architecture\", \"is this overkill\"."
+description: "Decides how a feature is built before code is written, and fits it to the repo: which API calls exist, what each one returns, what goes together and what stays apart, where data lives, and whether a new library, language, service or database is needed. Use before you add or change an endpoint, a client call, a dependency, a service or a new kind of file. Keeps designs small. Triggers: \"design the API\", \"too many API calls\", \"one endpoint or two\", \"which library\", \"tech stack\", \"where should this live\", \"architecture\", \"is this overkill\". For folder layers and import rules, use agent-ready-architecture."
 ---
 
 # Architect

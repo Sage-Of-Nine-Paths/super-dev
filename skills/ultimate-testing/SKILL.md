@@ -30,7 +30,7 @@ Scripts measure. Expert agents look for what scripts miss. You, the main agent, 
 | proven bugs fixed: "fix it", "fix 9787eb3c" | D. [Fix it for me](references/fix.md) |
 | browser tests to keep, or old ones repaired | E. [Tests the user keeps](references/keep.md) |
 
-All routes begin with Start and end with Finish.
+All routes begin with Start and end with Finish. Route D skips Start when an earlier run proved the bug, because a new run starts with no findings. Use `ut --run ID` with that run. `ut fix list` names it.
 
 | Mode | When | Experts |
 |---|---|---|
@@ -48,7 +48,7 @@ All routes begin with Start and end with Finish.
      {"flows": [{"id": "checkout", "name": "Buyer pays for a cart", "priority": "P0",
        "files": ["src/cart/**", "src/api/pay.ts"], "check": "node .ultimate-testing/checks/checkout.mjs"}]}
      ```
-   Give each queue, schedule, device and model a flow too, or a place in one. P0: without it the app is useless, or money or data is lost. P1: most users need it weekly. P2: the rest. `files` includes shared code. `check` exits 0 on success, and reads the app's address from `UT_URL`. Break its expected value once and see it fail.
+   Give each queue, schedule, device and model a flow too, or a place in one. P0: without it the app is useless, or money or data is lost. P1: most users need it weekly. P2: the rest. `files` includes shared code. `check` exits 0 on success, and reads the app's address from `UT_URL`. Break its expected value once and see it fail. Start the app with `ut serve --name app --ready URL -- COMMAND`.
 3. `ut recall --files FILES --symptom "WORDS"`. It shows old bugs and lessons that fit. See [memory of bugs](references/memory-of-bugs.md).
 4. For each part in `map.md`, pick in this order: a ready script, the project's own tool, a saved `ut recipe`, a command you write. [Any part](references/parts.md) shows how, and how to prove that the command sees.
 
@@ -84,8 +84,8 @@ There is no old version, so record detailed first numbers.
 
 1. Before any edit: `ut clean`, then `ut impact FILES` and `ut neighbours FILES`. The second names the code that relies on these files. Test those parts too.
 2. `ut gate --label before`, then `ut trace` for the flows you will change. For a bug, get a replay that shows it: `ut replay ID`.
-3. Make the change, if the user asked for it. Add a test that fails without it. If the change is already made, `--base COMMIT` in the next steps gives the old code. If it is also on the main branch, begin with `ut init --base COMMIT`, or `ut covered` and `ut regress` cannot see the changed files.
-4. `ut gate --label after`, then the same `ut trace`. If a flow that passed now fails, undo or repair that first. If the project has Playwright tests, `ut keep run` says for each red one if it is a bug or a changed page.
+3. Make the change, if the user asked for it. Add a test that fails without it. If the change is already made, `--base COMMIT` in the next steps gives the old code. If it is also on the main branch, begin with `ut init --base COMMIT`, or `ut covered` and `ut regress` cannot see the changed files. For the numbers of step 2, make a copy of the old code with `git worktree add --detach FOLDER COMMIT`, start its app on another port, and run `ut gate --cwd FOLDER --label before` with `UT_URL` set to it. Remove the copy at the end.
+4. Restart the app, since a running one may still hold the old code: `ut stop app`, then `ut serve` again. `ut gate --label after`, then the same `ut trace`. If a flow that passed now fails, undo or repair that first. If the project has Playwright tests, `ut keep run` says for each red one if it is a bug or a changed page.
 5. `ut replay ID` for each fixed bug: "Not reproduced" is the pass. "COULD NOT RUN" is not. Then `ut regress`.
 6. `ut compare --base COMMIT` runs old and new code in turns, for the changed parts and the neighbours. See [compare](references/compare.md). Claim "no slower" only when it says so. `ut trace-compare` shows calls that are new, missing or repeated more often. If a route or message changed, `ut contract` shows which callers break. See [API contract](references/contract.md).
 7. For each changed function, write an inputs file first, as [functions](references/functions.md) shows. `ut same FILE:NAME --base COMMIT --gen INPUTS` gives old and new code the same inputs and shows where answers differ. `ut function FILE:NAME --base COMMIT --gen INPUTS` compares time and memory. For pages, `ut page --changed --base COMMIT`.
@@ -146,7 +146,7 @@ Skip this in quick mode, or when no number is one a user feels, and say so.
 
 1. `ut covered` shows what was measured for each flow and changed file. `ut gate` fills `works`, so run it if this run has not. Fill each other empty cell: measure it, or give the reason with `--because user|absent|tried|time`.
 2. `ut remember --lesson worked|failed|missing --text "..."` for what the next run should know.
-3. `ut finish`. It refuses while a finding is unchecked, a cell is empty or a P0 flow never ran. It writes `REPORT.md`, saves the bugs and removes copies, raw files and processes.
+3. `ut finish`. It refuses while a finding is unchecked, a planned test has no result, a cell is empty or a P0 flow never ran. It writes `REPORT.md`, saves the bugs and removes copies, raw files and processes.
 4. `ut learn`: up to three short lessons on the dashboard, from the user's own bugs. See [learn](references/learn.md).
 5. `ut lessons`. Show the user the suggested edits to this skill. Change only what they accept.
 

@@ -1,6 +1,9 @@
 """Checks what must work for a stack no script knows: `ut effect`, looks, printed numbers, and that nothing is skipped or passed for a wrong reason. Run: python3 tests/effecttest.py"""
 import json, os, re, shutil, subprocess, sys, tempfile
 
+for k in ("UT_ROOT", "UT_RUN", "UT_RAW", "UT_URL"):  # this test may itself run inside `ut gate`
+    os.environ.pop(k, None)
+
 UT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "ut.py")
 home = os.path.realpath(tempfile.mkdtemp(prefix="ut-effect-"))
 
@@ -134,6 +137,10 @@ run = os.path.join(home, ".ultimate-testing", "runs", open(os.path.join(home, ".
 assert {e["name"]: e["status"] for e in json.load(open(run + "/effect.json"))}["race"] == "right", "the last run of one check counts"
 assert "no P0 flow" in ut("finish", code=2)
 ut("init", "--feature", "end")
+write("log.txt", "sold 1\n")
+assert "WRONG" not in ut("effect", "buy", "--look", "cat log.txt", "--do", "echo sold 2 > log.txt", "--want", "sold +1", "--want", "error =0"), "an error line that was never printed is zero errors"
+write("log.txt", "sold 1\n")
+assert "error wanted =2" in ut("effect", "buy", "--look", "cat log.txt", "--do", "echo sold 2 > log.txt", "--want", "sold +1", "--want", "error =2", code=1)
 write(".ultimate-testing/flows.json", json.dumps({"flows": [{"id": "buy", "name": "Buy a seat", "priority": "P0", "files": ["shop.sh"], "check": "true"}]}))
 ut("covered", "files,flows", "all", "na", "--why", "self test")
 assert "never ran" in ut("finish", code=2)

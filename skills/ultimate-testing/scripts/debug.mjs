@@ -19,7 +19,7 @@ const finish = (why) => { console.log(`${hits} ${o.track ? 'change' : 'stop'}${h
   if (!hits && exited && o.throws === 'uncaught') console.log('The program failed with no stop. An error inside a promise that other code awaits does not count as uncaught. Use --throws all.');
   if (!hits && whenErr) console.log(`--when failed ${whenN} time${whenN === 1 ? '' : 's'}, and that counts as false. First: ${whenErr}`);
   if (!hits) console.log(text.replace(/^(Debugger|For help|Waiting).*\n/gm, '').slice(-1200)); kill(); process.exit(hits ? 0 : 1); };
-const hide = /pass(word|wd|phrase)?$|(^|_)pwd?$|session.?id|jwt|private.?key|secret|token|api.?key|authorization|cookie|credential/i;
+const hide = /pass(word|wd|phrase)?$|(^|_)pwd?$|session.?id|jwt|private.?key|passcode|(^|_)(otp|pin)$|secret|token|api.?key|authorization|cookie|credential/i;
 const show = (v) => { let s = v.type === 'string' ? JSON.stringify(v.value) : v.value !== undefined ? String(v.value) : v.preview ? (v.preview.subtype === 'array' ? '[' : '{') + v.preview.properties.map((p) => (v.preview.subtype === 'array' ? '' : p.name + ': ') + (hide.test(p.name) ? '(hidden)' : p.value)).join(', ') + (v.preview.overflow ? ', …' : '') + (v.preview.subtype === 'array' ? ']' : '}') : v.description || v.type; return s.length > 200 ? s.slice(0, 200) + '…' : s; };
 // A condition that throws counts as false, as in every debugger. It is counted, so `0 stops` after a typo does not read as `never true`.
 const guard = (w) => `(()=>{try{return !!(${w})}catch(e){__utWhen(String(e));return false}})()`;

@@ -387,4 +387,42 @@ with tempfile.TemporaryDirectory() as repo:
     mine = repo + "-mine"
     g("worktree", "add", "-q", "--detach", mine), os.rename(mine, mine + "-away"), ut("init", "--feature", "self"), os.rename(mine + "-away", mine)
     subprocess.run(["git", "status"], cwd=mine, check=True, capture_output=True), g("worktree", "remove", "--force", mine)
+
+# ---------- a run cannot end with tests that nobody ran, and a later run still finds the proven bug
+with tempfile.TemporaryDirectory() as repo:
+    repo = os.path.realpath(repo)
+    state = repo + "/.ultimate-testing/"
+    subprocess.run("git init -q; echo x > a.txt; git add .; git -c user.name=t -c user.email=t@t.invalid commit -qm x", shell=True, cwd=repo, check=True)
+    ut("init", "--feature", "one", "--mode", "quick")
+    flow = {"id": "a", "name": "A", "priority": "P0", "files": ["a.txt"], "check": "true"}
+    flows_ = lambda *f: open(state + "flows.json", "w").write(json.dumps({"flows": f}))
+    flows_(flow, dict(flow, name="B", check="false"))
+    assert "two flows have the id a" in ut("gate", ok=False), "one result would hide the other"
+    flows_(flow)
+    assert "no such folder" in ut("gate", "--cwd", "nothere", ok=False)
+    ut("plan", data=json.dumps([{"id": "t1", "name": "T", "cmd": "false", "layer": "isolated", "area": "functions", "priority": "P0"}])), ut("gate")
+    ut("covered", "files,flows", "all", "na", "--why", "a text file")
+    assert "no result: t1" in ut("finish", ok=False)
+    ut("step", "t1", "skipped", "--note", "x")
+    ut("finding", data=json.dumps({"title": "T", "claim": "c", "severity": "high", "kind": "bug", "file": "a.txt", "line": 1, "evidence": ["e"], "expert": "security-2", "fix": "f"}))
+    first = open(state + "current").read()
+    bug = json.loads(open(state + "runs/" + first + "/findings.jsonl").readline())["id"]
+    ut("vote", bug, "confirm", "--expert", "security", "--reason", "a.txt:1"), ut("step", "security-2-review", "pass")
+    ut("verdict", bug, "verified", "--proof", "p", "--cause", "c at a.txt:1", "--expected", "e"), ut("finish")
+    assert "1 never ran" in open(state + "runs/" + first + "/REPORT.md").read()
+    ut("init", "--feature", "two", "--mode", "quick")
+    assert "ut --run %s fix list" % first in ut("fix", "list") and bug in ut("--run", first, "fix", "list")
+    tree = ut("worktree", "w").strip()
+    ut("clean", "--purge")
+    assert not os.path.exists(tree) and "prunable" not in subprocess.run(["git", "worktree", "list"], cwd=repo, capture_output=True, text=True).stdout, "the copies go before the folders that name them"
+    # ---------- the two small scripts of the other skills
+    skills = os.path.join(HERE, "..", "..")
+    for n in ("app/ui", "app/db"):
+        os.makedirs(repo + "/" + n)
+    open(repo + "/app/db/__init__.py", "w").close(), open(repo + "/app/ui/v.py", "w").write("from app import db, name\nfrom .. import db\n")
+    p = subprocess.run([sys.executable, skills + "/agent-ready-architecture/scripts/import_graph.py", repo, "--forbid", "app/ui->app/db"], capture_output=True, text=True)
+    assert p.returncode == 1 and "app/ui -> app/db: 2" in p.stdout and "app/ui -> app: 1" in p.stdout, p.stdout
+    open(repo + "/b.md", "w").write("## Why\nPeople pay twice.\n```\n## output\n```\n## Nope\n")
+    p = subprocess.run([sys.executable, skills + "/evidence-first-pr/scripts/check_pr_body.py", repo + "/b.md"], capture_output=True, text=True)
+    assert "## output" not in p.stdout + p.stderr and "## Nope" in p.stdout + p.stderr, p.stdout
 print("ok")

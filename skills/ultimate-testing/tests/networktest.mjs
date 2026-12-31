@@ -1,12 +1,14 @@
 // Checks `ut network` on a shop that breaks in known ways and on one that does it right. Run: node tests/networktest.mjs
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { spawn, execFileSync } from 'node:child_process';
+for (const k of ['UT_ROOT', 'UT_RUN', 'UT_RAW', 'UT_URL']) delete process.env[k]; // this test may itself run inside `ut gate`
 const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ut-net-'))), UT = path.join(import.meta.dirname, '../scripts/ut.py'), git = (...a) => execFileSync('git', a, { cwd: home, stdio: 'pipe' });
 git('init', '-q'); fs.writeFileSync(path.join(home, 'a.js'), '1\n'); git('add', '.'); git('-c', 'user.name=t', '-c', 'user.email=t@t.invalid', 'commit', '-qm', 'x');
 const orders = {}, keys = new Set(), page = (kind) => `<!doctype html><title>Shop</title><h1>Shop</h1><ul id=l></ul><label>Card name <input id=n></label><button id=b>Pay</button><p id=m role=status></p><script>
 const $ = (i) => document.getElementById(i), good = ${kind === 'good'}, key = crypto.randomUUID();
 async function load(n = 0) { try { const r = await (await fetch('/list')).json(); $('l').innerHTML = r.map((x) => '<li>' + x).join(''); } catch (e) { if (!good) throw e; if (n < 3) return setTimeout(load, 300, n + 1); $('l').textContent = 'Could not load. Reload the page.'; } }
 load();
-$('b').onclick = async () => { const who = $('n').value; if (good) $('b').disabled = true; $('m').textContent = ${kind === 'mute'} ? '' : 'Paying…'; ${kind === 'wipe' ? "$('n').value = '';" : ''}
+if (${kind === 'claims'}) $('b').onclick = () => fetch('/buy/claims', { method: 'POST' }).finally(() => { $('m').textContent = 'Order placed'; });
+else $('b').onclick = async () => { if (${kind === 'twice'}) fetch('/buy/twice', { method: 'POST', body: 'x' }); const who = $('n').value; if (good) $('b').disabled = true; $('m').textContent = ${kind === 'mute'} ? '' : 'Paying…'; ${kind === 'wipe' ? "$('n').value = '';" : ''}
   try { const r = await fetch('/buy/${kind}', { method: '${kind === 'get' ? 'GET' : 'POST'}', headers: good ? { 'idempotency-key': key } : {}, body: ${kind === 'get' ? 'undefined' : 'who'} }); $('m').textContent = r.ok ? 'Order placed' : 'Taken'; }
   catch (e) { if (!good) throw e; $('m').textContent = 'No connection. Your order may not be complete. Press Pay again, you will not be charged twice.'; }
   if (good) $('b').disabled = false; };</script>`;
@@ -24,6 +26,13 @@ const t0 = Date.now(), [good, poor, mute, wipe, look, get, got, taken] = await P
 console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s`);
 assert.equal(good.code, 0, 'a shop that does it right must stay clean'); for (const c of good.all.cases) assert.equal(c.status, 'good', c.case + ': ' + c.what);
 assert.equal(good.by.cut.back, 'again'); assert.equal(good.by.cut.stored, 1); assert.match(good.by.cut.said.join(), /No connection/);
+{ const [two, claims, clean] = await Promise.all([net('twice', 'twice', ['--cases', 'slow-4g']), net('claims', 'claims', ['--cases', 'offline'], { count: undefined }), net('good', 'plain', ['--cases', 'offline'], { count: undefined })]);
+  assert.equal(two.code, 1); assert.match(two.by['slow-4g'].what.join(), /One press on a good line sent it 2 times and saved it 2 times/, 'a double order on a good line is no yardstick');
+  assert.equal(claims.code, 1); assert.match(claims.by.offline.what.join(), /said it worked while there was no connection/); assert.equal(clean.by.offline.status, 'good', clean.by.offline.what.join()); }
+{ let hits = 0; const far = http.createServer((q, r) => { if (q.url.startsWith('/submitted')) hits++; r.setHeader('content-type', 'text/html'); r.end('<form action=/submitted><input name=a><button>Go</button></form>'); }).listen(0, '0.0.0.0'); await new Promise((ok) => far.on('listening', ok));
+  const near = http.createServer((q, r) => { r.statusCode = 302; r.setHeader('location', `http://0.0.0.0:${far.address().port}/signin`); r.end(); }).listen(0, '127.0.0.1'); await new Promise((ok) => near.on('listening', ok));
+  const text = await new Promise((ok) => { let t = ''; const p = spawn('node', [path.join(import.meta.dirname, '../scripts/browser.mjs'), '--url', `http://127.0.0.1:${near.address().port}/`, '--explore', '12', '--seed', '3', '--out', path.join(home, 'x')], { cwd: home }); for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { t += d; }); p.on('exit', () => ok(t)); });
+  assert.equal(hits, 0, 'random clicks never submit a form on another host'); assert.match(text, /left the app/); for (const s of [far, near]) { s.closeAllConnections(); s.close(); } }
 const ms = (r, c, i) => r.by[c].rows[i].ms; assert.ok(ms(good, 'slow-4g', 2) >= 560 && ms(good, 'slow-4g', 2) < 1500 && ms(good, 'slow-3g', 2) >= 2000 && ms(good, 'slow-3g', 2) < 4000, 'one request waits 0.56 s on slow 4G and 2 s on slow 3G');
 assert.equal(poor.code, 1); assert.equal(poor.by.cut.stored, 2, 'the order whose answer got lost is placed again'); assert.match(poor.by.cut.what.join(), /saved it 2 times[^]*stays on "Paying…"/);
 assert.match(poor.by.offline.what.join(), /stays on "Paying…"/); assert.equal(poor.by.offline.stored, 1, 'a request that never arrived is not a double order'); assert.match(poor.by['slow-3g'].what.join(), /Pressing twice[^]*saved it 2 times/);

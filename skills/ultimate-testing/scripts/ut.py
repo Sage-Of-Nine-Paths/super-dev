@@ -385,7 +385,7 @@ def keep_evidence(d):
 
 
 def cmd_clean(a):
-    if not clean(all_runs=a.all):
+    if not clean(all_runs=a.all or a.purge):  # its folders go, so its programs and copies must go first
         print("no worktrees to clean")
     if a.all:
         print("--all also closed the current run. Start again with ut init before you test more.")
@@ -1092,6 +1092,9 @@ def read_flows():
         far = guard.command(f.get("check"))
         if far:
             return [], "flows.json: the check of %s uses %s, which is not on this computer. Tests never write to a live store" % (f["id"], far[0]["host"])
+    twice = [f["id"] for i, f in enumerate(fl) if f["id"] in [x["id"] for x in fl[:i]]]
+    if twice:  # results are kept by id, so one would hide the other
+        return [], "flows.json: two flows have the id %s" % twice[0]
     return fl, None
 
 
@@ -1108,6 +1111,8 @@ def cmd_gate(a):
     fl = flows()
     if not fl:
         die("no flows in %s/flows.json" % HOME)
+    if a.cwd and not os.path.isdir(a.cwd):
+        die("no such folder: " + a.cwd)
     trial = bool(a.cwd and not a.label)  # an expert's copy, maybe with a planted bug: it says nothing about the user's code
     save = (lambda name, e: None) if trial else lambda name, e: append(os.path.join(d, name), e)
     a.label = a.label or "run"
@@ -1365,6 +1370,7 @@ def cmd_finish(a):
         die("main agent has not checked: " + ", ".join(f["id"] for f in open_))
     import recall
     import fix
+    import live
     half = {v["key"] for v in fix.states(d).values() if v["state"] == "applied"}
     if half and not a.force:
         die("a fix is in the user's code and not proven there: %s. Run `ut fix final`, or `ut fix undo`" % ", ".join(sorted(half)))
@@ -1377,6 +1383,10 @@ def cmd_finish(a):
     lost = [] if a.force else recall.never_ran(d, first)
     if lost:
         die("a P0 flow never ran:\n  " + "\n  ".join(lost) + "\nRun it by any means the stack has, see references/parts.md. If only the user or missing hardware can unblock it, say so with --because")
+    told = {"flow-" + r["name"] for r in recall.table(d)["rows"] if r["cells"]["works"]["status"] in ("not-run", "na")}  # a reason is on record
+    idle = [t["id"] for t in live.view(d) if t["status"] in ("waiting", "running") and t.get("cmd") and t["id"] not in told]
+    if idle and not a.force:
+        die("planned tests have no result: %s. `ut run` runs them. If one cannot run: ut step ID skipped --note \"why\"" % ", ".join(idle[:10]))
     for r in recall.table(d)["rows"]:
         if r["name"] in first and r["cells"]["works"]["status"] in ("not-run", "na"):
             print("NEVER RUN, so tell the user first: %s. Reason given: %s" % (r["name"], r["cells"]["works"]["why"]))
@@ -1392,7 +1402,6 @@ def cmd_finish(a):
     if rjson(os.path.join(d, "side.json")) == "after":
         rows = rows[max([i for i, g in enumerate(rows) if g["label"] == "before"], default=-1) + 1:]
     gate = {g["flow"]: g for g in rows}
-    import live
     hurt = live.hurt(d)
     o += ["| Priority | Flow | Result |", "|---|---|---|"]
     for f in sorted(flows(), key=lambda f: f["priority"]):
@@ -1403,9 +1412,9 @@ def cmd_finish(a):
     p0, sev = [f for f in flows() if f["priority"] == "P0"], [f["severity"] for f in good]
     sick = sum(f["id"] in hurt for f in p0)
     unseen = [c["name"].lower() for c in t["columns"] if t["rows"] and all(r["cells"][c["key"]]["status"] in ("not-run", "blank", "na") for r in t["rows"]) and any(r["cells"][c["key"]]["status"] != "na" for r in t["rows"])]
-    o[4:4] = ["In short: the check of %d of %d main flows passes%s. %d of %d tests failed.%s%s%s" % (
+    o[4:4] = ["In short: the check of %d of %d main flows passes%s. %d of %d tests failed.%s%s%s%s" % (
         sum(bool(gate.get(f["id"], {}).get("ok")) for f in p0), len(p0), ", but %d of them ha%s proven serious bugs" % (sick, "s" if sick == 1 else "ve") if sick else "",
-        sum(x["status"] == "fail" for x in tests), len(tests),
+        sum(x["status"] == "fail" for x in tests), len(tests), "".join(" %d never ran." % n for n in [sum(x["status"] not in ("pass", "fail", "flaky") for x in tests)] if n),
         " %d bug%s proven (%s)%s." % (len(good), " is" if len(good) == 1 else "s are", ", ".join("%d %s" % (sev.count(s), s) for s in SEV if s in sev),
                                       ", %d of them fixed" % sum(fixes.get(f["id"], {}).get("state") == "fixed" for f in good) if fixes else "") if good else
         " %d expert%s searched and no bug was proven." % (len(experts), "" if len(experts) == 1 else "s") if experts else "",

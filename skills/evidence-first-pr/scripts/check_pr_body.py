@@ -30,7 +30,16 @@ def main() -> int:
     if len(lines) >= a.max_lines:
         problems.append(f"body is {len(lines)} lines; keep it under {a.max_lines} and link the rest")
 
-    heads = [(i, m.group(1).strip()) for i, l in enumerate(lines) if (m := re.match(r"^##\s+(.+?)\s*$", l))]
+    fence, inside = "", set()
+    for i, l in enumerate(lines):  # a line that starts with ## inside a code block is output, not a heading
+        m = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", l)
+        if fence:
+            inside.add(i)
+            if m and m.group(1).startswith(fence) and not m.group(2).strip():
+                fence = ""
+        elif m:
+            fence = m.group(1)
+    heads = [(i, m.group(1).strip()) for i, l in enumerate(lines) if i not in inside and (m := re.match(r"^##\s+(.+?)\s*$", l))]
     names = [h for _, h in heads]
     for h in names:
         if h not in ORDER:

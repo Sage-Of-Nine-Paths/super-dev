@@ -4,6 +4,9 @@ Name parts to run only those: new, repair, verdicts, verdicts2, words, bad_flows
 import json, os, shutil, socket, subprocess, sys, tempfile, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+for k in ("UT_ROOT", "UT_RUN", "UT_RAW", "UT_URL"):  # this test may itself run inside `ut gate`
+    os.environ.pop(k, None)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 UT = os.path.join(HERE, "..", "scripts", "ut.py")
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))

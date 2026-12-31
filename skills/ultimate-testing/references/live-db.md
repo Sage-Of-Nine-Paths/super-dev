@@ -1,6 +1,6 @@
 # Live databases
 
-Tests write, so they never touch a live store. `ut` checks this before every command that starts a program of the project. It looks at the environment, `.env` files, common config files and the command itself. If a database, cache or queue is on another computer, nothing starts. A local port that `ssh`, `cloud-sql-proxy` or `kubectl` passes on counts as live too. It prints the setting and the host, never the password.
+Tests write, so they never touch a live store. `ut` checks this before every command that starts a program of the project. It looks at the environment, `.env` files, common config files, compose files and the command itself, and opens an env file that the command or a compose file loads. If a database, cache or queue is on another computer, nothing starts. A local port that `ssh`, `cloud-sql-proxy` or `kubectl` passes on counts as live too. It prints the setting and the host, never the password.
 
 ```
 ut db

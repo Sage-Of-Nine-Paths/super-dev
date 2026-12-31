@@ -20,6 +20,11 @@ assert c.judge("p50", [1, 9, 1, 9, 1, 9, 1], [5] * 7, [9, 1, 9, 1, 9, 1, 9], 5)[
 assert c.judge("startup", [20] * 7, [30] * 7, [20] * 7, 5)["verdict"] == "no worse than 50 ms"
 assert c.judge_failed([0], [0], [0], 9)["state"] == "good" and c.judge_failed([0], [3], [0], 9)["state"] == "bad"
 assert c.judge_failed([5], [5], [5], 9)["verdict"] == "cannot tell", "failing on both sides is no pass"
+assert c.printed("err_rate .5 %\nparse 4 ms\nleft 3. mb") == {"err_rate": 0.5, "parse": 4.0, "left": 3.0}
+quick = {s: {i: v + i for i in range(6)} for s, v in (("old", 300), ("new", 20), ("same", 301))}
+for fails, want in ((1, "cannot tell: the new code fails"), (0, "faster")):
+    got = {r["kind"]: r["verdict"] for r in c.rows_of({("x", "wall"): quick, ("x", "failed"): {s: {i: fails * (s == "new") for i in range(6)} for s in quick}}, {}, None, 5)[0]}
+    assert got["wall"] == want, got  # a crash is quick
 assert c.perf_count("29817,,instructions:u,100,100.00,,\n") == 29817 and c.perf_count("<not supported>,,instructions:u,0,,,\n") is None
 
 APP = """import os, sqlite3

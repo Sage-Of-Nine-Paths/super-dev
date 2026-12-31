@@ -145,6 +145,8 @@ async function broken(r) {
     }
     if (r.back === 'no') { v.page.setDefaultTimeout(8000); r.back = await play(v, 0, rows.length - 1, 8000).then(() => done ? wait(8000) : true, () => false) ? 'reload' : 'no'; }
     r.finished = r.back !== 'no';
+    const sentIt = () => v.sent.some((e) => same(e) && e.ok);
+    if (r.early && !flow.count && base.request) { for (const end = Date.now() + 5000; Date.now() < end && !sentIt(); await sleep(100)); if (!sentIt()) { const worker = await v.page.evaluate(() => !!navigator.serviceWorker?.controller).catch(() => false); (worker ? warn : bad)(r, `The page said it worked while there was no connection, and ${worker ? 'the page itself' : 'it'} sent nothing when the connection came back.${worker ? ' Its service worker may send it later. Add "count" to know.' : ''}`); } }
     await twice(r, v, was, r.back === 'itself' ? 'The page tried again by itself and' : r.back === 'reload' ? 'Starting over' : 'Trying again');
     if (key >= 0 && !r.early && r.back !== 'itself') { if (r.stuck) bad(r, `The page stays on ${r.stuck.startsWith('a spinner') ? r.stuck : quote(r.stuck)} and never says that it failed.`); else if (crashed) warn(r, 'The user sees the browser\'s own error page.'); else if (!r.said.length) bad(r, 'Nothing on the page says that it failed.'); }
     if (r.emptied.length) bad(r, `What the user typed is gone: ${r.emptied.join(', ')}.`);
@@ -173,6 +175,10 @@ const results = {}, one = async (c) => {
   try { await Promise.race([c.startsWith('slow') ? slow(c.slice(5), r) : c === 'unstable' ? unstable(r) : broken(r), end]); } catch (e) { r.status = 'none'; r.what.push('Could not run: ' + String(e.message).split('\n')[0]); }
 };
 if (key < 0 && !flow.reset && !flow.count) await Promise.all(cases.map(one)); else for (const c of cases) await one(c); // a flow that saves something must have the data for itself
+if (key >= 0 && cases.length) { // the normal run is the measure for the rest, so say it when that run was wrong already
+  const r = results[cases[0]], n = base.stored || 0;
+  if (base.times > 1) bad(r, `One press on a good line sent it ${base.times} times${n > 1 ? ` and saved it ${n} times` : ''}.`); else if (n > 1) warn(r, `One press on a good line saved ${n} records. If it should be one, this is a bug.`);
+}
 await browser.close();
 const used = rows.map((r, i) => ({ name: r.name, important: r.important || undefined, i })).filter((r) => !r.i || r.important || base.rows[r.i].calls);
 const res = { url: flow.url, step: rows[key]?.name || null, request: base.request, counted: !!flow.count, dev: base.dev, normal: base.rows, rows: used, cases: cases.map((c) => results[c]) };

@@ -125,11 +125,16 @@ def cmd_choose(a):
     print("saved for this repo" + (". Next: ut ci-file" if a.answer in ("github", "both") else ""))
 
 
+def role(name):
+    """security-2 is the second agent with the job of `security`."""
+    return re.sub(r"-\d+$", "", name)
+
+
 def cmd_step(a):
     """Progress of work an agent does by hand, for planned items without a command."""
     d = u.run_dir(a)
     if a.id not in {t["id"] for t in plan(d)}:
-        expert = a.id[:-7] if a.id.endswith("-review") else ""
+        expert = role(a.id[:-7]) if a.id.endswith("-review") else ""
         if expert not in BY_EXPERT:
             u.die("not in the plan: " + a.id)
         with open(os.path.join(d, "plan.lock"), "w") as lock:  # an expert that starts is always counted, also when nobody planned it
@@ -608,7 +613,7 @@ def cmd_replay(a):
 # ---------- dashboard
 
 def area_of(f):
-    return BY_EXPERT[f["expert"]] if f["expert"] in ("network", "data") else BY_KIND.get(f["kind"]) or BY_EXPERT.get(f["expert"]) or "code"
+    return BY_EXPERT[role(f["expert"])] if role(f["expert"]) in ("network", "data") else BY_KIND.get(f["kind"]) or BY_EXPERT.get(role(f["expert"])) or "code"
 
 
 def metric_area(m):

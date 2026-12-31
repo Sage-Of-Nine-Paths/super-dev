@@ -1,6 +1,6 @@
 ---
 name: agent-ready-architecture
-description: "Make a repo's architecture enforceable so agents copy the right shape by default: map layers and the real import graph, propose a feature-folder layout with explicit boundary rules, enforce them with dependency-cruiser, eslint-plugin-boundaries, import-linter, Go internal/ + depguard or Rust crates, prove each rule fires, then migrate callers and delete legacy. Use for 'enforce architecture', 'add import bans', 'agents keep importing X from Y', 'restructure for agents', 'feature folders', 'Dune-style framework', 'make boundaries lintable'."
+description: "Make a repo's architecture enforceable so agents copy the right shape by default: map layers and the real import graph, propose a feature-folder layout with explicit boundary rules, enforce them with dependency-cruiser, eslint-plugin-boundaries, import-linter, Go internal/ + depguard or Rust crates, prove each rule fires, then migrate callers and delete legacy. Use for 'enforce architecture', 'add import bans', 'agents keep importing X from Y', 'restructure for agents', 'feature folders', 'Dune-style framework', 'make boundaries lintable'. To design an API or pick a tool for one feature, use architect."
 ---
 
 # Agent-ready architecture

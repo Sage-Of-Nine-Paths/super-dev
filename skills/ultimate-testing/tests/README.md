@@ -78,3 +78,8 @@ Each takes 10 seconds to 2 minutes. Run timing tests on a quiet computer.
 - *Personas:* three walked through the same shop with no hint. Together they found the false "Sent!", the dead Download button, the count that stays wrong, the missing refund, and a list that moves under the pointer. A fourth agent judged them against a written requirement. It kept out both wishes that the requirement rules out, and turned them into questions. It filed the two broken promises as bugs.
 - The trials led to three things in `browser.mjs`: a step can answer a pop-up, and the result shows saved files and the calls, KB and calls in a row for each action.
 - Not tried: personas on Android, and the vote of the other experts on what they file.
+
+**The skill on itself, 2026-12-31.** Six kinds of expert read and ran this repo: 31 findings, all proven by the main agent, all fixed. 25 of them are in scripts and have a test that covers them. Six are in the guides.
+
+- The worst: `ut network` called a double charge on a normal line fine, `ut finish` accepted tests that never ran, the live database guard missed several common ways to name a database, and random clicks could submit a form on another host.
+- Not covered: the scanners, a full trace, Android, Firefox and WebKit, `ut leak`, `ut limits` and `ut watch`. Linux and Windows were not tried.

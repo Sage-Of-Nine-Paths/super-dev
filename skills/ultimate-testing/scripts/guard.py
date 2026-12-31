@@ -16,7 +16,7 @@ KIND = (r"(?:PG|DB|DATABASE|POSTGRES|POSTGRESQL|MYSQL|MARIADB|MONGO|MONGODB|REDI
 NAMED = re.compile(r"^(?:\w+_)?%s(?:_\w+)?_?(?:HOST|HOSTNAME|HOSTS|SERVER|SERVERS|ADDR|ADDRESS|URL|URI|DSN|ENDPOINT|BROKERS|NODES?|CONNECTION|CONNECTION_STRING)(_\w+)?$|^(?:%s)(?:HOST|HOSTADDR|URL|URI)$" % (KIND, KIND), re.I)
 NOT_NAMED = re.compile(r"_APM_|VERSION|TIMEOUT|_PORT$|POOL|_SSL|_IMAGE|PREFIX|_NAME$", re.I)
 SKIP = {"node_modules", "vendor", "dist", "build", "target", "venv", "site-packages", "coverage", "out", "tmp", "public", "static", "assets", "__pycache__"}
-CONFIG = ("application*.yml", "application*.yaml", "application*.properties", "appsettings*.json", "database.*", "db.json", "db.yml", "config.*", "default.*", "development.*", "local.*", "settings*.py", "settings*.toml", "settings*.json",
+CONFIG = ("application*.yml", "application*.yaml", "application*.properties", "appsettings*.json", "database.*", "db.json", "db.yml", "db.ts", "db.js", "db.mjs", "db.cjs", "db.py", "data-source.*", "datasource.*", "config.*", "default.*", "development.*", "local.*", "settings*.py", "settings*.toml", "settings*.json",
           "ormconfig.*", "knexfile.*", "drizzle.config.*", "schema.prisma", "alembic.ini", "wrangler.toml", "secrets.toml", "cable.yml", "mongoid.yml", "package.json")
 COMPOSE = re.compile(r"(docker-)?compose.*\.ya?ml$")
 TEXT = re.compile(r"\.(ya?ml|json|properties|toml|ini|py|rb|js|cjs|mjs|ts|prisma|php|exs?|cfg|conf)$")
@@ -24,11 +24,19 @@ SAMPLE = re.compile(r"example|sample|template|\.dist$|\.md$", re.I)
 PROD = re.compile(r"(?:^|[._-])(?:prod(?:uction)?|staging|stage)(?:[._-]|$)", re.I)
 RUNS_PROD = re.compile(r"\bproduction\b|\b(?:next|nuxt|astro|vite|remix-serve)\s+(?:start|preview|build)\b|\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:start|build|preview|serve)\b", re.I)
 HOSTKEY = re.compile(r"""^[\s{(\[-]*["':]?([\w.-]*?(?:host|hostname|server|servers|addr|address|addresses|endpoint|brokers|nodes|contact-points|url|uri|dsn|connectionstring|defaultconnection))["']?\s*(?:=>|:|=)\s*(.+?)[\s,;})\]]*$""", re.I)
-WORDY = re.compile(r"postgres|mysql|maria|mongo|redis|valkey|sqlserver|mssql|oracle|clickhouse|cassandra|rabbit|amqp|kafka|nats|neo4j|elasticsearch|opensearch|memcache|database|datasource|connectionstrings|(?<![a-z])(?:db|dbs|pg|sql|adapter|dialect|cache|broker|queue)(?![a-z])", re.I)
+WORDY = re.compile(r"postgres|mysql|maria|mongo|redis|valkey|sqlserver|mssql|oracle|clickhouse|cassandra|rabbit|amqp|kafka|nats|neo4j|elasticsearch|opensearch|memcache|database|data-?source|connectionstrings|(?<![a-z])(?:db|dbs|pg|sql|adapter|dialect|cache|broker|queue)(?![a-z])", re.I)
 TUNNEL = re.compile(r"^(ssh|autossh|cloud.sql.pro|cloud_sql_pro|kubectl|session-m|tsh|teleport|flyctl|fly|pscale|railway|stunnel|socat|chisel|alloydb-)", re.I)
 CLIENT = re.compile(r"\b(?:psql|pg_dump|pg_restore|createdb|dropdb|mysql|mysqldump|mysqladmin|mariadb|mongosh|mongo|mongodump|redis-cli|valkey-cli|clickhouse-client|cqlsh|sqlcmd)\b([^|;&\n]*)")
 PORTS = {"postgres": "5432", "postgresql": "5432", "mysql": "3306", "mariadb": "3306", "redis": "6379", "mongodb": "27017"}
 UNREADABLE = "(an address that cannot be read)"
+CODE = (".js", ".ts", ".mjs", ".cjs", ".py", ".rb", ".php", ".ex", ".exs")
+INLINE = re.compile(r"""[{,(]\s*["']?(host|hostname|server|endpoint)["']?\s*(?:=>|:|=)\s*(["'][^"']+["'])""", re.I)  # new Pool({ host: "db.shop.com" })
+ENV_FILE = re.compile(r"(?:--env-file(?:-if-exists)?|DOTENV_CONFIG_PATH|\bdotenv\s+-[ef])[=\s]+[\"']?([^\s\"';|&]+)|((?:[\w./~-]*/)?(?:[\w-]+)?\.env(?:\.[\w-]+)*)(?![\w/])")
+
+
+def joined(value):
+    """Server=...;Database=... of .NET and `host=... dbname=...`: it holds a store's address, whatever its setting is called."""
+    return bool(re.search(r"(?:^|[\s;\"'])(?:host|server|data source|addr|address)\s*=\s*[^\s;]", value, re.I) and re.search(r"(?:^|[\s;\"'])(?:database|initial catalog|dbname)\s*=", value, re.I))
 
 
 def choices(new=None):
@@ -68,6 +76,7 @@ def from_url(rest):
 def hosts_in(value, kind):
     """[(host, port)] of an address. One that cannot be read counts as a host too, so it stops the run and does not slip past."""
     value = value.strip()
+    kind = kind or ("loose" if joined(value) else "")
     out = [x for m in ADDRESS.finditer(value) for x in from_url(m.group(1))]
     if kind or out:
         out += [split(re.sub(r"^\w+:(?=[a-z])", "", x, flags=re.I)) for x in re.findall(r"(?:^|[\s;\"'])(?:host|server|data source|hostaddr|addr|address)\s*=\s*([^\s;\"']+)", value, re.I) if not x.startswith("/")]
@@ -127,7 +136,7 @@ def services(comps):
 
 
 def near(host, names):
-    return host in names or host in ("localhost", "::1", "0.0.0.0", "host.docker.internal") or bool(re.fullmatch(r"127(\.\d+){3}", host)) or host.endswith((".localhost", ".test"))
+    return host in names or host in ("localhost", "::1", "0.0.0.0", "host.docker.internal", "localdb") or bool(re.fullmatch(r"127(\.\d+){3}", host)) or host.endswith((".localhost", ".test"))
 
 
 ports = {}
@@ -167,9 +176,34 @@ def settings(path):
     return out
 
 
-def env_values(envs, prod):
+def loaded(text, cwd, comps):
+    """Env files that the command names, or a compose file loads. They count whatever they are called, also .env.prod."""
+    out = [os.path.join(top, os.path.expanduser(m.group(1) or m.group(2))) for m in ENV_FILE.finditer(text or "") for top in (cwd or u.ROOT, u.ROOT)]
+    for f in comps:
+        for m in re.finditer(r"^([ \t]*)env_file:[ \t]*([^\n]*)\n((?:\1[ \t]*-[^\n]*\n|\1[ \t]+[^\n]*\n)*)", body(f) + "\n", re.M):
+            names = re.findall(r"[^\s\[\],\"']+", m.group(2)) or re.findall(r"^\s*-\s*(?:path:\s*)?[\"']?([^\s\"'#]+)", m.group(3), re.M)
+            out += [os.path.join(os.path.dirname(f), x) for x in names]
+    return {os.path.realpath(x) for x in out if os.path.isfile(x)}
+
+
+def compose_values(path):
+    """[(name, value, kind)] of a compose file: whole addresses, and settings such as DB_HOST under `environment`."""
+    out = []
+    for l in body(path).split("\n"):
+        if re.match(r"\s*#", l):
+            continue
+        m = re.match(r"""\s*(?:-\s*)?["']?([A-Za-z_]\w*)["']?(?:=|:\s)\s*(.+?)["']?\s*$""", l)
+        v = fill(re.sub(r"\s#.*$", "", m.group(2)).strip("\"' "), {}) if m else ""
+        if ADDRESS.search(l):
+            out.append(("an address", fill(l, {}), None))
+        elif m and (named(m.group(1)) or joined(v)):
+            out.append((m.group(1), v, named(m.group(1))))
+    return out
+
+
+def env_values(envs, prod, sure=()):
     """[(name, value, file)]. Next.js, Vite and their kind let .env.local win. Plain dotenv does not, so there every file counts."""
-    raw = [(p, settings(p)) for p in envs if prod or not PROD.search(os.path.basename(p))]
+    raw = [(p, settings(p)) for p in envs if prod or p in sure or not PROD.search(os.path.basename(p))]
     have, out = {k: v for _, kv in raw for k, v in kv}, []
     for p, kv in raw:
         at = os.path.dirname(p)
@@ -179,7 +213,7 @@ def env_values(envs, prod):
     return out
 
 
-def config_values(path, prod):
+def config_values(path, prod, have=None):
     """[(key, value, is a host key)] of a config file: whole addresses, and host keys that stand in a block about a store."""
     text = body(path)
     ls = [l for l in text.split("\n") if l.strip() and not re.match(r"\s*(#|//|;|\*|<!--)", l)]
@@ -199,15 +233,22 @@ def config_values(path, prod):
         if ADDRESS.search(l):
             out.append(("an address", fill(l, {}), None))
             continue
-        m = HOSTKEY.match(l)
+        whole = [x or y for x, y in re.findall(r"\"([^\"]*)\"|'([^']*)'", l)] + ([] if path.endswith(CODE) else [l])
+        if any(joined(x) for x in whole):
+            out.append(("a connection string", fill(next(x for x in whole if joined(x)), {}), None))
+            continue
+        m = HOSTKEY.match(l) or path.endswith(CODE) and INLINE.search(l)
         if not m or path.endswith("package.json"):
             continue
         beside = [ls[j] for step in (-1, 1) for j in run_of(pad, i, step)] if pad[i] else []  # lines at the left edge have nothing to do with each other
         about = " ".join([os.path.basename(path), m.group(1), section] + [re.split(r"[:=]", x)[0] for x in above] + [x if re.search(r"adapter|dialect|driver|engine|client|type|provider", x, re.I) else re.split(r"[:=]", x)[0] for x in beside])
         v = m.group(2).strip().rstrip(",;")
         quoted = re.match(r"([\"'])(.*)\1$", v)
+        if not quoted and path.endswith(CODE):  # process.env.DB_HOST || "db.shop.com": the setting wins, and without one the text counts
+            named_in = [have[x] for x in re.findall(r"[A-Z][A-Z0-9_]+", v) if (have or {}).get(x)]
+            quoted = re.match("(')(.*)'$", "'%s'" % named_in[0]) if named_in else re.search(r"""(?:\|\||\?\?|,|\bor\b|:|=)\s*(["'])([^"']+)\1[\s)]*$""", v)
         v = fill(quoted.group(2) if quoted else v, {})
-        if WORDY.search(about) and (quoted or not re.search(r"\(|process\.env|os\.|ENV|<%|^[{\[]", v) and not path.endswith((".js", ".ts", ".mjs", ".cjs", ".py", ".rb", ".php", ".ex", ".exs"))):
+        if WORDY.search(about) and (quoted or not re.search(r"\(|process\.env|os\.|ENV|<%|^[{\[]", v) and not path.endswith(CODE)):
             out.append((m.group(1), v, "yes" if re.search("host|server|addr|node|broker|point", m.group(1), re.I) else "loose"))
     return out
 
@@ -226,6 +267,8 @@ def scan(cwd=None, text=""):
     env, c, out = dict(os.environ), choices(), []
     env.update(c["use"])
     envs, confs, comps = walk(cwd)
+    sure = loaded(text, cwd, comps)
+    envs = sorted(set(envs) | sure)
     names, prod = services(comps), bool(RUNS_PROD.search(text)) or "production" in (env.get("NODE_ENV"), env.get("RAILS_ENV"), env.get("APP_ENV"))
     rel = lambda p: os.path.relpath(p, u.ROOT) if p.startswith(u.ROOT + os.sep) else p
 
@@ -247,13 +290,14 @@ def scan(cwd=None, text=""):
     for k, v in env.items():
         if not k.startswith("UT_"):
             judge(k, v, "ut db use" if k in c["use"] else "the environment", named(k), port_of(k, env))
-    values = env_values(envs, prod)
+    values = env_values(envs, prod, sure)
+    have = dict({k: v for k, v, _ in values}, **env)
     for k, v, p in values:
         if k not in env:  # a value in the environment wins over the file
             judge(k, v, rel(p), named(k), port_of(k, {a: b for a, b, q in values if q == p}))
     for p in confs + comps:
         if prod or not PROD.search(os.path.basename(p)):
-            for k, v, kind in config_values(p, prod) if p in confs else [("an address", fill(l, {}), None) for l in body(p).split("\n") if ADDRESS.search(l) and not re.match(r"\s*#", l)]:
+            for k, v, kind in config_values(p, prod, have) if p in confs else compose_values(p):
                 judge(k, v, rel(p), kind, config=True)
     for k, v, kind in in_command(text):
         judge(k, v, "the command", kind)
@@ -265,8 +309,15 @@ def in_command(text):
     text = text or ""
     out = [("an address", m.group(), None) for m in ADDRESS.finditer(text)]
     out += [(m.group(1), m.group(2).strip("\"'"), named(m.group(1))) for m in re.finditer(r"\b([A-Za-z_]\w*)=(\"[^\"]*\"|'[^']*'|[^\s;&|]+)", text) if named(m.group(1)) and "$" not in m.group(2)]
+    out += [("--" + m.group(1), m.group(2).strip("\"'"), named(m.group(1).replace("-", "_"))) for m in re.finditer(r"(?<!\S)--([a-z][\w-]*)(?:=|\s+)(\"[^\"]*\"|'[^']*'|[^\s;&|]+)", text) if named(m.group(1).replace("-", "_")) and "$" not in m.group(2)]
+    far = re.search(r"\bDOCKER_HOST=[\"']?([^\s\"']+)", text) or re.search(r"\bdocker(?:-compose)?\s+(?:-\S+\s+)*(?:-H|--host)(?:=|\s*)([^\s\"']+)", text)
+    if far or re.search(r"\bdocker\b", text) and os.environ.get("DOCKER_HOST"):  # its containers run there
+        out.append(("DOCKER_HOST", far.group(1) if far else os.environ["DOCKER_HOST"], "yes"))
+    out += [("the service name", "pg-service-" + x, "yes") for x in re.findall(r"\bPGSERVICE=([\w.-]+)", text)]
     for m in CLIENT.finditer(text):
         out += [("the host flag", x.strip("\"'"), "yes") for x in re.findall(r"\s(?:-h|--host|--server|-S)(?:\s+|=)?([\w.\"':-]+)", m.group(1)) if x not in ("elp",)]
+        out += [("the host in the command", x, "yes") for x in re.findall(r"\bhost(?:addr)?=([^\s\"'&]+)", m.group(1)) if "://" not in m.group(1)]
+        out += [("the service name", "pg-service-" + x, "yes") for x in re.findall(r"\bservice=([\w.-]+)", m.group(1))]
     return out
 
 

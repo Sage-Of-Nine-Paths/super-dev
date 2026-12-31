@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { launch } from '../scripts/lib.mjs';
+for (const k of ['UT_ROOT', 'UT_RUN', 'UT_RAW', 'UT_URL']) delete process.env[k]; // this test may itself run inside `ut gate`
 
 const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ut-browser-'))), UT = path.join(import.meta.dirname, '../scripts/ut.py');
 const app = http.createServer((q, r) => {

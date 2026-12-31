@@ -37,6 +37,8 @@ A bug without a replay is listed as "CHECK BY HAND". Do that, or say in the repo
 
 ## At the end
 
+`ut history` shows how many findings of each expert were proven, over all runs. Add `--metric NAME` for how one number moved.
+
 `ut finish` saves each verified bug, its replay and the result. You do nothing. A replay that holds a password, an email or a home folder is not saved. Read such values from an environment variable instead.
 
 `ut bugs` writes `.ultimate-testing/BUG-REPORT.md`, the list for the user.

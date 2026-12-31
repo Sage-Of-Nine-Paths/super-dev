@@ -341,7 +341,14 @@ def cmd_list(a, d):
             n += 1
             s, todo = mine.get(f["id"], {}).get("state"), missing(d, f)
             print("%s [%s] %s\n   %s" % (f["id"], f["severity"], f["title"], s or ("NOT READY: " + "; ".join(todo) if todo else "ready to fix" + (", ask the user first: it touches a main flow" if f["ask_first"] else ""))))
-    print("Ask the user which ones to fix. Then: ut fix start ID" if n else "no proven bug")
+    if n:
+        return print("Ask the user which ones to fix. Then: ut fix start ID")
+    print("no proven bug in this run")
+    runs = os.path.join(u.HOME, "runs")
+    for x in sorted((x for x in os.listdir(runs) if os.path.join(runs, x) != d), reverse=True):
+        left = [f["id"] for f in u.tally(os.path.join(runs, x)) if f["verdict"] == "verified" and states(os.path.join(runs, x)).get(f["id"], {}).get("state") != "fixed"]
+        if left:
+            print("An earlier run proved %s: ut --run %s fix list" % (", ".join(left[:8]), x))
 
 
 def cmd_start(a, d):

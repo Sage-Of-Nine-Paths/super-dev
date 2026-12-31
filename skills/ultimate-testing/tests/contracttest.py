@@ -2,6 +2,9 @@
 import copy, json, os, shutil, subprocess, sys, tempfile, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+for k in ("UT_ROOT", "UT_RUN", "UT_RAW", "UT_URL"):  # this test may itself run inside `ut gate`
+    os.environ.pop(k, None)
+
 UT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "ut.py")
 home = os.path.realpath(tempfile.mkdtemp(prefix="ut-contract-"))
 
@@ -102,6 +105,12 @@ write("m1.json", {"price": 1200}), write("m2.json", {"price": 12})
 ut("contract", "diff", "m1.json", "m2.json", has=["CHECK", "price has another value: 12, was 1200"])
 change(lambda x, i, b: i["properties"].pop("price"))
 shutil.copy(os.path.join(home, "new.json"), os.path.join(home, "old.json"))
+write("m1.json", {"vat": 18, "seat": 4, "created_at": 1, "updatedAt": 1}), write("m2.json", {"vat": 5, "seat": 9, "created_at": 2, "updatedAt": 2})
+out = ut("contract", "diff", "m1.json", "m2.json", has=["vat has another value: 5, was 18", "seat has another value"])
+assert "created_at" not in out and "updatedAt" not in out, "a time differs on every call"
+write("none.json", ""), write("page.json", "<html>500 Internal Server Error</html>"), write("words.json", "it failed")
+for f, word in (("none.json", "is empty"), ("page.json", "HTML"), ("words.json", "no data"), ("nope.json", "no such file")):
+    assert "Traceback" not in ut("contract", "diff", f, f, code=2, has=[word])
 ut("contract", "diff", "old.json", "--base", "HEAD", code=1, has=["price was removed"])
 write("a.json", {"id": 1, "total": 5}), write("b.json", {"id": "1", "total": 5})  # one message of a queue
 ut("contract", "diff", "a.json", "b.json", code=1, has=["id was integer, now string"])

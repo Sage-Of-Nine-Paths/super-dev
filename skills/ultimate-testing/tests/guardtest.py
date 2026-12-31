@@ -16,7 +16,7 @@ for name, value, want in (
         ("X", "mongodb://a:b@one.x.com:27017,two.x.com:27018/x", ["one.x.com", "two.x.com"]), ("X", "jdbc:postgresql://db.x.com/x", ["db.x.com"]), ("X", "jdbc:sqlserver://db.x.com:1433;databaseName=x", ["db.x.com"]),
         ("DATABASE_URL", "postgres://a:p@ss@db.x.com/x", ["db.x.com"]), ("DB_DSN", "host=db.x.com user=a password=b", ["db.x.com"]), ("DB_DSN", "app:pw@tcp(db.x.com:3306)/shop", ["db.x.com"]), ("PGHOST", "db.x.com", ["db.x.com"]),
         ("DB_HOST", "db", ["db"]), ("SUPABASE_URL", "https://abc.supabase.co", ["abc.supabase.co"]), ("SHOP_REDIS_URL", "rediss://:x@r.upstash.io:6379", ["r.upstash.io"]), ("DATABASE_URL_UNPOOLED", "postgres://a@n.neon.tech/x", ["n.neon.tech"]),
-        ("SPRING_DATASOURCE_URL", "jdbc:mysql://m.x.com:3306/a", ["m.x.com"]), ("REDIS_HOST", "[::1]:6379", ["::1"]), ("ConnectionStrings", "Server=tcp:a.database.windows.net,1433;Database=x", []),
+        ("SPRING_DATASOURCE_URL", "jdbc:mysql://m.x.com:3306/a", ["m.x.com"]), ("REDIS_HOST", "[::1]:6379", ["::1"]), ("ConnectionStrings", "Server=tcp:a.database.windows.net,1433;Database=x", ["a.database.windows.net"]),
         ("DB_CONNECTION", "mysql", []), ("DB_CONNECTION", "Server=a.x.net;Database=x", ["a.x.net"]), ("POSTGRES_IMAGE", "postgres:16", []), ("DATABASE_URL", "file:./dev.db", []), ("DATABASE_URL", "sqlite:///x.db", []), ("DATABASE_URL", "", []),
         ("DB_PORT", "5432", []), ("DATABASE_URL", "postgres://u:p@localhost/x?host=db.x.com", ["localhost", "db.x.com"]), ("DATABASE_URL", "postgres://u:p@localhost/x?host=/cloudsql/a:b:c", ["localhost", "cloudsql"]),
         ("DATABASE_URL", "postgres:///x?host=/var/run/postgresql", []), ("REDIS_URL", "redis://:ab/cd=@cache.x.com", ["cache.x.com"]), ("DATABASE_URL", "postgres://u:p@/x", [guard.UNREADABLE]), ("RDS_HOSTNAME", "a.rds.amazonaws.com", ["a.rds.amazonaws.com"]),
@@ -147,6 +147,19 @@ with tempfile.TemporaryDirectory() as tmp:
         ("next, local is live", {"package.json": '{"dependencies": {"next": "15"}}', ".env": "DATABASE_URL=postgres://localhost/x\n", ".env.local": "DATABASE_URL=%s\n" % url}, True), ("production file", {".env.production": "DATABASE_URL=%s\n" % url, ".env": "DATABASE_URL=postgres://localhost/x\n"}, False),
         ("compose below", {"infra/docker-compose.yml": "services:\n  db:\n    container_name: shop-pg\n    image: postgres\n", ".env": "DB_HOST=db\nREDIS_HOST=shop-pg\n"}, False), ("filled in later", {".env": "DATABASE_URL=postgres://u:p@${DBH}/x\nDBH=%s\n" % R}, True), ("laravel", {".env": "DB_CONNECTION=mysql\nDB_HOST=%s\nMAIL_HOST=smtp.example.com\n" % R}, True),
         ("laravel local", {".env": "DB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nCACHE_DRIVER=redis\nREDIS_HOST=127.0.0.1\nMAIL_HOST=smtp.example.com\nBROADCAST_DRIVER=log\nQUEUE_CONNECTION=sync\nSESSION_DRIVER=file\nAPP_URL=https://shop.example.com\n"}, False)]
+    con = "Server=%s;Database=a" % R
+    cases += [
+        ("compose list", {"docker-compose.yml": "services:\n  web:\n    environment:\n      - DB_HOST=%s\n" % R}, True), ("compose map", {"docker-compose.yml": "services:\n  web:\n    environment:\n      DB_HOST: %s\n" % R}, True),
+        ("compose own db", {"docker-compose.yml": "services:\n  web:\n    environment:\n      DB_HOST: db\n      - REDIS_HOST=${REDIS_HOST:-db}\n  db:\n    image: postgres:16\n"}, False),
+        ("compose loads .env.prod", {"docker-compose.yml": "services:\n  web:\n    env_file: .env.prod\n", ".env.prod": "DATABASE_URL=%s\n" % url}, True), ("compose loads a list", {"docker-compose.yml": "services:\n  web:\n    env_file:\n      - .env.prod\n    image: x\n", ".env.prod": "DATABASE_URL=%s\n" % url}, True),
+        ("django fallback", {"shop/settings.py": "DATABASES = {\n    'default': {\n        'ENGINE': 'x',\n        'HOST': os.environ.get('DB_HOST', '%s'),\n    }\n}\n" % R}, True),
+        ("django fallback not used", {"shop/settings.py": "DATABASES = {\n    'default': {\n        'HOST': os.environ.get('DB_HOST', '%s'),\n    }\n}\n" % R, ".env": "DB_HOST=localhost\n"}, False),
+        ("django local fallback", {"shop/settings.py": "DATABASES = {\n    'default': {\n        'HOST': os.environ.get('DB_HOST', 'localhost'),\n    }\n}\n"}, False),
+        ("js fallback", {"config/db.js": "module.exports = {\n  host: process.env.DB_HOST || '%s',\n}\n" % R}, True), ("typeorm", {"src/data-source.ts": "export const db = new DataSource({\n  type: 'postgres',\n  host: '%s',\n})\n" % R}, True),
+        ("db.ts in one line", {"src/db.ts": "export const pool = new Pool({ host: '%s', port: 5432 })\n" % R}, True), ("db.ts local", {"src/db.ts": "export const pool = new Pool({ host: process.env.DB_HOST ?? 'localhost' })\n"}, False),
+        ("db.py code", {"shop/db.py": "def connect(args):\n    return open_db(host=args.host, database=args.name)\n"}, False),
+        (".net names", {".env": "ConnectionStrings__Default=%s\n" % con}, True), ("conn name", {".env": "DB_CONN=%s\n" % con}, True), (".net default", {"appsettings.json": '{\n  "ConnectionStrings": {\n    "Default": "%s"\n  }\n}\n' % con}, True),
+        (".net localdb", {"appsettings.json": '{\n  "ConnectionStrings": {\n    "Default": "Server=(localdb)\\\\mssqllocaldb;Database=a"\n  }\n}\n'}, False)]
     keep = {k: os.environ.pop(k) for k in list(os.environ) if guard.named(k)}
     wrong = []
     for name, made, want in cases:
@@ -161,9 +174,12 @@ with tempfile.TemporaryDirectory() as tmp:
             wrong += [(name, "must stop" if want else "must not stop", [(x["name"], x["where"], x["key"]) for x in bad])] if bool(bad) != want else []
             if name == "production file":
                 assert guard.scan(text="-- npm run build && next start"), "a production start reads the production file"
+                assert guard.scan(text="-- node --env-file=.env.production app.js") and guard.scan(text="-- sh -c '. ./.env.production; node app.js'") and not guard.scan(text="-- node --env-file=.env app.js"), "a file that the command names is read"
     assert not wrong, "\n".join(map(str, wrong))
     guard.u.ROOT, guard.u.HOME = repo, repo + "/.ultimate-testing"
-    for text, want in (("psql -h db.example.com -U a", 1), ("mysql -hdb.example.com x", 1), ("redis-cli -h localhost get a", 0), ("DB_HOST=db.example.com npm test", 1), ("DB_HOST=localhost npm test", 0), ("curl https://example.com -h x", 0), ("DB_HOST=$H npm test", 0)):
+    for text, want in (("psql -h db.example.com -U a", 1), ("mysql -hdb.example.com x", 1), ("redis-cli -h localhost get a", 0), ("DB_HOST=db.example.com npm test", 1), ("DB_HOST=localhost npm test", 0), ("curl https://example.com -h x", 0), ("DB_HOST=$H npm test", 0),
+                       ("DOCKER_HOST=ssh://me@box.example.com docker compose up", 1), ("docker -H tcp://box.example.com:2375 ps", 1), ("docker -H unix:///var/run/docker.sock ps", 0), ("docker run -h web img", 0), ("app --db-host db.example.com", 1), ("app --db-host localhost", 0),
+                       ("app --host 0.0.0.0", 0), ("psql 'host=db.example.com dbname=x'", 1), ("psql 'host=localhost dbname=x'", 0), ("psql service=prod", 1)):
         assert len(guard.command(text)) == want, (text, guard.command(text))
 
     # ---------- a local port that ssh passes on. The listener is only named ssh

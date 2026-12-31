@@ -63,6 +63,15 @@ def py_module_path(mod, root):
     return None
 
 
+def py_names(spec, target, node, root):
+    """`from app import db` reaches app/db when that is a module, and app itself for any other name."""
+    subs = [a.name for a in node.names if target and (os.path.isdir(os.path.join(root, target, a.name)) or os.path.isfile(os.path.join(root, target, a.name + ".py")))]
+    for name in subs:
+        yield spec.rstrip(".") + "." + name if spec.strip(".") else spec + name, os.path.join(target, name), node.lineno
+    if len(subs) < len(node.names):
+        yield spec, target, node.lineno
+
+
 def py_imports(text, path, root):
     try:
         tree = ast.parse(text)
@@ -79,9 +88,9 @@ def py_imports(text, path, root):
                 for _ in range(node.level - 1):
                     base = os.path.dirname(base)
                 target = os.path.normpath(os.path.join(base, *(node.module or "").split(".")))
-                yield "." * node.level + (node.module or ""), target, node.lineno
+                yield from py_names("." * node.level + (node.module or ""), target, node, root)
             elif node.module:
-                yield node.module, py_module_path(node.module, root), node.lineno
+                yield from py_names(node.module, py_module_path(node.module, root), node, root)
 
 
 def main():

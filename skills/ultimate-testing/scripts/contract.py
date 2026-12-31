@@ -17,9 +17,12 @@ def load(text, name):
         return json.loads(text)
     except ValueError:
         pass
+    if not text.strip() or text.lstrip()[0] == "<":  # both sides broken the same way would compare as equal
+        u.die("%s %s, so there is nothing to compare" % (name, "is an HTML or XML page" if text.strip() else "is empty"))
     try:
         import yaml
-        return yaml.safe_load(text)
+        got = yaml.safe_load(text)
+        return got if isinstance(got, (dict, list)) else u.die("%s holds no data, only: %s" % (name, " ".join(text.split())[:80]))
     except ImportError:
         u.die("%s is YAML, and this Python cannot read it. Turn it into JSON with the project's own tool, such as `npx redocly bundle --ext json` or `ruby -ryaml -rjson -e 'puts JSON.dump(YAML.load(STDIN.read))'`" % name)
     except Exception as e:
@@ -360,7 +363,7 @@ def values(old, new, shaky=()):
     """[(what changed, field)] for values that differ while the shape is the same."""
     was, out = dict(leaves(old)), {}
     for p, v in leaves(new):
-        if p in was and was[p] != v and p not in shaky and type(was[p]) is type(v) and not re.search(r"(^|[._])(id|uuid|.*_?at|time|date|token)$", p, re.I):
+        if p in was and was[p] != v and p not in shaky and type(was[p]) is type(v) and not re.search(r"(^|[._])(id|uuid|at|.*_at|time|date|token)$", p, re.I) and not re.search(r"[a-z]At$", p):
             out.setdefault(re.sub(r"\[\d+\]", "[]", p), []).append((p, v))
     return [("%s has another value: %s, was %s%s. Same shape, maybe another meaning, such as cents for dollars" % (hits[0][0], str(hits[0][1])[:60], str(was[hits[0][0]])[:60],
              ", and %d more like it" % (len(hits) - 1) if len(hits) > 1 else ""), p.split(".")[-1].split("[")[0]) for p, hits in out.items()]
@@ -559,6 +562,9 @@ WORD = {"breaking": "BREAKS CALLERS", "unknown": "CANNOT TELL", "check": "CHECK"
 def cmd_contract(a):
     """Did the change break other apps that use this API? Compares two descriptions, two samples or two running apps, or sends odd requests."""
     d = u.run_dir(a)
+    for f in a.files or []:
+        if not os.path.isfile(f):
+            u.die("no such file: " + f)
     if a.do == "live":
         if not (a.requests and a.old_url and a.new_url):
             u.die("live needs --requests FILE --old-url URL --new-url URL")

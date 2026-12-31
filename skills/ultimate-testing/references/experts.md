@@ -31,7 +31,7 @@ When the app cannot run twice, put the address of the shared copy in place of th
 
 **Personas** do not get this prompt. You make them, send one agent for each with the prompt in [personas](experts/personas.md), and judge what they bring. Set `ut step personas-review` yourself. They do not vote, since they do not read code. Others vote on what you file.
 
-**Security** goes twice in deep mode, each alone. One run finds about half of what repeated runs find together.
+**Security** goes twice in deep mode, each alone. Name the second one `security-2` in its step, its findings and its votes, and let it read `security.md`. With one name, neither could vote on the other. One run finds about half of what repeated runs find together.
 
 **Integration** needs the user's yes. See [queue](queue.md).
 

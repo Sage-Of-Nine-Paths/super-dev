@@ -399,7 +399,7 @@ def printed(text):
     out = {}
     for l in text.split("\n"):
         w = l.split()
-        if len(w) in (3, 4) and re.fullmatch(r"[+-]?\d+(\.\d+)?(e[+-]?\d+)?", w[1], re.I) and (len(w) == 3 or w[3] in ("higher", "lower")):
+        if len(w) in (3, 4) and re.fullmatch(r"[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?", w[1], re.I) and (len(w) == 3 or w[3] in ("higher", "lower")):
             out[w[0]] = float(w[1])
             KINDS["n:" + w[0]] = (w[0], w[2], "worse", "better", 0)
             HIGHER.discard("n:" + w[0]) if w[3:] != ["higher"] else HIGHER.add("n:" + w[0])
@@ -515,6 +515,8 @@ def rows_of(data, count, a, margin):
                              interval=[round((100 / (100 + x) - 1) * 100, 1) for x in r["interval"][::-1]]))
         else:
             rows.append(judge(kind, old, new, same, margin))
+        if rows[-1]["state"] == "good" and kind != "failed" and any((data.get((name, "failed")) or {"new": {}})["new"].values()) and not any(by[s][r] for by in [data[(name, "failed")]] for s in ("old", "same") for r in by[s]):
+            rows[-1].update(verdict="cannot tell: the new code fails", state="unknown")  # a crash is quick and light
         rows[-1].update(name="%s.%s" % (name, kind), target=name, margin_pct=margin, rounds=len(rounds))
     return rows, thin
 

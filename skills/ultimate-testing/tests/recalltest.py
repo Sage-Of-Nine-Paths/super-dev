@@ -15,14 +15,19 @@ SECRETS = {"password=hunter22": "hunter22", "Authorization: Bearer abc.def": "ab
            "redis://:onlypass@localhost:6379": "onlypass", "eyJhbGciOi.eyJzdWIiOi.c2ln": "c2ln", KEY: "MIIabc", "mail jo.do@corp-mail.co.uk now": "jo.do", "/Users/jodo/work/a.js:3": "jodo",
            "/home/jodo/x": "jodo", "C:\\Users\\jodo\\x": "jodo", "Cookie: a=b1; sid=zz9": "zz9", "DB_PASSWORD: 'two words'": "two words", "ghp_" + "a1B2" * 9: "a1B2", "AKIA" + "ABCD1234" * 2: "ABCD",
            "curl -s -u jodo:hunter22 http://localhost:3000/x": "hunter22", "app --password hunter22 --port 3": "hunter22", "app --token=abcdef123456": "abcdef", "mysql -u root -phunter22 shop": "hunter22", ":password => 'hunter22'": "hunter22", "secret => hunter22": "hunter22", '{"pass": "hunter22"}': "hunter22",
-           "SECRET_KEY='django-insecure-abc'": "django", "session_id=abcdef123456": "abcdef"}
+           "SECRET_KEY='django-insecure-abc'": "django", "session_id=abcdef123456": "abcdef",
+           "passcode = hunter22": "hunter22", "jwt = abc123def456": "abc123", "otp=493021": "493021", '{"pin": "4931"}': "4931", "app --passcode hunter22": "hunter22", "credential=abc123xyz": "abc123", "Authorization: ApiKey 9f8e7d6c5b4a": "9f8e7d"}
 for text, bad in SECRETS.items():
     assert bad not in recall.hide(text), (text, recall.hide(text))
     nasty = json.dumps({"a": text, "b": [text + '"\n' + text], "token": 5, "password": None, "n": {"secret": True}})
     assert bad not in recall.hide(nasty) and set(json.loads(recall.hide(nasty))) == {"a", "b", "token", "password", "n"}, recall.hide(nasty)
 for text in ("p95 41.2 ms at 50 req/s", "input_tokens: 1840", "http://localhost:3000/cart?x=1", "react@18.2.0 and icon@2x.png", "buyer@example.com", "src/a.js:41", "max_token=1024", "the token expired",
-             "bypass=true", "pass: 3 of 4", "session_id: 42", "curl -u jodo http://localhost", "python -u script.py:12", "sort -u a:b", "mysql -u root -p shop", "mysqldump --port 3306 shop", "token => null"):
+             "bypass=true", "pass: 3 of 4", "session_id: 42", "curl -u jodo http://localhost", "python -u script.py:12", "sort -u a:b", "mysql -u root -p shop", "mysqldump --port 3306 shop", "token => null", "ping = 4", "spin: 40", "pin = 3", "credentials: include", "jwt = decode(x)"):
     assert recall.hide(text) == text, (text, recall.hide(text))
+
+assert [bool(re.fullmatch(recall.LOCAL, h)) for h in ("localhost", "api.shop.test", "a.b.localhost", "localhost.evil.com", "a.test.evil.com")] == [True, True, True, False, False]
+refused = lambda why: bool(recall.NO_SCRIPT.search(recall.THE_APP.sub("", why)))
+assert not refused("the app does not support offline use") and refused("ut does not support Lua") and refused("Flutter is not supported") and refused("no script for this database")
 
 # the forms people write. P is the secret
 P = "hunter2Zq9"

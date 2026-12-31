@@ -3,8 +3,8 @@ Uses sys.monitoring on 3.12+, which costs nothing on lines nobody asked about. O
 import json, os, re, runpy, subprocess, sys, threading
 
 o, cmd = json.loads(sys.argv[1]), sys.argv[2:]
-HIDE = re.compile(r"pass(word|wd|phrase)?$|(^|_)pwd?$|session.?id|jwt|private.?key|secret|token|api.?key|authorization|cookie|credential", re.I)
-SECRET = re.compile(r"""((?:\w*(?:password|passwd|passphrase|pwd|session.?id|jwt|private.?key|secret|token|api.?key|authorization|cookie|credential)\w*)['"]?\s*[:=,]\s*)(b?'(?:[^'\\]|\\.)*'|b?"(?:[^"\\]|\\.)*"|[^,)}\]\s]+)""", re.I)
+HIDE = re.compile(r"pass(word|wd|phrase)?$|(^|_)pwd?$|session.?id|jwt|private.?key|passcode|secret|token|api.?key|authorization|cookie|credential", re.I)
+SECRET = re.compile(r"""((?:\w*(?:password|passwd|passphrase|pwd|session.?id|jwt|private.?key|passcode|secret|token|api.?key|authorization|cookie|credential)\w*)['"]?\s*[:=,]\s*)(b?'(?:[^'\\]|\\.)*'|b?"(?:[^"\\]|\\.)*"|[^,)}\]\s]+)""", re.I)
 OUT = os.fdopen(os.dup(1), "w", buffering=1)  # the app may point stdout somewhere else
 FAST = sys.version_info >= (3, 12)
 hits, real = 0, {}

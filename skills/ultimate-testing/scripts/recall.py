@@ -10,7 +10,7 @@ EDGE = r"(?:\b|(?<=\\[nrt]))"  # in JSON text a new line is the two characters \
 # A name for a secret is not one: $TOKEN, $(cmd), os.environ[...], request.cookies.get(...)
 NAME = r"(?!\$\(|(?-i:\$\{?[A-Z_][A-Z0-9_]*\b)|\(hidden|(?:os|process|request)\.\w|[A-Za-z_][\w.]*(?:\(|\[\w+\]))"
 KEYS = (r"(?:password|passwd|passphrase|pwd(?!\s*[=:]\s*/)|(?<![a-z])pass(?==\S)|(?<![a-z])session(?==[\w%.-]{16,})|secret(?:[_-]?key(?:_base)?)?|session[_-]?id|token|api[_-]?key"
-        r"|access[_-]?key|private[_-]?key)")
+        r"|access[_-]?key|private[_-]?key|passcode|credentials?(?!\s*[=:]\s*(?:include|omit|same-origin)\b)|(?<![a-z])(?:otp|pin|jwt))")
 IS = r"\s*(?:=>|[=:](?!>))\s*"
 PLAIN = r"(?:[^\s\"'\\,;&{\[]|,(?![\s\"'\\]|$|[\w-]+\s*[=:]))+"  # a comma belongs to it unless a new name follows
 HIDE = [
@@ -19,13 +19,13 @@ HIDE = [
     (re.compile(EDGE + r"eyJ[\w-]{5,}\.[\w-]{5,}(?:\.[\w-]*)?"), "(hidden token)"),
     (re.compile(r"(\b[a-z][a-z0-9+.-]{1,20}://)[^\s/\"'\\@]*:[^\s/\"'\\]*@", re.I), r"\1(hidden)@"),
     (re.compile(r"(" + EDGE + r"(?:set-)?cookie\\?\"?\s*:\s*\\?\"?)[^\"\\\r\n]+", re.I), r"\1(hidden)"),
-    (re.compile(r"(" + EDGE + r"authorization\\?\"?\s*[=:]\s*\\?\"?)(?:(?:bearer|basic|token|digest)\s+|(?!(?:bearer|basic|token|digest)\s))" + NAME + r"[^\s\"'\\,;&]+", re.I), r"\1(hidden)"),
+    (re.compile(r"(" + EDGE + r"authorization\\?\"?\s*[=:]\s*\\?\"?)(?:(?:bearer|basic|token|digest)\s+|[a-z][\w-]*\s+(?=[^\s\"']*\d)|(?!(?:bearer|basic|token|digest)\s))" + NAME + r"[^\s\"'\\,;&]+", re.I), r"\1(hidden)"),
     (re.compile(r"(" + EDGE + r"bearer\s+)" + NAME + r"[\w.~+/=-]{8,}", re.I), r"\1(hidden)"),
-    (re.compile(r"((?:password|passwd|passphrase|pwd|(?<![a-z])pass|(?<![a-z])session(?=\\*[\"']?\s*[=:]\s*\\*[\"'][^\"'\\]{16})|secret(?:[_-]?key(?:_base)?)?|session[_-]?id|token|api[_-]?key|access[_-]?key|private[_-]?key|credentials?)\\*[\"']?" + IS + r")"
+    (re.compile(r"((?:password|passwd|passphrase|pwd|(?<![a-z])pass|(?<![a-z])session(?=\\*[\"']?\s*[=:]\s*\\*[\"'][^\"'\\]{16})|secret(?:[_-]?key(?:_base)?)?|session[_-]?id|token|api[_-]?key|access[_-]?key|private[_-]?key|credentials?|passcode|(?<![a-z])(?:otp|pin|jwt))\\*[\"']?" + IS + r")"
                 r"(?:((?<!\\)(?:\\\\)*\\[\"'])" + NAME + r"[^\"'\\\r\n]+|(\")" + NAME + r"(?![\s,}\]])(?:[^\"\\\r\n]|\\.)+|(')" + NAME + r"(?!(?:include|omit|same-origin)')(?:[^'\"\\\r\n]|\\.)+)", re.I), r"\1\2\3\4(hidden)"),
     (re.compile(r"(" + KEYS + IS + r")(?!(?:\d+(?:\.\d+)?|null|true|false|undefined|None|required|Optional|str|string)(?=[\s\"'\\,;&}\])\[]|$))" + NAME + PLAIN, re.I), r"\1(hidden)"),
-    (re.compile(r"((?:password|passwd|passphrase|pwd|secret)" + IS + r")\d" + PLAIN[:-1] + "*", re.I), r"\1(hidden)"),
-    (re.compile(r"((?:(?<![\w-])|(?<=\\[nrt]))(?:--(?:\w+[-_]){0,2}(?:password|passwd|secret|secret[-_]key|private[-_]key)(?:=|\s+)|--(?:(?!max)\w+[-_]){0,2}(?:token|api[-_]key)(?:=|\s+)(?!\d{1,6}\b)"
+    (re.compile(r"((?:password|passwd|passphrase|pwd|secret|passcode|(?<![a-z])(?:otp|pin)(?=\s*[=:]\s*\d{4}))" + IS + r")\d" + PLAIN[:-1] + "*", re.I), r"\1(hidden)"),
+    (re.compile(r"((?:(?<![\w-])|(?<=\\[nrt]))(?:--(?:\w+[-_]){0,2}(?:password|passwd|passcode|otp|pin|secret|secret[-_]key|private[-_]key)(?:=|\s+)|--(?:(?!max)\w+[-_]){0,2}(?:token|api[-_]key)(?:=|\s+)(?!\d{1,6}\b)"
                 r"|curl\b[^\n|;&\"\\]{0,200}?\s(?:(?:-b|--cookie)\s+|(?:-u|--user)\s+(?:\\?[\"'])?[^\s:\"'\\]+:)|(?:mysql|mariadb)(?:dump|admin)?\b[^\n|;&\"\\]{0,200}?\s-p(?!ort\b)))"
                 r"(?:(\\?[\"'])(?![\s,}\]:])" + NAME + r"[^\"'\\\r\n]+|" + NAME + r"[^\s\"'\\]+)"), r"\1\2(hidden)"),  # command lines
     (re.compile(EDGE + r"(?:(?:sk|pk|rk)[-_](?=[\w-]*\d)[\w-]{12,}|gh[opusr]_\w{12,}|github_pat_\w{12,}|glpat-[\w-]{12,}|xox[a-z]-[\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,}"
@@ -58,7 +58,7 @@ def clean(v, key=""):
     if not isinstance(v, str) or not v:
         return v
     new = hide(v)
-    if new != v or not re.search("pass|pwd|secret|token|key|auth|cookie|session|credential", key, re.I):
+    if new != v or not re.search("pass|pwd|secret|token|key|auth|cookie|session|credential|(?<![a-z])(?:otp|pin|jwt)(?![a-z])", key, re.I):
         return new
     pair = '"%s": "%s"' % (key, re.sub(r"[\"'\\\s]", "_", v))
     return "(hidden)" if hide(pair) != pair and hide(pair).endswith('(hidden)"') else v
@@ -370,7 +370,7 @@ def cmd_recall(a):
 
 # ---------- replay old bugs
 
-LOCAL = r"(?:localhost|127\.0\.0\.1|\[::1\]|[\w-]+\.(?:localhost|test))"
+LOCAL = r"(?:localhost|127\.0\.0\.1|\[::1\]|(?:[\w-]+\.)+(?:localhost|test))"
 
 
 def changed_files(d):
@@ -637,6 +637,7 @@ def table(d):
 
 NO_SCRIPT = re.compile(r"\b(?:skill|ut)\b[^.;]{0,30}\b(?:no|nothing|not|cannot|can't|lacks?)\b|\b(no|not|without|lacks?|missing|cannot|can't|does(?:n't| not))\b[^.;]{0,40}\b(scripts?|recipes?|harness|support(?:s|ed)?|orchestration|adapters?|tool for)\b", re.I)
 NO_SCRIPT_NA = re.compile(r"\b(?:no|not|without|lacks?|missing)\b[^.;]{0,25}\b(?:scripts?|recipes?|harness|orchestration|adapters?)\b|\b(?:skill|ut)\b[^.;]{0,30}\b(?:no|nothing|not|cannot|lacks?)\b", re.I)
+THE_APP = re.compile(r"\b(?:app|page|site|product|feature|screen|server|service|api|program)\s+(?:does(?:n't| not)|cannot|can't)\s+support\b", re.I)  # this says what the app is, not what a script lacks
 BECAUSE = {"user": "needs the user's yes", "absent": "needs hardware or an account we lack", "tried": "two ways failed", "time": "no time left"}
 
 
@@ -644,7 +645,7 @@ def reason(d, a):
     """A missing script is never a reason to skip. Refuse it here, where the cell is filled."""
     if a.status not in ("not-run", "na"):
         return a.why
-    if (NO_SCRIPT if a.status == "not-run" else NO_SCRIPT_NA).search(a.why):
+    if (NO_SCRIPT if a.status == "not-run" else NO_SCRIPT_NA).search(THE_APP.sub("", a.why)):
         u.die("a missing script is no reason to skip. Do the action with the stack's own tool, read the state before and after, and compare: ut effect. See references/parts.md")
     if a.status == "na":
         return a.why

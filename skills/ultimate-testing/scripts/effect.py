@@ -72,6 +72,8 @@ def met(want, a, b, diff):
         return (after == number(how[1:]), "%d lines" % after) if how[0] == "=" else (net == float(how), "%+d lines" % net)
     if how[0] == "=":
         x, y = number(b.get(name)), number(how[1:])
+        if name not in b and y == 0:
+            return True, "no line with this name, counted as 0"
         return (x == y if x is not None and y is not None else b.get(name) == how[1:]), "gone" if name not in b else "%g" % x if x is not None else "another text" if b[name] != how[1:] else "the same text"
     x, y = number(a.get(name, 0)), number(b.get(name, 0))
     if x is None or y is None:
