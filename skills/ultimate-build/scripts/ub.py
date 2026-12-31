@@ -105,7 +105,7 @@ def run_dir(a):
     if a.run:
         d = os.path.join(home, slug(a.run))
         return d if os.path.exists(os.path.join(d, "run.json")) else die("no feature %s in %s" % (a.run, home))
-    here, branch, found, early = os.path.realpath(tree()), git("branch", "--show-current"), [], []
+    here, branch, found, early, old = os.path.realpath(tree()), git("branch", "--show-current"), [], [], []
     for name in sorted(os.listdir(home)) if os.path.isdir(home) else []:
         d = os.path.join(home, name)
         r = rjson(os.path.join(d, "run.json"))
@@ -118,12 +118,14 @@ def run_dir(a):
                 found.append(d)
             elif r["main"] in (r["branch"], "origin/" + r["branch"], "origin/HEAD"):
                 early.append(d)
+        elif r["tree"] == here and r["branch"] == branch:
+            old.append(name)
     if not found and len(early) == 1:  # started on the main branch, before the feature had its own
         change(early[0], branch=branch)
         return early[0]
     if len(found) == 1:
         return found[0]
-    die("%s Name it: ub --run FEATURE ..." % ("several features are open here: %s." % ", ".join(map(os.path.basename, found)) if found else "no open feature for this branch. Start with: ub start FEATURE. All are listed by: ub list."))
+    die("%s Name it: ub --run FEATURE ..." % ("several features are open here: %s." % ", ".join(map(os.path.basename, found)) if found else "%s is finished." % old[-1] if old else "no open feature for this branch. Start with: ub start FEATURE. All are listed by: ub list."))
 
 
 def change(d, **new):
@@ -203,10 +205,12 @@ def cmd_wake(a):
 
 
 def cmd_done(a):
-    """Save that an expert answered, before the build or --after it."""
+    """Save that experts answered, before the build or --after it. Several names with commas."""
     d = run_dir(a)
-    was = rjson(os.path.join(d, "run.json"))["personas"].get(slug(a.name)) or die("%s was not woken" % a.name)
-    change(d, personas={slug(a.name): {**was, "after" if a.after else "before": a.state}})
+    known, new = rjson(os.path.join(d, "run.json"))["personas"], {}
+    for n in map(slug, a.name.split(",")):
+        new[n] = {**(known.get(n) or die("%s was not woken" % n)), "after" if a.after else "before": a.state}
+    change(d, personas=new)
     print("saved")
 
 
@@ -437,6 +441,8 @@ def cmd_copy(a):
 # ---------- after the build
 
 WORD = re.compile(r"[^\W\d]\w*")
+KEYWORD = r"(?:def|func|function|fn|fun|sub|class|struct|interface|trait|enum|type|record|object|module|const|let|var|val|static|public|private|protected|internal|export|async)"
+DEFINES = r"\b%s\b[^=(]*\b%s\b|^\s*%s\s*(?::[^=]+)?:?=(?!=)|^(?!\s*(?:if|elif|else|while|for|switch|return|with|catch|until|unless|match|await)\b)[\w\s*&<>,\[\]]*\b%s\s*\([^;]*[{:]\s*$"
 STYLES = (("snake_case", re.compile(r"[a-z][a-z0-9]*(_[a-z0-9]+)+")), ("UPPER_CASE", re.compile(r"[A-Z][A-Z0-9]*(_[A-Z0-9]+)+")),
           ("camelCase", re.compile(r"[a-z][a-z0-9]*([A-Z][a-z0-9]*)+")), ("PascalCase", re.compile(r"([A-Z][a-z0-9]+){2,}")))
 UNFINISHED = re.compile(r"\b(TODO|FIXME|XXX|HACK|TBD)\b|\b(not (yet )?implemented|unimplemented|placeholder(?!\s*=)|dummy|lorem ipsum|for now|stub(bed)?|coming soon|in a real (app|implementation))\b|NotImplemented", re.I)
@@ -508,9 +514,11 @@ def cmd_leads(a):
                 say[keys[0]].append("%s:%d  %s" % (f, n, line.strip()[:120]))
             for w in dict.fromkeys(WORD.findall(STRINGS.sub("", line)) if not doc else []):
                 s = style(w)
-                if s and count[w] == 1 and not re.search(r"\.%s\s*\(|\bcreate\s+(unique\s+)?index\b.*\b%s\b" % (w, w), line, re.I):
+                if not s or not re.search(DEFINES % (KEYWORD, w, w, w), line):
+                    continue
+                if count[w] == 1:
                     say[keys[1]].append("%s:%d  %s" % (f, n, w))
-                if s and w not in told and total >= 30 and styles[ext][s] < 0.03 * total:
+                if w not in told and total >= 30 and styles[ext][s] < 0.03 * total:
                     told.add(w)
                     say[keys[3]].append("%s:%d  %s is %s, and %s files here have %s" % (f, n, w, s, ext, styles[ext].most_common(1)[0][0]))
         last = -9

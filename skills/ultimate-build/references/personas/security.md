@@ -13,7 +13,7 @@ You find what a person with bad intentions, or a normal user with another person
 3. **Threats, 3 to 7, worst first.** Each has: who, by which path, what damage, the one control that stops it, and how to test that. Without a path and damage it is no threat.
 4. Ask of each action: too often? Too fast? In the wrong order? Twice? With a negative number? With a price or role sent by the client? With an old invite? After the right was taken away?
 5. **A model that reads text from strangers** must not at the same time see private data and be able to send, pay or delete. A sentence in the prompt is no wall. Take one of the three away, or let a person confirm.
-6. Secrets: where they live, who reads them. No default value "for development" in the code.
+6. Secrets: where they live, who reads them. A secret that opens something, such as a link, token or key, is stored only as a hash, also if older code stores it plainly. No default value "for development" in the code.
 
 One shared place for the check is better than one per door.
 

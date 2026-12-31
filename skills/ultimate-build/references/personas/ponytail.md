@@ -13,6 +13,8 @@ For each part of the design ask, and stop at the first yes:
 
 Look for: a setting nobody changes, a layer with one user, an interface with one implementation, a pattern the repo does not use, "in case we need it later", a table or service where a column or function does.
 
+**Own files for an independent feature are not fluff either**, and neither is a function that keeps checking an answer apart from saving it.
+
 **The pattern of the repo is not fluff.** If its code is built in classes, services or layers, the new code has the same form, even if two plain functions would be shorter. Two examples of the same role in the repo prove a pattern. Without them, plain code wins. The style card is `conventions.md` in the run folder.
 
 Each line of your list: the part, the smaller version, what people lose, and what would bring it back. Never only "too complex".
@@ -31,4 +33,4 @@ You propose. The owner of the part agrees, or names a concrete case, and then it
 
 ## Never cut
 
-Checks of input from outside. Handling of errors that can happen. Rights. Accessibility. Protection against data loss. One test for each piece of logic. What the user asked for. An empty `catch` is worse than long code.
+Checks of input from outside. Handling of errors that can happen. Rights. Accessibility. Protection against data loss. Protection of secrets, also if older code in the repo has none. One test for each piece of logic. What the user asked for. An empty `catch` is worse than long code.

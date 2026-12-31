@@ -119,25 +119,24 @@ assert not os.path.exists(copy) and "ub/" not in sh("git branch") and os.path.ex
 ub("copy", "before", "--remove")
 
 # after the build: unfinished, used once, copied, other style
-put("coupon.py", "def apply_coupon(cart_items):\n    # TODO: check the date\n    maxValue = 3\n    return maxValue\n\n\ndef never_called_here(cart_items):\n    cart_items.sortInPlace()\n    whole_sum = 0\n    for one_item in cart_items:\n        whole_sum += one_item.unit_price * one_item.item_count\n    return whole_sum\n")
+put("coupon.py", "def apply_coupon(cart_items):\n    # TODO: check the date\n    maxValue = 3\n    return maxValue\n\n\ndef never_called_here(cart_items):\n    cart_items.sortInPlace()\n    clearTimeout(cart_items)\n    if clearTimers(cart_items):\n        pass\n    whole_sum = 0\n    for one_item in cart_items:\n        whole_sum += one_item.unit_price * one_item.item_count\n    return whole_sum\n")
 put("shop.py", old + "from coupon import apply_coupon\n")
 put("form.html", '<input placeholder="Email">\n')
 sh("git config diff.noprefix true")
 out = ub("leads")
 assert "UNFINISHED: 1\n" in out, out
-assert "coupon.py:2" in out and "coupon.py:7  never_called_here" in out and "apply_coupon\n" not in out and "same 4 lines as cart.py:2" in out and "sortInPlace\n" not in out and "maxValue is camelCase" in out, out
+assert "coupon.py:2" in out and "coupon.py:7  never_called_here" in out and "apply_coupon\n" not in out and "same 4 lines as cart.py:2" in out and "sortInPlace\n" not in out and "clearTime" not in out and "maxValue is camelCase" in out, out
 
 # steps and resume
 ub("done", "database", "answered"), ub("set", "--step", "check")
 assert "no result after the build from: database, frontend, ponytail" in ub("set", "--step", "tidy", code=2)
-for n in ("database", "frontend"):
-    ub("done", n, "answered", "--after")
+ub("done", "database,frontend", "answered", "--after")
 ub("done", "ponytail", "not-run", "--after"), ub("set", "--step", "tidy")
 sh("git add .; git commit -qm mine; git checkout -q main; echo '#' >> shop.py; git commit -qam theirs; git checkout -q coupons")
 out = ub("resume")
 assert "mine" in out and "main moved" in out and "shop.py" in out and "after: not-run" in out and "plan.md              missing" in out, out
 ub("set", "--step", "finished")
-assert "no open feature" in ub("dir", code=2) and ub("--run", "add coupons", "dir").strip() == d
+assert "add-coupons is finished" in ub("dir", code=2) and ub("--run", "add coupons", "dir").strip() == d
 
 # a folder that is no git repo
 os.makedirs(tmp + "/plain"), os.makedirs(tmp + "/new")

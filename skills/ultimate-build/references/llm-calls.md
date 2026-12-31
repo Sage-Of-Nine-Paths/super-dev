@@ -1,6 +1,6 @@
 # Calls to a language model
 
-For each call that the feature makes. These are rules. Do not ask the user about them, except where it says so.
+For each call that the feature makes. These are rules. Do not ask the user about them, except where it says so. The `ai` expert may break one with a fact, and logs it.
 
 **Providers differ and change.** Before you build, open the provider's own page for this exact model: structured output, limits, settings, end reasons. Note link and date. Names, prices and settings from memory are often wrong.
 
@@ -42,8 +42,9 @@ Plain text is better when a person reads it and no code needs its parts.
 1. **Look at the end reason before you parse.** A cut-off answer has failed, also if the JSON is valid.
 2. Check with the type, even if the provider promises the form.
 3. Then check the meaning: ids exist, sums add up, dates are in order. Valid is not correct.
-4. The answer is input from outside: escape it on a page, never put it into a query or run it.
-5. Never fill a failed answer with a default that looks real. No `{}`, no zero.
+4. **One function turns the raw answer into a checked result or a named reason**, and does nothing else. Clean first (spaces and line breaks at the ends, line breaks inside a one-line field), then check the length. The code around it only decides what to save, log and answer.
+5. The answer is input from outside: escape it on a page, never put it into a query or run it.
+6. Never fill a failed answer with a default that looks real. No `{}`, no zero.
 
 | Cause | Do |
 |---|---|
@@ -58,11 +59,13 @@ One extra call at most. **Do not write a retry module**, and do not wrap a clien
 
 ## Settings
 
+- **Do not cut input in silence.** The end of a long text is often the point of it. Take a limit that the model and the budget really need. Above it: refuse with a clear message, or keep start and end and say so in the input. Never cut through a character.
 - Write down effort, output limit, time limit and input limit. Defaults differ and change with the model.
 - Leave out temperature and similar unless the page of this model says that it takes them.
 - The output limit also pays for hidden thinking. Too low gives an empty answer that still costs. To get shorter text, say so in the prompt.
 - Allowed ranges live in one place with the other settings, and are checked at the start.
 - Keys stay on the server.
+- The same request twice at once pays twice. Let the second one wait for the first, if that is cheap to do.
 - Save the user's request before the call, the answer once after it, with prompt version, model, request id and end reason.
 - Limits per user: input size, requests per minute, amount per day.
 
