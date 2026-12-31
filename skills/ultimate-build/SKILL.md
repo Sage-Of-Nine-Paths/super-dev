@@ -33,7 +33,7 @@ After each step: `ub set --step NEXT`. The steps are understand, views, design, 
 | **medium** | one feature, also with a vague wish: a screen, endpoint, table, job or model call | you build. At most 2 topic experts, plus one fresh agent that attacks the result |
 | **large** | several parts that could each be a feature, or a new data model that others will build on. Also when the user asks for the full team | up to 4 topic experts at a time, and all steps |
 
-More agents do not make a clear feature better. We built ten such features three ways: one agent with a plan, the same with a plan reader, and up to 8 agents with experts. Hidden tests found one mistake, two, and one. Experts paid off where two good rules pulled in different directions, such as "never mail twice" against "never lose a mail".
+More agents do not make a clear feature better. We tried it on a small web app. On ten clear features, up to 8 agents failed as many hidden tests as one agent with a plan (1 of 77 each), and took several times as long. The medium path came from that. On five harder wishes, blind judges put it first in correctness four times and equal once, with 1 medium fault against 6.
 
 **Risk beats size.** Login, rights, money, private data, deleting data: wake security, even for one line. A new package: run the [package gate](references/packages.md).
 
@@ -42,7 +42,7 @@ More agents do not make a clear feature better. We built ten such features three
 **Medium path:**
 1. Step 1 in short form. Then read "Before the build" in the page of each topic that it touches, and answer those lists yourself.
 2. Wake an expert only for risk, or where you see two good answers and the wrong one costs days. Give that expert the question, and no opinion of yours.
-3. Design, contract and plan fit on one page together. Where something is saved in more than one step, or an outside part is called, let a fresh agent look for gaps (step 7).
+3. Design, contract and plan fit on one page together: `design.md`, with the contract in `contract.md`. No `plan.md`. Where something is saved in more than one step, or an outside part is called, let a fresh agent look for gaps (step 7).
 4. Sort the worries (step 5), decisions (step 6), build (step 8), check (step 9), report (step 11). Of step 10 do `ub leads`, the cuts and the last reading yourself. Set these steps: views, decisions, build, check, tidy, report, finished.
 
 ## The experts
@@ -158,11 +158,12 @@ Start `ponytail` with the task CUT. It returns the parts of the design that no s
 
 | The worry | Do |
 |---|---|
-| happens in normal use, or costs money, data or rights | build the protection, in the smallest form |
+| happens in normal use, costs money or data, or gives somebody a right that they should not have | build the protection, in the smallest form |
+| costs a line or two, such as a time limit on an outside call, or numbers of deleted rows that are never given out again | build it |
 | rare, and a person can put it right | one line in the report, no code |
 | the protection itself can block a correct use | leave it out, or let a person go on after a warning |
 
-A home-made filter, parser or lock for a rare case is almost always wrong. In our comparison the builds with this skill failed less, but were harder to read, because every worry had become code.
+Think twice about a home-made filter, parser or lock for a rare case. In our comparison every worry had become code at first, and the judges found it harder to read. With this table two features were built again: 27 and 23 percent less code, and still more correct than those of one agent.
 
 ## 6. The user decides, once
 

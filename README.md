@@ -34,6 +34,18 @@ Builds a feature from idea to working code, in any repo and language.
 - **Reviews again after the build.** The experts check the result, then unused and unfinished code of the feature goes.
 - **Leaves your repo clean.** Notes stay in `~/build-runs`, a folder per feature. It commits only on the branch of the feature, and never pushes.
 
+**Does it help?** We compared it with one agent that makes a plan first, on 15 features of one small web app. Judges who did not know which build was which ran the same attacks on both.
+
+| | One agent with a plan | This skill |
+|---|---|---|
+| Ten clear features, first version of the skill with the full team: hidden tests failed, of 77 | 1 | 1 |
+| Five harder wishes, reworked skill: first or equal in correctness | 1 | 5 |
+| Same five: medium faults found | 6 | 1 |
+| Same five: easier to read | 4 | 1 |
+| Same five: time per feature | 2 to 4 minutes | 7 to 13 minutes |
+
+So for a small, clear change the skill uses one builder and one reviewer. After these runs we added a step that keeps rare worries out of the code. Two of the five features were built again with it. Both had about a quarter less code and were still more correct than the single agent's, and one was also the easiest to read. One small app is a hint, not a proof for yours.
+
 It needs Python 3.9 or newer and git.
 
 ## ultimate-testing
