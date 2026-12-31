@@ -15,6 +15,7 @@
 | GitHub workflow files | `zizmor` |
 | Secrets | `gitleaks` |
 | Dependencies with known holes | `osv-scanner` |
+| Browser tests the user keeps | `ut keep`, on the project's own `@playwright/test` |
 | Bug video | `ut replay`, on Playwright's own recorder |
 | Android | `ut android`, on Google's emulator and `maestro` |
 | Slow line, coverage, debugger | `ut hot`, `ut cover`, `ut debug`, built on what Node and Python ship with |

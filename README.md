@@ -35,6 +35,7 @@ Tests any app in any language with parallel expert agents.
 - **Checks who your API change breaks.** A script compares old and new, field by field. The agent then finds who calls it.
 - **Tries 24 fixed attacks on AI features**, such as hidden orders in a document, and any that the agent adds for your app.
 - **Fixes bugs when you say so.** The fix must remove the bug, pass the old tests unchanged, and get a yes from a second agent. You commit it.
+- **Writes browser tests that you keep**, as normal Playwright files, and repairs them when the page changes. It never changes what a test expects without your word. If the feature is broken, the test stays red.
 - **Teaches you from your own bugs**, with up to three short lessons and a question each.
 - **Tests in Firefox and WebKit too**, the engine of Safari, if you choose them. The default is Chromium.
 - **Remembers bugs** and replays them later, so an old bug cannot come back quietly.

@@ -58,7 +58,7 @@ const { browser } = await launch(process.cwd()), errors = [];
 for (const width of [375, 1280]) {
   const pg = await browser.newPage({ viewport: { width, height: 900 } }); pg.on('pageerror', (e) => errors.push(String(e)));
   const open = async (h) => { await pg.goto(pathToFileURL(path.join(run, 'index.html')).href + '#' + h); await pg.waitForTimeout(50); assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth) <= width, `${h || 'overview'} is wider than ${width}`); return pg.innerText('main'); };
-  await open(''); assert.match(await open('screens'), /Broken here/); assert.match(await open('integration'), /price was removed/); assert.match(await open('prompts'), /1 of 1 attack got through, 1 not tested/);
+  await open(''); assert.match(await open('screens'), process.argv.includes('--no-browsers') ? /Not tested/ : /Broken here/); assert.match(await open('integration'), /price was removed/); assert.match(await open('prompts'), /1 of 1 attack got through, 1 not tested/);
   const closed = await open('learn'); assert.ok(/what does the buyer do next/i.test(closed) && !/No key ties/.test(closed), 'the answer stays hidden until the reader asks');
   await pg.click('text=Show what happened'); const text = await pg.innerText('main');
   assert.ok(/No key ties/.test(text) && /docs\.stripe\.com/.test(text) && /const p = <b>1<\/b>/.test(text) && !/because|Reading changes/.test(text), text);

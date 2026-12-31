@@ -28,7 +28,10 @@ export function driver(page, ctx, base, { touch = false, allow } = {}) {
   // A test of a local app stays local: no step runs on another host, where it could type test logins into a real page.
   const near = (u) => !/^https?:/.test(u) || !local(base) || local(u) || new URL(u).hostname === allow; let away = '';
   page.on('framenavigated', (f) => { if (f === page.mainFrame() && !near(f.url())) away = new URL(f.url()).host; });
-  const all = (t, strict, in_ = page) => typeof t === 'string' || t.css ? in_.locator(t.css || t) : t.role ? in_.getByRole(t.role, { name: t.name, exact: t.exact }) : t.label ? in_.getByLabel(t.label) : t.testid ? in_.getByTestId(t.testid) : in_.getByText(strict ? new RegExp(t.text.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')) : t.text);
+  const unique = Date.now().toString(36), say = (v) => (typeof v === 'string' ? v.replaceAll('{unique}', unique) : v); // a new word in each run, for things that must not exist yet
+  const typed = (v) => { const n = /^\$([A-Z][A-Z0-9_]{2,})$/.exec(v)?.[1]; if (!n) return say(v); if (process.env[n] === undefined) throw new Error(`set ${n} first`); return process.env[n]; }; // "$E2E_PASSWORD" keeps a password out of the file
+  const all = (t0, strict, in_ = page) => { const t = typeof t0 === 'string' ? t0 : Object.fromEntries(Object.entries(t0).map(([k, v]) => [k, say(v)])); return pick(t, strict, in_); };
+  const pick = (t, strict, in_) => typeof t === 'string' || t.css ? in_.locator(t.css || t) : t.role ? in_.getByRole(t.role, { name: t.name, exact: t.exact }) : t.label ? in_.getByLabel(t.label) : t.testid ? in_.getByTestId(t.testid) : in_.getByText(strict ? new RegExp(t.text.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')) : t.text);
   const find = (t, strict, in_) => all(t, strict, in_).locator('visible=true').first(); // a hidden twin, such as the phone menu, must not answer for the one on screen
   const home = () => { if (away) throw new Error(`the page went to ${away}, which is not this computer. No step runs there. Get the user's OK, then pass --allow-host`); };
   const ready = async (t) => { const el = find(t); await el.waitFor(); home(); return el; }; // the page can leave by itself while a step waits for its element
@@ -42,8 +45,8 @@ export function driver(page, ctx, base, { touch = false, allow } = {}) {
     else if (s.lose) { let done = false; await page.route(s.lose, (r) => done || /^(GET|HEAD|OPTIONS)$/.test(r.request().method()) ? r.fallback() : (done = true, drop(r, !s.before))); } // the next write to this address loses its answer. "before": it never arrives
     else if (s.upload) await all(s.upload).first().setInputFiles(s.file); // a file input is often hidden
     else if (s.goto !== undefined) { const to = new URL(s.goto, base); if (!near(to.href)) throw new Error(`refused: ${to.host} is not this computer. Get the user's OK, then pass --allow-host`); await page.goto(to.href); }
-    else if (s.click) await (await ready(s.click))[touch ? 'tap' : 'click'](); else if (s.fill) await (await ready(s.fill)).fill(s.value); else if (s.press) await page.keyboard.press(s.press);
-    else if (s.hover) await find(s.hover).hover(); else if (s.select) await (await ready(s.select)).selectOption(s.value); else if (s.wait) await page.waitForTimeout(s.wait);
+    else if (s.click) await (await ready(s.click))[touch ? 'tap' : 'click'](); else if (s.fill) await (await ready(s.fill)).fill(typed(s.value)); else if (s.press) await page.keyboard.press(s.press);
+    else if (s.hover) await find(s.hover).hover(); else if (s.select) await (await ready(s.select)).selectOption(typed(s.value)); else if (s.wait) await page.waitForTimeout(s.wait);
     else if (s.expect) await find(s.expect).waitFor({ state: s.gone ? 'hidden' : 'visible' });
     else throw new Error('unknown step ' + JSON.stringify(s));
   }

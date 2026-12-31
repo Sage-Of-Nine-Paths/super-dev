@@ -474,11 +474,11 @@ def run_ut(cmd, **kw):
     return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
-def run_group(cmd, timeout=None, **kw):
+def run_group(cmd, timeout=None, data=None, **kw):
     """subprocess.run with output kept, in a process group of its own. A stop or a timeout ends all that the command started."""
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, **kw)
     try:
-        out, err = p.communicate(timeout=timeout)
+        out, err = p.communicate(data, timeout=timeout)
     except BaseException:
         end(p, 1)
         raise
@@ -1640,7 +1640,7 @@ def main():
     if not sys.flags.dont_write_bytecode:  # compiled parts go to our cache, never into the skill's folder
         sys.dont_write_bytecode, sys.pycache_prefix = False, os.path.join(CACHE, "pyc")
     sys.modules.setdefault("ut", sys.modules[__name__])  # the parts import ut: without this the whole file is read and compiled a second time
-    for part in ("live", "android", "compare", "follow", "effect", "sample", "page", "browsers", "contract", "attack", "fix", "learn", "network", "func", "recall", "target"):
+    for part in ("live", "android", "compare", "follow", "effect", "sample", "page", "browsers", "keep", "contract", "attack", "fix", "learn", "network", "func", "recall", "target"):
         if os.path.exists(os.path.join(HERE, part + ".py")):
             importlib.import_module(part).register(add)
     s.add_parser("help").set_defaults(fn=lambda a: ap.print_help())

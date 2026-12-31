@@ -17,7 +17,7 @@ Goal: see every screen a user sees, find what is broken, then what is cluttered.
 4. The result lists console errors, failed requests, repeated API calls and accessibility problems. `slow_frames` names the script and line that froze the page. `react` shows which components ran without need, for each step.
 5. Then the flow runs 4 more times with nothing recording: 3 for the times, 1 for memory. So the flow must work again and again. If it can only run once, reset its data between runs or pass `--times 0`. Then no times are saved.
 6. For pages that were made or changed, also run `ut page --changed`. See [web pages](../page.md).
-
+   In a flow file, `{unique}` becomes a new word in each run, and `"value": "$E2E_PASSWORD"` reads the environment.
 7. If the user chose other browsers, play each flow there too: `ut browsers flow.json`. See [browsers](../browsers.md).
 
 Cover these states: empty, loading, one item, many items, long text, error, offline, no permission, success. Make them with steps in the flow file:

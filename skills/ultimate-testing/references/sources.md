@@ -14,6 +14,7 @@ This skill is our own text and code. The ideas come from these people and teams.
 | [Hallmark](https://github.com/Nutlope/hallmark) (MIT) and [Anthropic, frontend-design](https://github.com/anthropics/skills) | dashboard layout and chart rules. Read only, nothing is copied. |
 | [Dietrich Gebert, ponytail](https://github.com/DietrichGebert/ponytail) (MIT) | the "does this need to exist" order |
 | [OpenTelemetry](https://github.com/open-telemetry) (Apache-2.0) | recording each request, query and cache call. Installed as it is. |
+| [Microsoft, Playwright test agents](https://playwright.dev/docs/test-agents) | write browser tests, and repair them when the page changes. Ours leaves the test red when the feature is broken |
 | [Google, Lighthouse](https://github.com/GoogleChrome/lighthouse) (Apache-2.0) | page speed, size and accessibility checks. Installed as it is. |
 | [Google, Lighthouse throttling](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md) and [Puppeteer](https://github.com/puppeteer/puppeteer) | the values for slow 4G and slow 3G |
 | [Stripe, idempotent requests](https://docs.stripe.com/api/idempotent_requests) | after a lost answer, try again with the same key |

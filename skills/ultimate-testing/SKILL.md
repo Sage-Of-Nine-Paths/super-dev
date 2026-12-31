@@ -1,6 +1,6 @@
 ---
 name: ultimate-testing
-description: Tests any app, in any language, end to end with scripts and parallel expert agents. Traces each click or request through API, database and cache, and measures latency (p50 to p99.99), load limits, memory, leaks, garbage collection, page speed and single functions. For a fix or change it compares old and new code side by side, with the parts that rely on it, to show what got slower or broke. Also covers weak networks, API contracts, security, AI attacks, dead code, UI, other browsers and Android. Remembers old bugs and replays them. Finds the line or commit at fault, and shows screen bugs on video. On request it fixes proven bugs. The main agent proves every finding before reporting it, and says what was not measured. Runs at the machine's pace, with a live dashboard. Asks before integration and CI tests. Use when asked to test, benchmark, load test, trace, audit or find bugs in an app, feature or function, to check that a change broke nothing or added no latency, or to ask why something is slow or fails.
+description: Tests any app, in any language, end to end with scripts and parallel expert agents. Traces each click or request through API, database and cache, and measures latency (p50 to p99.99), load limits, memory, leaks, garbage collection, page speed and single functions. For a fix or change it compares old and new code side by side, with the parts that rely on it, to show what got slower or broke. Also covers weak networks, API contracts, security, AI attacks, dead code, UI, other browsers and Android. Remembers old bugs and replays them. Finds the line or commit at fault, and films screen bugs. Fixes bugs on request, and writes and repairs Playwright tests. The main agent proves every finding, and says what was not measured. Runs at the machine's pace, with a live dashboard. Asks before integration and CI tests. Use when asked to test, benchmark, load test, trace, audit or find bugs in an app, feature or function, to check that a change broke nothing or added no latency, or to ask why something is slow or fails.
 ---
 
 # Ultimate testing
@@ -28,6 +28,7 @@ Scripts measure. Expert agents look for what scripts miss. You, the main agent, 
 | to change or fix code, or to check a change | B. Fix or change |
 | to know why it is slow, wrong or crashing | C. Find the cause |
 | proven bugs fixed: "fix it", "fix 9787eb3c" | D. [Fix it for me](references/fix.md) |
+| browser tests to keep, or old ones repaired | E. [Tests the user keeps](references/keep.md) |
 
 All routes begin with Start and end with Finish.
 
@@ -84,7 +85,7 @@ There is no old version, so record detailed first numbers.
 1. Before any edit: `ut clean`, then `ut impact FILES` and `ut neighbours FILES`. The second names the code that relies on these files. Test those parts too.
 2. `ut gate --label before`, then `ut trace` for the flows you will change. For a bug, get a replay that shows it: `ut replay ID`.
 3. Make the change, if the user asked for it. Add a test that fails without it. If the change is already made, `--base COMMIT` in the next steps gives the old code. If it is also on the main branch, begin with `ut init --base COMMIT`, or `ut covered` and `ut regress` cannot see the changed files.
-4. `ut gate --label after`, then the same `ut trace`. If a flow that passed now fails, undo or repair that first.
+4. `ut gate --label after`, then the same `ut trace`. If a flow that passed now fails, undo or repair that first. If the project has Playwright tests, `ut keep run` says for each red one if it is a bug or a changed page.
 5. `ut replay ID` for each fixed bug: "Not reproduced" is the pass. "COULD NOT RUN" is not. Then `ut regress`.
 6. `ut compare --base COMMIT` runs old and new code in turns, for the changed parts and the neighbours. See [compare](references/compare.md). Claim "no slower" only when it says so. `ut trace-compare` shows calls that are new, missing or repeated more often. If a route or message changed, `ut contract` shows which callers break. See [API contract](references/contract.md).
 7. For each changed function, write an inputs file first, as [functions](references/functions.md) shows. `ut same FILE:NAME --base COMMIT --gen INPUTS` gives old and new code the same inputs and shows where answers differ. `ut function FILE:NAME --base COMMIT --gen INPUTS` compares time and memory. For pages, `ut page --changed --base COMMIT`.
@@ -152,7 +153,7 @@ Tell the user, in this order:
 2. Proven findings, worst first: what breaks for a user, `file:line`, proof, suggested fix, and which need a yes. Offer to fix them, as in route D.
 3. Numbers. For a change: before and after, also for the neighbours, and where the tool could not tell. Then how the main ones compare with the targets.
 4. Unfinished and dead code. Suggest only.
-5. New tests waiting in `patches/`. Offer a project test for each fixed bug.
+5. New tests waiting in `patches/`. Offer a project test for each fixed bug, and for each main flow with a screen a browser test to [keep](references/keep.md).
 6. Questions only the user can answer.
 7. What was not measured, and why.
 
