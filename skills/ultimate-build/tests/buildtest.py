@@ -1,0 +1,180 @@
+"""Self-test of ub.py and climb.py. No network, no model. Run: python3 buildtest.py"""
+import http.server
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+SCRIPTS = os.path.join(HERE, "..", "scripts")
+tmp = os.path.realpath(tempfile.mkdtemp())
+repo, home = tmp + "/shop", tmp + "/runs"
+ENV = dict(os.environ, UB_HOME=home, GIT_CONFIG_GLOBAL=os.devnull, **{"GIT_%s_%s" % (a, b): "t@t.invalid" for a in ("AUTHOR", "COMMITTER") for b in ("NAME", "EMAIL")})
+
+
+def sh(c, cwd=repo):
+    return subprocess.run(["sh", "-ec", c], cwd=cwd, env=ENV, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def ub(*a, data=None, code=0, cwd=repo, script="ub.py", **env):
+    p = subprocess.run([sys.executable, os.path.join(SCRIPTS, script), *a], cwd=cwd, env=dict(ENV, **env), input=json.dumps(data) if data is not None else None, capture_output=True, text=True)
+    assert p.returncode == code, (a, p.returncode, p.stdout, p.stderr)
+    return p.stdout + p.stderr
+
+
+def put(p, s):
+    os.makedirs(os.path.dirname(os.path.join(repo, p)) or repo, exist_ok=True)
+    with open(os.path.join(repo, p), "w") as f:
+        f.write(s)
+
+
+other = os.path.join(HERE, "..", "..", "ultimate-testing", "scripts", "hide.py")
+if os.path.exists(other):
+    assert open(other).read() == open(os.path.join(SCRIPTS, "hide.py")).read(), "the two secret filters must stay the same"
+
+os.makedirs(repo)
+old = "".join("def get_item_%d(item_id):\n    row_data = load_row(item_id)\n    return row_data\n\n" % i for i in range(12))
+put("shop.py", old), put("cart.py", "def total_price(cart_items):\n    whole_sum = 0\n    for one_item in cart_items:\n        whole_sum += one_item.unit_price * one_item.item_count\n    return whole_sum\n")
+sh("git init -qb main; git add .; git commit -qm one; git checkout -qb coupons")
+
+# folders: outside the repo, one per feature, found by branch
+assert "no open feature" in ub("dir", code=2)
+d = ub("start", "Add coupons!", "--size", "medium").split("\n")[0]
+assert d.startswith(home + "/shop-") and d.endswith("/add-coupons") and sh("git status --porcelain") == ""
+assert ub("dir").strip() == d and "exists" in ub("start", "add coupons", "--size", "small", code=2)
+sh("git remote add origin https://user:pw123456@host.test/Team/Shop.git")
+one = ub("list", cwd=repo)
+sh("git remote set-url origin git@host.test:team/shop.git")
+assert ub("list") == one, "the same remote in another form is the same repo"
+sh("git remote remove origin")
+
+# personas, decisions, sources
+for n in ("database", "frontend", "ponytail"):
+    ub("wake", n, "--why", "touches it")
+ub("skip", "ml", "--why", "nothing is trained")
+assert "needs: why" in ub("note", "database", data={"what": "own table"}, code=2)
+assert ub("note", "database", data={"what": "own table", "why": "easy to undo", "refused": ["column on orders"], "note": "password=hunter2pass"}).strip() == "database-1"
+ub("note", "database", data=[{"what": "link it", "why": "asked", "replaces": "database-1"}, {"link": "https://example.com/x", "gives": "locks"}])
+text = open(d + "/agents/database/decisions.md").read()
+assert "replaced by database-2" in text and "hunter2pass" not in text and "example.com/x" in open(d + "/agents/database/sources.md").read(), text
+assert "unknown decision" in ub("note", "database", data={"what": "x", "why": "y", "replaces": "database-9"}, code=2)
+
+# a suggestion goes only to those who use the line, needs proof, and ends after two rounds
+with open(d + "/contract.md", "w") as f:
+    f.write("| id | what | made by | used by |\n|---|---|---|---|\n| C1 | coupon table | database | api |\n| C2 | POST /coupons {code} | architect | frontend, database |\n")
+s = {"line": "C2", "claim": "no error for an old code", "evidence": "I feel it", "change": "add 410", "cost": "blank page"}
+assert "FILE:LINE" in ub("suggest", "frontend", data=s, code=2)
+assert "FILE:LINE" in ub("suggest", "frontend", data=dict(s, evidence="shop.py:9999"), code=2)
+assert "not in contract" in ub("suggest", "frontend", data=dict(s, evidence="shop.py:2", line="C9"), code=2)
+assert "S1 sent to: database" in ub("suggest", "frontend", data=dict(s, evidence="see shop.py:2"))
+assert "sent to: lead" in ub("suggest", "ponytail", data=dict(s, evidence="ran: pytest, one failed test", line=""))
+box = ub("inbox", "database")
+assert "S1 C2 (POST /coupons {code})" in box and "frontend" not in box and "0 to answer" in ub("inbox", "ponytail")
+assert "not answered yet" in ub("rule", "S1", "accepted", "--why", "w", code=2)
+ub("answer", "S1", "refuse", "--name", "database", "--why", "the row is kept")
+assert "nothing to answer" in ub("answer", "S1", "accept", "--name", "database", "--why", "x", code=2)
+ub("again", "S1", "--new", "the page shows nothing")
+assert "already said: refuse" in ub("inbox", "database")
+ub("answer", "S1", "adapt", "--name", "database", "--why", "return a reason")
+assert "two rounds are over" in ub("again", "S1", "--new", "x", code=2) and "needs a ruling" in ub("board", "--open")
+ub("rule", "S1", "adapted", "--why", "smallest"), ub("rule", "S2", "refused", "--why", "later", "--by", "user")
+assert "0 without a ruling" in ub("board")
+
+# copies for builders, and the run is found from inside one
+copy = ub("copy", "api").strip()
+assert copy.startswith(d) and ub("dir", cwd=copy).strip() == d
+with open(copy + "/new.txt", "w") as f:
+    f.write("x")
+assert "not committed" in ub("copy", "api", "--remove", code=2)
+ub("copy", "api", "--remove", "--force")
+assert not os.path.exists(copy)
+
+# after the build: unfinished, used once, copied, other style
+put("coupon.py", "def apply_coupon(cart_items):\n    # TODO: check the date\n    maxValue = 3\n    return maxValue\n\n\ndef never_called_here(cart_items):\n    whole_sum = 0\n    for one_item in cart_items:\n        whole_sum += one_item.unit_price * one_item.item_count\n    return whole_sum\n")
+put("shop.py", old + "from coupon import apply_coupon\n")
+out = ub("leads")
+assert "coupon.py:2" in out and "coupon.py:7  never_called_here" in out and "apply_coupon\n" not in out and "same 4 lines as cart.py:2" in out and "maxValue is camelCase" in out, out
+
+# steps and resume
+ub("done", "database", "answered"), ub("set", "--step", "check")
+assert "no result after the build from: database, frontend, ponytail" in ub("set", "--step", "tidy", code=2)
+for n in ("database", "frontend"):
+    ub("done", n, "answered", "--after")
+ub("done", "ponytail", "not-run", "--after"), ub("set", "--step", "tidy")
+sh("git add .; git commit -qm mine; git checkout -q main; echo '#' >> shop.py; git commit -qam theirs; git checkout -q coupons")
+out = ub("resume")
+assert "mine" in out and "main moved" in out and "shop.py" in out and "after: not-run" in out and "plan.md              missing" in out, out
+ub("set", "--step", "finished")
+assert "no open feature" in ub("dir", code=2) and ub("--run", "add coupons", "dir").strip() == d
+
+# a folder that is no git repo
+os.makedirs(tmp + "/plain")
+assert "/plain-" in ub("start", "first", "--size", "small", cwd=tmp + "/plain") and "step: understand" in ub("--run", "first", "resume", cwd=tmp + "/plain")
+
+
+# packages, against a pretend registry
+class Net(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def reply(self, x):
+        self.send_response(200 if x else 404)
+        self.end_headers()
+        self.wfile.write(json.dumps(x or {}).encode())
+
+    def do_POST(self):
+        name = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["package"]["name"]
+        self.reply({"vulns": [{"id": "MAL-1"}] if name == "evil" else [], "ok": 1})
+
+    def do_GET(self):
+        p = self.path
+        name = next((n for n in ("good", "evil", "fresh", "small") if n in p), None)
+        when = "2999-01-01T00:00:00Z" if name == "fresh" else "2020-01-01T00:00:00Z"
+        if not name:
+            return self.reply(None)
+        if ":dependencies" in p:
+            return self.reply({"nodes": [{}, {}]})
+        if "/projects/" in p:
+            return self.reply({"starsCount": 40 if name == "small" else 9000})
+        if "/versions/" in p:
+            return self.reply({"publishedAt": when, "licenses": ["MIT"], "relatedProjects": [{"relationType": "SOURCE_REPO", "projectKey": {"id": "github.com/x/" + name}}]})
+        if "/packages/" in p:
+            return self.reply({"versions": [{"versionKey": {"version": "1.0.0"}, "publishedAt": "2020-01-01T00:00:00Z"}, {"versionKey": {"version": "2.0.0"}, "publishedAt": when, "isDefault": True}]})
+        self.reply({"time": {}, "versions": {"2.0.0": {"scripts": {"postinstall": "x"} if name == "small" else {}}}, "maintainers": [1]})
+
+
+net = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Net)
+threading.Thread(target=net.serve_forever, daemon=True).start()
+url = {"UB_NET": "http://127.0.0.1:%d" % net.server_port}
+assert "light check passed" in ub("package", "npm", "good", **url) and "brings 1 other" in ub("package", "npm", "good", **url)
+assert "STOP" in ub("package", "npm", "invented", code=3, **url) and "MALICIOUS" in ub("package", "npm", "evil", code=3, **url)
+assert "or take 1.0.0" in ub("package", "npm", "fresh", **url)
+out = ub("package", "npm", "small", **url)
+assert "40 stars" in out and "postinstall" in out and "user decides" in out
+assert "UNKNOWN" in ub("package", "npm", "good", code=4, UB_NET="http://127.0.0.1:9")
+
+# climb: a better prompt wins, the same one does not, sealed cases work once, locked files stay
+os.makedirs(tmp + "/c")
+with open(tmp + "/c/cases.jsonl", "w") as f:
+    f.writelines(json.dumps({"input": i, "expected": "even" if i % 2 == 0 else "odd"}) + "\n" for i in range(60))
+with open(tmp + "/c/app.py", "w") as f:
+    f.write("import json,os,sys\ni=json.load(sys.stdin)['input'];g=open(os.environ['PROMPT_FILE']).read()\nprint(json.dumps({'output':('even' if i%2==0 else 'odd') if 'good' in g else 'even','tokens':5}))\n")
+for n, x in (("a", "bad"), ("b", "good")):
+    with open(tmp + "/c/" + n, "w") as f:
+        f.write(x)
+climb = lambda *a, code=0: ub(*a, code=code, cwd=tmp + "/c", script="climb.py")
+out = climb("init", "k", "--cases", "cases.jsonl", "--run", "%s %s/c/app.py" % (sys.executable, tmp), "--runs", "1", "--lock", "app.py", "--cap", "210")
+assert "train 15, dev 20, sealed 25" in out, out
+assert "KEEP" in climb("compare", "k", "a", "b", "--on", "dev", "--parallel", "8")
+out = climb("compare", "k", "a", "a", "--on", "dev", "--parallel", "8")
+assert "REJECT" in out and "F1" in out and "tokens 5 each" in out, out
+climb("compare", "k", "a", "b", "--on", "train", "--parallel", "8")
+assert "kept for the final test" in climb("compare", "k", "a", "b", "--on", "dev", code=0) + climb("compare", "k", "a", "b", "--on", "dev", code=4)
+out = climb("compare", "k", "a", "b", "--on", "sealed", "--parallel", "8")
+assert "GAIN PROVEN" in out and "used once" in climb("compare", "k", "a", "b", "--on", "sealed", code=3), out
+with open(tmp + "/c/app.py", "a") as f:
+    f.write("#\n")
+assert "changed since the start" in climb("compare", "k", "a", "b", "--on", "train", code=3)
+print("ok")

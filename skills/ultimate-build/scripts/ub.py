@@ -1,0 +1,636 @@
+#!/usr/bin/env python3
+"""ub: files, routing and checks for the ultimate-build skill. Everything it writes stays outside the user's repo."""
+import argparse
+import collections
+import datetime
+import fcntl
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from hide import clean  # noqa: E402
+
+HOME = os.path.expanduser(os.environ.get("UB_HOME") or "~/build-runs")
+STEPS = ["understand", "views", "design", "debate", "cut", "decisions", "plan", "build", "check", "tidy", "report"]
+ROUNDS = 2
+
+
+def die(msg):
+    print("error: " + msg, file=sys.stderr)
+    sys.exit(2)
+
+
+def git(*a, cwd=None, check=False):
+    p = subprocess.run(["git", "-c", "color.ui=false", "-c", "core.quotepath=false", *a], cwd=cwd, capture_output=True, text=True, errors="replace")
+    if check and p.returncode:
+        die("git %s: %s" % (a[0], p.stderr.strip()))
+    return p.stdout.rstrip("\n") if not p.returncode else ""
+
+
+def rjson(p, default=None):
+    try:
+        with open(p) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def save(p, text):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = "%s.%d.tmp" % (p, os.getpid())
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, p)
+
+
+def rows(p):
+    out = []
+    if os.path.exists(p):
+        with open(p) as f:
+            for line in f:
+                try:
+                    out.append(json.loads(line))
+                except ValueError:
+                    pass
+    return out
+
+
+class locked:
+    """One writer at a time for a run folder."""
+    def __init__(self, d):
+        self.path = os.path.join(d, ".lock")
+
+    def __enter__(self):
+        self.f = open(self.path, "w")
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+
+    def __exit__(self, *_):
+        self.f.close()
+
+
+def append(p, rec):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "a") as f:
+        f.write(json.dumps(clean(rec), sort_keys=True) + "\n")
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:50] or "x"
+
+
+def tree():
+    return git("rev-parse", "--show-toplevel") or os.getcwd()
+
+
+def repo_home():
+    remote = re.sub(r"^\w+://(?:[^/@]*@)?|^[^/@:]+@", "", git("remote", "get-url", "origin")).replace(":", "/")
+    remote = re.sub(r"\.git/?$", "", remote).lower()
+    common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+    where = remote or os.path.realpath(common or os.getcwd())
+    name = os.path.basename(remote or re.sub(r"/\.git$", "", where))
+    return os.path.join(HOME, "%s-%s" % (slug(name), hashlib.sha256(where.encode()).hexdigest()[:6]))
+
+
+def run_dir(a):
+    home = repo_home()
+    if a.run:
+        d = os.path.join(home, slug(a.run))
+        return d if os.path.exists(os.path.join(d, "run.json")) else die("no feature %s in %s" % (a.run, home))
+    here, branch, found = os.path.realpath(tree()), git("branch", "--show-current"), []
+    for name in sorted(os.listdir(home)) if os.path.isdir(home) else []:
+        d = os.path.join(home, name)
+        r = rjson(os.path.join(d, "run.json"))
+        if not r:
+            continue
+        if here.startswith(os.path.realpath(d) + os.sep):
+            return d
+        if r["tree"] == here and r["branch"] == branch and r["step"] != "finished":
+            found.append(d)
+    if len(found) == 1:
+        return found[0]
+    die("%s Name it: ub --run FEATURE ..." % ("several features are open here: %s." % ", ".join(map(os.path.basename, found)) if found else "no open feature for this branch. Start with: ub start FEATURE. All are listed by: ub list."))
+
+
+def change(d, **new):
+    with locked(d):
+        p = os.path.join(d, "run.json")
+        r = rjson(p)
+        for k, v in new.items():
+            if isinstance(v, dict):
+                r[k] = {**r.get(k, {}), **v}
+            else:
+                r[k] = v
+        r["saved"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        save(p, json.dumps(clean(r), indent=2, sort_keys=True) + "\n")
+
+
+def main_branch(cwd=None):
+    for b in ("origin/HEAD", "origin/main", "origin/master", "main", "master"):
+        if git("rev-parse", "-q", "--verify", b + "^{commit}", cwd=cwd):
+            return b
+    return None
+
+
+def cmd_start(a):
+    d = os.path.join(repo_home(), slug(a.feature))
+    if os.path.exists(os.path.join(d, "run.json")):
+        die("%s exists. Continue it with: ub --run %s resume. Or choose another name" % (d, slug(a.feature)))
+    os.makedirs(os.path.join(d, "agents"))
+    main = main_branch()
+    save(os.path.join(d, "run.json"), json.dumps({
+        "feature": a.feature, "size": a.size, "step": STEPS[0], "tree": os.path.realpath(tree()), "branch": git("branch", "--show-current"), "base": git("rev-parse", "HEAD"),
+        "main": main, "main_at": git("rev-parse", main) if main else "", "pr": None, "personas": {}, "saved": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=2) + "\n")
+    dirty = git("status", "--porcelain")
+    print(d + ("\nnote: the user has %d changed files that are not yours. Do not commit them." % len(dirty.split("\n")) if dirty else ""))
+    known = os.path.join(repo_home(), "repo.md")
+    if os.path.exists(known):
+        print("read first, and check what changed since: " + known)
+
+
+def cmd_list(a):
+    home = repo_home()
+    for name in sorted(os.listdir(home)) if os.path.isdir(home) else []:
+        r = rjson(os.path.join(home, name, "run.json"))
+        if r:
+            print("%-40s %-10s %-10s %s  %s" % (name, r["size"], r["step"], r["saved"], r["branch"] or "-"))
+
+
+def cmd_dir(a):
+    print(run_dir(a))
+
+
+def cmd_set(a):
+    d = run_dir(a)
+    if a.step and a.step != "finished" and STEPS.index(a.step) > STEPS.index("check"):
+        lost = [n for n, p in rjson(os.path.join(d, "run.json"))["personas"].items() if p.get("woken") and not p.get("after")]
+        if lost:
+            die("no result after the build from: %s. Use: ub done NAME answered|nothing|not-run --after" % ", ".join(lost))
+    new = {k: v for k, v in (("step", a.step), ("size", a.size), ("pr", a.pr)) if v}
+    if a.step:
+        new["commit"] = git("rev-parse", "HEAD")
+    change(d, **new)
+    print("saved")
+
+
+def cmd_wake(a):
+    change(run_dir(a), personas={slug(a.name): {"woken": a.do == "wake", "why": a.why}})
+    print("saved")
+
+
+def cmd_done(a):
+    d = run_dir(a)
+    was = rjson(os.path.join(d, "run.json"))["personas"].get(slug(a.name)) or die("%s was not woken" % a.name)
+    change(d, personas={slug(a.name): {**was, "after" if a.after else "before": a.state}})
+    print("saved")
+
+
+FIELDS = {"decision": ("what", "why"), "source": ("link", "gives")}
+
+
+def cmd_note(a):
+    d = run_dir(a)
+    try:
+        got = json.load(sys.stdin)
+    except ValueError as e:
+        die("stdin must be JSON: %s" % e)
+    who = os.path.join(d, "agents", slug(a.name))
+    for x in got if isinstance(got, list) else [got]:
+        kind = "source" if "link" in x else "decision"
+        lost = [k for k in FIELDS[kind] if not str(x.get(k) or "").strip()]
+        if lost:
+            die("%s needs: %s" % (kind, ", ".join(lost)))
+        with locked(d):
+            p = os.path.join(who, kind + "s.jsonl")
+            old = rows(p)
+            x["id"] = "%s-%d" % (slug(a.name), len(old) + 1) if kind == "decision" else str(len(old) + 1)
+            if x.get("replaces") and x["replaces"] not in {o["id"] for o in old}:
+                die("unknown decision " + str(x["replaces"]))
+            append(p, {**x, "at": time.strftime("%Y-%m-%d %H:%M")})
+            render(who, kind, rows(p))
+        print(x["id"])
+
+
+def render(who, kind, recs):
+    out = ["# %ss of %s" % (kind.capitalize(), os.path.basename(who)), ""]
+    gone = {r.get("replaces"): r["id"] for r in recs if r.get("replaces")}
+    for r in recs:
+        if kind == "source":
+            out.append("%s. %s: %s" % (r["id"], r["link"], r["gives"]))
+            continue
+        out += ["## %s %s%s" % (r["id"], r["what"], " (replaced by %s)" % gone[r["id"]] if r["id"] in gone else "")]
+        out += ["- %s: %s" % (k.replace("_", " "), "; ".join(map(str, r[k])) if isinstance(r[k], list) else r[k]) for k in sorted(r, key=lambda k: (k != "why", k)) if k not in ("id", "what", "at")]
+        out += ["- at: " + r["at"], ""]
+    save(os.path.join(who, kind + "s.md"), "\n".join(out).rstrip() + "\n")
+
+
+def contract(d):
+    """Rows of contract.md: | C1 | what | made by | used by |"""
+    out = {}
+    if os.path.exists(os.path.join(d, "contract.md")):
+        with open(os.path.join(d, "contract.md")) as f:
+            for line in f:
+                c = [x.strip() for x in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+                if len(c) >= 4 and re.fullmatch(r"C\d+", c[0]):
+                    out[c[0]] = {"what": c[1], "who": {slug(x) for x in re.split(r"[,;]", c[2] + "," + c[3]) if x.strip()}}
+    return out
+
+
+def proof(text):
+    """None when the evidence is a web source, a finished run, or code that is really there."""
+    if re.search(r"https?://\S+\.\S+", text) or re.search(r"\bran:\s*\S.{8,}", text, re.S):
+        return None
+    for path, line in re.findall(r"([^\s`'\"()]+):(\d+)", text):
+        p = os.path.join(tree(), path)
+        if os.path.isfile(p):
+            with open(p, errors="replace") as f:
+                if 0 < int(line) <= sum(1 for _ in f):
+                    return None
+    return "evidence must hold FILE:LINE that exists, a web address you opened, or `ran: COMMAND, and what it showed`. Without one, ask it as a question to the lead"
+
+
+def board(d):
+    out = {}
+    for r in rows(os.path.join(d, "board.jsonl")):
+        if r["kind"] == "suggestion":
+            out[r["id"]] = {**r, "answers": [], "ruling": None}
+        elif r["id"] in out and r["kind"] == "answer":
+            out[r["id"]]["answers"].append(r)
+        elif r["id"] in out:
+            out[r["id"]]["ruling"] = r
+    return out
+
+
+def waiting(s):
+    """Who still has to answer in the current round."""
+    if s["ruling"]:
+        return []
+    last = {a["by"]: a["round"] for a in s["answers"]}
+    return [n for n in s["to"] if last.get(n, 0) < s_round(s)]
+
+
+def s_round(s):
+    return max([a.get("next", 1) for a in s["answers"]], default=1)
+
+
+def cmd_suggest(a):
+    d = run_dir(a)
+    try:
+        s = json.load(sys.stdin)
+    except ValueError as e:
+        die("stdin must be JSON: %s" % e)
+    lost = [k for k in ("claim", "evidence", "change", "cost") if not str(s.get(k) or "").strip()]
+    if lost:
+        die("a suggestion needs: %s (cost is what happens if nobody acts on it)" % ", ".join(lost))
+    bad = proof(str(s["evidence"]))
+    if bad:
+        die(bad)
+    me, known = slug(a.name), contract(d)
+    names = [x for x in re.split(r"[,\s]+", str(s.get("line") or "")) if x]
+    if set(names) - set(known):
+        die("not in contract.md: %s. It has: %s" % (", ".join(sorted(set(names) - set(known))), ", ".join(known) or "no lines"))
+    awake = {n for n, p in rjson(os.path.join(d, "run.json"))["personas"].items() if p.get("woken")}
+    to = {n for x in names for n in known[x]["who"]} | {slug(x) for x in s.get("to") or []}
+    to = sorted((to & awake) - {me}) or ["lead"]
+    with locked(d):
+        sid = "S%d" % (len(board(d)) + 1)
+        append(os.path.join(d, "board.jsonl"), {"kind": "suggestion", "id": sid, "by": me, "to": to, "line": names, **{k: s[k] for k in ("claim", "evidence", "change", "cost")}})
+    print("%s sent to: %s" % (sid, ", ".join(to)))
+
+
+def cmd_inbox(a):
+    me, d = slug(a.name), run_dir(a)
+    known, mine = contract(d), [s for s in board(d).values() if me in waiting(s)]
+    for s in mine:
+        print("%s %s\n  claim: %s\n  evidence: %s\n  smallest change: %s\n  if ignored: %s" % (s["id"], " ".join("%s (%s)" % (x, known.get(x, {}).get("what", "")) for x in s["line"]), s["claim"], s["evidence"], s["change"], s["cost"]))
+        for r in s["answers"]:
+            print("  already said: %s: %s" % (r["say"], r["why"]))
+    print("%d to answer" % len(mine))
+
+
+def cmd_answer(a):
+    d, me = run_dir(a), slug(a.name)
+    with locked(d):
+        s = board(d).get(a.id) or die("unknown suggestion " + a.id)
+        if me not in waiting(s):
+            die("%s has nothing to answer on %s" % (me, a.id))
+        append(os.path.join(d, "board.jsonl"), {"kind": "answer", "id": a.id, "by": me, "say": a.say, "why": a.why, "round": s_round(s)})
+    print("saved")
+
+
+def cmd_again(a):
+    d = run_dir(a)
+    with locked(d):
+        s = board(d).get(a.id) or die("unknown suggestion " + a.id)
+        n = s_round(s)
+        if waiting(s):
+            die("round %d is still open: %s" % (n, ", ".join(waiting(s))))
+        if s["ruling"] or n >= ROUNDS:
+            die("%s. There is no round %d: rule on it, or ask the user" % ("it is settled" if s["ruling"] else "two rounds are over", n + 1))
+        append(os.path.join(d, "board.jsonl"), {"kind": "answer", "id": a.id, "by": "lead", "say": "new facts", "why": a.new, "round": n, "next": n + 1})
+    print("round %d is open for %s" % (n + 1, ", ".join(s["to"])))
+
+
+def cmd_rule(a):
+    d = run_dir(a)
+    with locked(d):
+        s = board(d).get(a.id) or die("unknown suggestion " + a.id)
+        if waiting(s) and "lead" not in s["to"] and a.by != "user":
+            die("not answered yet by: %s. If one cannot be reached: ub answer %s --name NAME refuse --why \"not run\"" % (", ".join(waiting(s)), a.id))
+        append(os.path.join(d, "board.jsonl"), {"kind": "ruling", "id": a.id, "by": a.by, "say": a.say, "why": a.why})
+    print("saved")
+
+
+def cmd_board(a):
+    d = run_dir(a)
+    all_ = board(d)
+    for s in all_.values():
+        if a.open and s["ruling"]:
+            continue
+        state = "%s by %s: %s" % (s["ruling"]["say"], s["ruling"]["by"], s["ruling"]["why"]) if s["ruling"] else "waits for " + ", ".join(waiting(s)) if waiting(s) else "answered, needs a ruling"
+        print("%s %s -> %s  [%s]\n  %s\n  change: %s" % (s["id"], s["by"], ", ".join(s["to"]), state, s["claim"], s["change"]))
+        for r in s["answers"]:
+            print("  round %d, %s: %s, %s" % (r["round"], r["by"], r["say"], r["why"]))
+    print("%d suggestions, %d without a ruling" % (len(all_), sum(not s["ruling"] for s in all_.values())))
+
+
+def cmd_resume(a):
+    d = run_dir(a)
+    r = rjson(os.path.join(d, "run.json"))
+    print("%s\nfeature: %s, size %s, step: %s, saved %s" % (d, r["feature"], r["size"], r["step"], r["saved"]))
+    if git("branch", "--show-current") != r["branch"] or os.path.realpath(tree()) != r["tree"]:
+        print("WARNING: it belongs to branch %s in %s" % (r["branch"] or "-", r["tree"]))
+    at = r.get("commit") or r["base"]
+    if at and git("rev-parse", "HEAD") != at:
+        print("commits since the last saved step:\n  " + (git("log", "--oneline", "-20", at + "..HEAD").replace("\n", "\n  ") or "none, but HEAD is not where it was: %s" % at[:9]))
+    if r.get("main") and git("rev-parse", r["main"]) != r["main_at"]:
+        ours = set(git("diff", "--name-only", r["base"]).split("\n")) - {""}
+        both = sorted(ours & set(git("diff", "--name-only", r["main_at"], r["main"]).split("\n")))
+        print("%s moved. Files that changed there and here: %s" % (r["main"], ", ".join(both) or "none"))
+    for n, p in sorted(r["personas"].items()):
+        print("%-14s %s  (%s)" % (n, "before: %s, after: %s" % (p.get("before") or "OPEN", p.get("after") or "-") if p["woken"] else "not woken", p["why"]))
+    for f in ("requirement.md", "design.md", "contract.md", "user-decisions.md", "plan.md"):
+        print("%-20s %s" % (f, "there" if os.path.exists(os.path.join(d, f)) else "missing"))
+    left = [s["id"] for s in board(d).values() if not s["ruling"]]
+    print("suggestions without a ruling: " + (", ".join(left) or "none"))
+
+
+def cmd_copy(a):
+    d = run_dir(a)
+    path = os.path.join(d, "copies", slug(a.name))
+    if a.remove:
+        dirty = os.path.isdir(path) and git("status", "--porcelain", cwd=path)
+        if dirty and not a.force:
+            die("%s has work that is not committed:\n%s\nCommit it there, or use --force to lose it" % (path, dirty))
+        git("worktree", "remove", "--force", path, check=True)
+        print("removed. Its branch ub/%s/%s stays until it is merged" % (os.path.basename(d), slug(a.name)))
+        return
+    git("worktree", "add", "-q", "-b", "ub/%s/%s" % (os.path.basename(d), slug(a.name)), path, a.at, check=True)
+    print(path)
+
+
+# ---------- after the build
+
+WORD = re.compile(r"[^\W\d]\w*")
+STYLES = (("snake_case", re.compile(r"[a-z][a-z0-9]*(_[a-z0-9]+)+")), ("UPPER_CASE", re.compile(r"[A-Z][A-Z0-9]*(_[A-Z0-9]+)+")),
+          ("camelCase", re.compile(r"[a-z][a-z0-9]*([A-Z][a-z0-9]*)+")), ("PascalCase", re.compile(r"([A-Z][a-z0-9]+){2,}")))
+UNFINISHED = re.compile(r"\b(TODO|FIXME|XXX|HACK|TBD)\b|\b(not (yet )?implemented|unimplemented|placeholder|dummy|lorem ipsum|for now|stub(bed)?|coming soon|in a real (app|implementation))\b|NotImplemented", re.I)
+STRINGS = re.compile(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'")
+
+
+def style(w):
+    w = w.strip("_")
+    return next((n for n, rx in STYLES if rx.fullmatch(w)), None)
+
+
+def added(base):
+    """{file: [(line number, text)]} of what this feature added, with new files and uncommitted work."""
+    out, f, n = {}, None, 0
+    for line in git("diff", "-U0", "--no-ext-diff", "--no-renames", base).split("\n"):
+        if line.startswith("+++ "):
+            f = line[6:].rstrip("\t") if line.startswith("+++ b/") else None
+        elif line.startswith("@@"):
+            n = int(re.search(r"\+(\d+)", line)[1])
+        elif line.startswith("+") and f:
+            out.setdefault(f, []).append((n, line[1:]))
+            n += 1
+    for f in filter(None, git("ls-files", "-o", "--exclude-standard").split("\n")):
+        text = read(f)
+        if text:
+            out[f] = list(enumerate(text.split("\n"), 1))
+    return out
+
+
+def read(f):
+    p = os.path.join(tree(), f)
+    if not os.path.isfile(p) or os.path.getsize(p) > 1_000_000:
+        return ""
+    with open(p, errors="replace") as fh:
+        s = fh.read()
+    return "" if "\0" in s else s
+
+
+def cmd_leads(a):
+    """Places to look at after the build: unfinished code, names used once, copied code, another naming style. For any language."""
+    d = run_dir(a)
+    os.chdir(tree())
+    r = rjson(os.path.join(d, "run.json"))
+    base = a.base or r["base"] or die("needs a git repo with one commit")
+    new = {f: ls for f, ls in added(base).items() if not re.search(r"(^|/)(package-lock\.json|[^/]*\.lock|[^/]*-lock\.\w+|go\.sum|[^/]*\.(min\.\w+|svg|snap|csv|map))$", f)}
+    files = [f for f in git("ls-files", "-co", "--exclude-standard").split("\n") if f and "node_modules/" not in f]
+    texts = {f: read(f) for f in files}
+    count, styles, blocks = collections.Counter(), {}, {}
+    for f, t in texts.items():
+        mine = {n for n, _ in new.get(f, [])}
+        ext, seen = os.path.splitext(f)[1], []
+        for n, line in enumerate(t.split("\n"), 1):
+            count.update(WORD.findall(line))
+            if n not in mine:
+                styles.setdefault(ext, collections.Counter()).update({s for w in WORD.findall(STRINGS.sub("", line)) if (s := style(w))})
+            flat = "".join(line.split())
+            if len(flat) > 3:
+                seen.append((n, flat))
+        for i in range(len(seen) - 3):
+            blocks.setdefault("\n".join(x for _, x in seen[i:i + 4]), []).append((f, seen[i][0]))
+    say = collections.OrderedDict((k, []) for k in ("UNFINISHED", "USED ONCE (dead, not connected yet, or used from outside)", "COPIED from elsewhere in the repo", "OTHER NAMING STYLE than this kind of file has"))
+    keys, told = list(say), set()
+    for f, ls in new.items():
+        ext, mine = os.path.splitext(f)[1], {n for n, _ in ls}
+        doc = ext.lower() in (".md", ".txt", ".rst", ".json", ".yml", ".yaml", ".toml", "")
+        total = sum(styles.get(ext, {}).values())
+        for n, line in ls:
+            if UNFINISHED.search(line) and not doc:
+                say[keys[0]].append("%s:%d  %s" % (f, n, line.strip()[:120]))
+            for w in dict.fromkeys(WORD.findall(STRINGS.sub("", line)) if not doc else []):
+                s = style(w)
+                if s and count[w] == 1:
+                    say[keys[1]].append("%s:%d  %s" % (f, n, w))
+                if s and w not in told and total >= 30 and styles[ext][s] < 0.03 * total:
+                    told.add(w)
+                    say[keys[3]].append("%s:%d  %s is %s, and %s files here have %s" % (f, n, w, s, ext, styles[ext].most_common(1)[0][0]))
+        last = -9
+        seen = [(n, "".join(x.split())) for n, x in enumerate(texts.get(f, "").split("\n"), 1) if len("".join(x.split())) > 3]
+        for i in range(len(seen) - 3):
+            if all(n in mine for n, _ in seen[i:i + 4]) and seen[i][0] > last + 4:
+                other = [x for x in blocks["\n".join(t for _, t in seen[i:i + 4])] if x[0] != f or abs(x[1] - seen[i][0]) > 3]
+                if other and len("".join(t for _, t in seen[i:i + 4])) > 60:
+                    say[keys[2]].append("%s:%d  same 4 lines as %s:%d" % (f, seen[i][0], *other[0]))
+                    last = seen[i][0]
+    for k, v in say.items():
+        print("%s: %d" % (k, len(v)) + "".join("\n  " + x for x in v[:25]) + ("\n  and %d more" % (len(v) - 25) if len(v) > 25 else ""))
+    size = sum(len(x) for x in new.values())
+    print("%d added lines in %d files. These are places to read, not verdicts. The owner of the part says if code is unfinished or dead." % (size, len(new)))
+
+
+# ---------- packages
+
+SITES = {"registry": {"npm": "https://registry.npmjs.org/%s", "pypi": "https://pypi.org/pypi/%s/json"}, "deps": "https://api.deps.dev/v3", "osv": "https://api.osv.dev/v1/query"}
+OSV = {"npm": "npm", "pypi": "PyPI", "go": "Go", "maven": "Maven", "cargo": "crates.io", "nuget": "NuGet", "rubygems": "RubyGems"}
+
+
+def fetch(url, data=None):
+    """(json, None), (None, "missing") or (None, "no answer")."""
+    if os.environ.get("UB_NET"):
+        url = os.environ["UB_NET"] + "/" + url.split("://", 1)[1]
+    try:
+        q = urllib.request.Request(url, data=json.dumps(data).encode() if data else None, headers={"Content-Type": "application/json", "User-Agent": "ub-package-check"})
+        with urllib.request.urlopen(q, timeout=20) as r:
+            return json.load(r), None
+    except urllib.error.HTTPError as e:
+        return None, "missing" if e.code == 404 else "no answer (%d)" % e.code
+    except (OSError, ValueError):
+        return None, "no answer"
+
+
+def days(stamp):
+    try:
+        t = datetime.datetime.fromisoformat(re.sub(r"\.\d+", "", stamp).replace("Z", "+00:00"))
+        return (datetime.datetime.now(datetime.timezone.utc) - (t if t.tzinfo else t.replace(tzinfo=datetime.timezone.utc))).days
+    except (ValueError, TypeError):
+        return None
+
+
+def cmd_package(a):
+    """Facts about a package from public registries. Installs nothing."""
+    eco, name = a.system, a.name
+    q = lambda s: urllib.parse.quote(s, safe="")
+    info, err = fetch("%s/systems/%s/packages/%s" % (SITES["deps"], eco, q(name)))
+    reg = None
+    if eco in SITES["registry"]:
+        reg, rerr = fetch(SITES["registry"][eco] % q(name).replace("%40", "@"))
+        if rerr == "missing":
+            print("STOP: %s has no package named %s. Names from a model's memory are often invented. Take the name from the project's own page." % (eco, name))
+            sys.exit(3)
+    if err == "missing" and not reg:
+        print("STOP: no package named %s in %s. Take the name from the project's own page." % (name, eco))
+        sys.exit(3)
+    if err and not reg:
+        print("UNKNOWN: %s. Nothing was checked, so do not install it yet." % err)
+        sys.exit(4)
+    all_ = [v for v in (info or {}).get("versions", [])]
+    version = a.version or next((v["versionKey"]["version"] for v in all_ if v.get("isDefault")), None) or (reg or {}).get("dist-tags", {}).get("latest") or (reg or {}).get("info", {}).get("version")
+    stop, ask, note = [], [], []
+    v, verr = fetch("%s/systems/%s/packages/%s/versions/%s" % (SITES["deps"], eco, q(name), q(version or "")))
+    if verr == "missing":
+        ask.append("version %s is not known to deps.dev yet" % version)
+    age = days((v or {}).get("publishedAt"))
+    if age is None and eco == "npm" and reg:
+        age = days(reg.get("time", {}).get(version))
+    if age is None:
+        ask.append("the age of version %s is unknown" % version)
+    elif age < 7:
+        old = [x for x in all_ if (days(x.get("publishedAt")) or 0) >= 7 and not re.search(r"[a-z]", x["versionKey"]["version"].lstrip("v"), re.I)]
+        best = max(old, key=lambda x: x["publishedAt"], default=None)
+        ask.append("version %s is %d days old. Wait until it is 7 days old%s" % (version, age, ", or take %s" % best["versionKey"]["version"] if best else ""))
+    vul, oerr = fetch(SITES["osv"], {"package": {"name": name, "ecosystem": OSV[eco]}, "version": version})
+    holes = (vul or {}).get("vulns", [])
+    if any(h["id"].startswith("MAL-") for h in holes):
+        stop.append("version %s is recorded as MALICIOUS (%s). If it was ever installed, tell the user now" % (version, ", ".join(h["id"] for h in holes if h["id"].startswith("MAL-"))))
+    elif holes:
+        ask.append("known holes in %s: %s" % (version, ", ".join(h["id"] for h in holes[:5])))
+    if oerr:
+        ask.append("the list of known holes gave %s" % oerr)
+    lic = (v or {}).get("licenses") or []
+    note.append("license: " + (", ".join(lic) or "not found"))
+    if not lic:
+        ask.append("no license found")
+    if eco == "npm" and reg:
+        meta = reg.get("versions", {}).get(version, {})
+        hooks = [k for k in ("preinstall", "install", "postinstall") if k in meta.get("scripts", {})]
+        if hooks:
+            ask.append("runs code when it is installed: " + ", ".join(hooks))
+        note.append("maintainers: %d, size on disk: %s kB" % (len(reg.get("maintainers", [])), round(meta.get("dist", {}).get("unpackedSize", 0) / 1000) or "?"))
+    deps, _ = fetch("%s/systems/%s/packages/%s/versions/%s:dependencies" % (SITES["deps"], eco, q(name), q(version or "")))
+    if deps and deps.get("nodes"):
+        n = len(deps.get("nodes", [])) - 1
+        note.append("brings %d other packages" % n)
+        if n > 20:
+            ask.append("brings %d other packages" % n)
+    repo = next((p["projectKey"]["id"] for p in (v or {}).get("relatedProjects", []) if p.get("relationType") == "SOURCE_REPO"), "")
+    stars = None
+    if repo.startswith("github.com/"):
+        pr, perr = fetch("%s/projects/%s" % (SITES["deps"], q(repo)))
+        stars = (pr or {}).get("starsCount")
+        card = {c["name"]: c["score"] for c in (pr or {}).get("scorecard", {}).get("checks", [])}
+        note.append("repo: %s, %s stars, kept up: %s of 10" % (repo, perr or stars, card.get("Maintained", "?")))
+        if card.get("Maintained") == 0:
+            ask.append("its repo had almost no activity in 90 days, or is archived. A small finished library can be fine")
+    if stars is None:
+        ask.append("no source repo with a star count was found")
+    elif stars < 5000:
+        ask.append("%d stars, below 5,000. Fine only if big tech, a foundation or the language team stands behind it" % stars)
+    print("%s %s %s" % (eco, name, version) + "".join("\n  " + x for x in note))
+    for x in stop:
+        print("STOP: " + x)
+    for x in ask:
+        print("CHECK: " + x)
+    print("result: " + ("STOP" if stop else "DEEP CHECK, and the user decides" if ask else "light check passed. List it in the plan, and pin the version"))
+    print("Stars and downloads can be bought. The name must come from the project's own page, and the repo's own library stays the default.")
+    sys.exit(3 if stop else 0)
+
+
+def main():
+    p = argparse.ArgumentParser(prog="ub", description=__doc__)
+    p.add_argument("--run", help="name of the feature. Default: the open one of this branch")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def add(name, fn, *args):
+        c = sub.add_parser(name, help=(fn.__doc__ or "").split("\n")[0])
+        for flag, kw in args:
+            c.add_argument(flag, **kw)
+        c.set_defaults(fn=fn)
+
+    sizes, need = ["small", "medium", "large"], {"required": True}
+    add("start", cmd_start, ("feature", {}), ("--size", {"choices": sizes, "required": True}))
+    add("list", cmd_list)
+    add("dir", cmd_dir)
+    add("set", cmd_set, ("--step", {"choices": STEPS + ["finished"]}), ("--size", {"choices": sizes}), ("--pr", {}))
+    add("wake", cmd_wake, ("name", {}), ("--why", need))
+    add("skip", cmd_wake, ("name", {}), ("--why", need))
+    add("done", cmd_done, ("name", {}), ("state", {"choices": ["answered", "nothing", "not-run"]}), ("--after", {"action": "store_true"}))
+    add("note", cmd_note, ("name", {}))
+    add("suggest", cmd_suggest, ("name", {}))
+    add("inbox", cmd_inbox, ("name", {}))
+    add("answer", cmd_answer, ("id", {}), ("say", {"choices": ["accept", "adapt", "refuse"]}), ("--name", need), ("--why", need))
+    add("again", cmd_again, ("id", {}), ("--new", {"required": True, "help": "the new fact or the changed line"}))
+    add("rule", cmd_rule, ("id", {}), ("say", {"choices": ["accepted", "adapted", "refused"]}), ("--why", need), ("--by", {"choices": ["lead", "user"], "default": "lead"}))
+    add("board", cmd_board, ("--open", {"action": "store_true"}))
+    add("resume", cmd_resume)
+    add("copy", cmd_copy, ("name", {}), ("--at", {"default": "HEAD"}), ("--remove", {"action": "store_true"}), ("--force", {"action": "store_true"}))
+    add("leads", cmd_leads, ("--base", {}))
+    add("package", cmd_package, ("system", {"choices": sorted(OSV)}), ("name", {}), ("version", {"nargs": "?"}))
+    a = p.parse_args()
+    a.do = a.cmd
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()
