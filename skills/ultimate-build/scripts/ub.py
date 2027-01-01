@@ -141,9 +141,11 @@ def cmd_start(a):
     main = main_branch()
     save(os.path.join(d, "run.json"), json.dumps({
         "feature": a.feature, "size": a.size, "step": STEPS[0], "tree": os.path.realpath(tree()), "branch": git("branch", "--show-current"), "base": git("rev-parse", "HEAD"),
-        "main": main, "main_at": git("rev-parse", main) if main else "", "theirs": git("ls-files", "-o", "--exclude-standard").split("\n"), "personas": {}, "saved": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=2) + "\n")
+        "main": main, "main_at": git("rev-parse", main) if main else "", "theirs": git("ls-files", "-o", "--exclude-standard").split("\n"), "personas": {}, "route": [[a.size, a.why]], "saved": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=2) + "\n")
     dirty = git("status", "--porcelain")
     print("%s\n%s" % (d, telemetry.event(d, "start", step=STEPS[0], feature=a.feature, size=a.size, version=telemetry.version())) + ("\nnote: the user has %d changed files that are not yours. Do not commit them." % len(dirty.split("\n")) if dirty else ""))
+    if not a.why:
+        print("note: say why it is %s, with --why" % a.size)
     known = os.path.join(repo_home(), "repo.md")
     if os.path.exists(known):
         print("read first, and check what changed since: " + known)
@@ -184,6 +186,8 @@ def cmd_set(a):
         new["commit"] = git("rev-parse", "HEAD")
     if os.path.realpath(tree()) == rjson(os.path.join(d, "run.json"))["tree"]:
         new["branch"] = git("branch", "--show-current")
+    if a.size:
+        new["route"] = rjson(os.path.join(d, "run.json")).get("route", []) + [[a.size, a.why]]
     change(d, **new)
     if not a.step:
         print("saved")
@@ -212,7 +216,7 @@ def cmd_stats(a):
 def show(d):
     r = rjson(os.path.join(d, "run.json"))
     said = [{"by": s["by"], "result": s["ruling"]["say"] if s["ruling"] else "open"} for s in board(d).values()]
-    t = telemetry.summary(d, {"name": r["feature"], "kind": "build", "size": r["size"]}, said)
+    t = telemetry.summary(d, {"name": r["feature"], "kind": "build", "size": r["size"], "route": r.get("route", [])}, said)
     print(telemetry.page(t) if t else "this run started before telemetry was there")
     print("saved in %s/telemetry.md and telemetry.json" % d)
 
@@ -700,10 +704,10 @@ def main():
         c.set_defaults(fn=fn)
 
     sizes, need = ["small", "medium", "large"], {"required": True}
-    add("start", cmd_start, ("feature", {}), ("--size", {"choices": sizes, "required": True}))
+    add("start", cmd_start, ("feature", {}), ("--size", {"choices": sizes, "required": True}), ("--why", {"default": "", "help": "one sentence: the signals, or none"}))
     add("list", cmd_list)
     add("dir", cmd_dir)
-    add("set", cmd_set, ("--step", {"choices": STEPS + ["finished"]}), ("--size", {"choices": sizes}), ("--unmeasured", {"help": "why no number could be taken"}))
+    add("set", cmd_set, ("--step", {"choices": STEPS + ["finished"]}), ("--size", {"choices": sizes}), ("--why", {"default": "", "help": "one sentence: the signals, or none"}), ("--unmeasured", {"help": "why no number could be taken"}))
     add("wake", cmd_wake, ("name", {}), ("--why", need))
     add("skip", cmd_wake, ("name", {}), ("--why", need))
     add("done", cmd_done, ("name", {}), ("state", {"choices": ["answered", "nothing", "not-run"]}), ("--after", {"action": "store_true"}))

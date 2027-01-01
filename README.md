@@ -25,6 +25,7 @@ Then ask: "build coupons with ultimate-build", or "test the checkout flow with u
 
 Builds a feature from idea to working code, in any repo and language.
 
+- **Routes first.** A simple change goes to one agent. A change that can fail in silence, is hard to take back, calls something outside, adds a screen or leaves the wish open gets experts and a reviewer. You can overrule it: "quick, no team" or "with the full team".
 - **Wakes only the experts the feature needs**, and writes down why: product manager, architect, database, security, UI/UX designer, frontend, operations, AI, ML, and one who asks what can be left out.
 - **They design apart, then disagree with proof.** A suggestion goes only to the experts it touches. After two rounds the main agent decides. You decide what is hard to undo.
 - **Asks you a few questions once**, together, each with a suggestion.
@@ -45,7 +46,7 @@ Builds a feature from idea to working code, in any repo and language.
 | Same five: easier to read | 4 | 1 |
 | Same five: time per feature | 2 to 4 minutes | 7 to 13 minutes |
 
-So for a small, clear change the skill uses one builder and one reviewer. After these runs we added a step that keeps rare worries out of the code. Two of the five features were built again with it. Both had about a quarter less code and were still more correct than the single agent's, and one was also the easiest to read. One small app is a hint, not a proof for yours.
+So the skill routes each request first, and a simple, clear change goes to one agent without a team. After these runs we added a step that keeps rare worries out of the code. Two of the five features were built again with it. Both had about a quarter less code and were still more correct than the single agent's, and one was also the easiest to read. One small app is a hint, not a proof for yours.
 
 It needs Python 3.9 or newer and git.
 

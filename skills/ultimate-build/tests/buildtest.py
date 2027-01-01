@@ -215,8 +215,10 @@ def session(path, recs, **meta):
 
 conf, T = tmp + "/claude", {"CLAUDE_CONFIG_DIR": tmp + "/claude", "CLAUDE_CODE_SESSION_ID": "3f2a9c10-5b7e-4d21-9a43-77c0de11aa42"}
 sh("git checkout -qb slow"), sys.path.insert(0, SCRIPTS)
-out = ub("start", "slow page", "--size", "medium", **T)
+out = ub("start", "slow page", "--size", "small", "--why", "copies a page", **T)
 d2, mark, t0 = out.split("\n")[0], out.split("\n")[1], int(time.time())
+assert "note: say why" not in out
+ub("set", "--size", "medium", "--why", "a job runs alone", **T)
 assert mark.startswith("t-")
 time.sleep(3)
 put("new.py", "a = 1\nb = 2\n")
@@ -241,6 +243,7 @@ assert abs(t["cost_usd"] - 3 * one) < 1e-4 and t["tokens"]["output"] == 3000 and
 assert t["experts"]["security"] == {"findings": 2, "findings_fixed": 1, "findings_wrong": 1} and t["measures"]["lighthouse performance"] == {"unit": "", "before": 71.0, "after": 93.0}
 assert set(t["phases"]) == {"understand", "build"} and t["phases"]["understand"]["seconds"] >= 2 and t["commands"]["failed"] == 1 and not t["missing"], t
 assert t["lines_after_step"]["understand"] == {"added": 3, "removed": 0}, t["lines_after_step"]
+assert "Route: small (copies a page), then medium (a job runs alone)" in out, out
 assert "slow page" in out and "slow page" in ub("stats", "--all") and "Add coupons!" in ub("stats", "--all")
 import telemetry  # noqa: E402
 telemetry.event(tmp + "/at", "step", step="x", at=5, note="password=hunter22")

@@ -291,7 +291,7 @@ def _table(head, lines):
 def page(t):
     o = ["# %s: %s" % (t["kind"], t["name"]), "", "%s %s, size %s, started %s%s" % (t["skill"], t["version"], t["size"], t["started"], "" if t["finished"] else ", NOT FINISHED"), "",
          "**%s minutes, %d agents besides the lead, %s tokens, %s**" % (_time(t["seconds"]), t["agents_started"], format(sum(t["tokens"].values()), ",") if t["tokens"] else "?", _usd(t["cost_usd"])), "",
-         "Cost is at the public list price of %s. With a subscription you do not pay it." % t["prices_read_on"], "", "## Phases", ""]
+         "Cost is at the public list price of %s. With a subscription you do not pay it." % t["prices_read_on"], "", *(["Route: " + ", then ".join("%s (%s)" % (s, w or "no reason given") for s, w in t["route"]), ""] if t.get("route") else []), "## Phases", ""]
     o += _table(("phase", "minutes", "work of all agents", "tokens", "cost"), [(k, _time(v["seconds"]), _time(v["agent_seconds"]), format(int(v["tokens"]), ","), _usd(v["cost_usd"]) if t["cost_usd"] is not None else "?") for k, v in t["phases"].items()])
     if t["agents"]:
         o += ["## Agents", ""] + _table(("agent", "role", "minutes", "model / tools", "model calls", "tool calls (failed)", "tokens", "cost"), [

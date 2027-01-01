@@ -1,6 +1,6 @@
 ---
 name: ultimate-build
-description: "Builds a feature from idea to working code. Wakes only the experts the feature needs (product manager, architect, database, security, UI/UX designer, frontend, operations, AI, ML, simplicity), lets them design, disagree and settle with proof, asks the user a few important questions once, then plans, builds, reviews and trims. Works in any repo and language, and keeps its notes outside the repo. Use for \"build this feature\", \"implement this\", \"plan and build\", \"add X to the app\", \"here is the PRD\", or to continue an earlier build. For testing code that exists, use ultimate-testing. For a design question alone, use architect or database."
+description: "Builds a feature from idea to working code. Routes the request first: one agent for a simple change, a team for a hard one. Wakes only the experts the feature needs (product manager, architect, database, security, UI/UX designer, frontend, operations, AI, ML, simplicity), lets them design, disagree and settle with proof, asks the user a few important questions once, then plans, builds, reviews and trims. Works in any repo and language, and keeps its notes outside the repo. Use for \"build this feature\", \"implement this\", \"plan and build\", \"add X to the app\", \"here is the PRD\", or to continue an earlier build. For testing code that exists, use ultimate-testing. For a design question alone, use architect or database."
 ---
 
 # Ultimate build
@@ -29,19 +29,37 @@ After each step: `ub set --step NEXT`. The steps are understand, views, design, 
 - **A number that a tool gave**, such as a Lighthouse score, tests passed or a time: `ub measure "lighthouse performance" 93`, and before the build with `--when before`. Use one name for both. `ub set` does not leave the check without a number, and with `ui` awake not without Lighthouse. If that could not run: `--unmeasured "why"`.
 - **What became of each finding** after the build: `ub found NAME`, in step 9.
 
-## Choose the size first
+## Route first
 
-| Size | When | Who |
+Read the request, then look for a minute at the place in the code that it touches. Do not plan yet. Tell the user the route in one line, such as "Route: small. It copies the filter that is there", and go on without waiting.
+
+**Signals.** Each one is a place where a single agent with a plan makes mistakes that nobody sees:
+
+- **Open wish:** two good developers would build things that a person can tell apart, and the repo does not answer it.
+- **Fails in silence:** it runs by itself, two can do it at the same moment, or several steps must all work.
+- **Hard to take back:** it changes what happens with money, rights, login, private data, or data that exists already.
+- **Outside part:** it calls a model, a paid service or another system in a new way.
+- **New screen:** a page, a dialog or a chart whose look somebody has to design. One more field, button, filter or column in the style of the page is none.
+
+What the change does counts, not the words in it. A new label on the payment page has no signal. Neither has reading data that the same people can read already.
+
+| Route | When | Who |
 |---|---|---|
-| **small** | text, color, or a change that follows a pattern the repo has and is easy to undo | you build, one fresh agent reviews |
-| **medium** | one feature, also with a vague wish: a screen, endpoint, table, job or model call | you build. At most 2 topic experts, then one fresh agent that attacks the result. A new screen: `ui` is one of the two, and a second fresh agent checks the look |
-| **large** | several parts that could each be a feature, or a new data model that others will build on. Also when the user asks for the full team | up to 4 topic experts at a time, and all steps |
+| **none** | a question, a fault whose cause is not known, a design alone | answer it, or use `ultimate-testing`, `architect` or `database` |
+| **small** | no signal, also if it takes many lines | you alone |
+| **small with a reviewer** | exactly one signal, and the change is a few lines that are easy to read at once | you, then one fresh agent for that signal |
+| **medium** | one signal and more than a few lines, or two signals, even for one line | you build. At most 2 topic experts, then one fresh agent that attacks the result. A new screen: `ui` is one of the two, and a second fresh agent checks the look |
+| **large** | several parts that each would be useful to somebody without the others, or a new data model that others will build on | up to 4 topic experts at a time, and all steps |
 
-More agents do not make a clear feature better. We tried it on a small web app. On ten clear features, up to 8 agents failed as many hidden tests as one agent with a plan (1 of 77 each), and took several times as long. The medium path came from that. On five harder wishes, blind judges put it first in correctness four times and equal once, with 1 medium fault against 6.
+- **The user's word decides.** "Quick" or "no team" means small without a reviewer, "full team" means large. If that leaves out a check that matters, say so in one line.
+- **In doubt** between two routes, look once more at the code. Still in doubt: take the higher one.
+- **The route may change.** A signal shows up while you work: `ub set --size medium --why "..."`, keep what is done, and go on with step 1. A signal turns out to be none: go down the same way.
 
-**Risk beats size.** Login, rights, money, private data, deleting data: wake security, even for one line. A new package: run the [package gate](references/packages.md).
+More agents do not make a clear feature better. On ten clear features, up to 8 agents failed as many hidden tests as one agent with a plan (1 of 77 each), and took several times as long. On six harder wishes, blind judges put the medium path first in correctness five times and equal once.
 
-**Small path:** make the feature branch, `ub start NAME --size small`, read two similar places in the repo, write the change and one check for its logic, run the checks of the repo on the touched files, look at it once in the running app, commit. One fresh agent gets the wish and the diff, with the page of the topic it touches, or `security` if it is risky. `ub found` for its findings. Report, then `ub set --step finished`. Skip the rest of this page. If it turns out bigger, use `ub set --size` and go on with step 1.
+A new package, on any route: run the [package gate](references/packages.md).
+
+**Small path:** make the feature branch, then at once `ub start NAME --size small --why "..."`, so that the time is counted. Read two similar places in the repo, and say in two or three sentences what you will change. Then write the change and one check for its logic, run the checks of the repo on the touched files, look at it once in the running app, read your own diff as a stranger, commit. With a reviewer: one fresh agent gets the wish, the diff and the page of the topic, `security` for rights, money and private data. `ub found` for its findings. Report in a few lines, then `ub set --step finished`. No other step, no `ub leads`, no `ub measure`, no notes. Skip the rest of this page.
 
 **Medium path:**
 1. Step 1, but a style card only if an agent will read it. Then read "Before the build" in the page of each topic that it touches, and answer those lists yourself.
@@ -78,7 +96,7 @@ Log each one that you wake: `ub wake database --why "stores coupons"`. Log one t
 
 ## 1. Understand
 
-On the main branch, make the feature branch first. Run `ub start NAME --size SIZE`. Read `repo.md` if it exists, then the repo: rule files (README, CONTRIBUTING, CLAUDE.md, AGENTS.md, lint settings), the two features most like this one, and the way tests are run.
+On the main branch, make the feature branch first. Run `ub start NAME --size SIZE --why "..."`. Read `repo.md` if it exists, then the repo: rule files (README, CONTRIBUTING, CLAUDE.md, AGENTS.md, lint settings), the two features most like this one, and the way tests are run.
 
 **Start from green.** Install, start the app and run its tests once before the first change. Write down what fails already, so that nobody takes it for your mistake or your success.
 
